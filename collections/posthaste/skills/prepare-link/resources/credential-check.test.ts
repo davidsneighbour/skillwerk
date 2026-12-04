@@ -11,8 +11,11 @@ import {
   checkTargets,
   credentialRule,
   explainFailure,
+  missingRedditScopes,
   preflight,
 } from "./credential-check.ts";
+
+// cspell:ignore modposts
 
 const cases: [string, string, string, string[], string[]][] = [
   [
@@ -262,6 +265,50 @@ test("Reddit refresh credential path checks the resulting token without writing"
     mock,
   );
   assert.equal(urls.length, 2);
+});
+test("Reddit scope check needs read and modposts only for auto-approval", () => {
+  assert.deepEqual(missingRedditScopes("identity submit", undefined), []);
+  assert.deepEqual(missingRedditScopes("identity submit", "true"), [
+    "read",
+    "modposts",
+  ]);
+  assert.deepEqual(
+    missingRedditScopes("identity,submit,read,modposts", "true"),
+    [],
+  );
+  assert.deepEqual(missingRedditScopes("*", "true"), []);
+  assert.deepEqual(missingRedditScopes(undefined, "true"), []);
+  assert.deepEqual(credentialRule("reddit", "auto_approve", "yes"), {
+    error: "Use true or false.",
+  });
+});
+test("Reddit preflight reports a grant without the approval scopes", async () => {
+  const mock: typeof fetch = async (url) =>
+    response(
+      String(url).includes("access_token")
+        ? { access_token: "fixture", scope: "identity submit" }
+        : { id: "123" },
+    );
+  const env = {
+    client_id: "fixture",
+    client_secret: "fixture",
+    refresh_token: "fixture",
+    user_agent: "fixture",
+    auto_approve: "true",
+  };
+  await assert.rejects(
+    preflight("reddit", env, mock),
+    /missing scopes: read, modposts/,
+  );
+  const [failure] = await checkTargets(
+    [{ network: "reddit", credentials: env }],
+    mock,
+  );
+  assert.match(
+    failure ?? "",
+    /Renew it: .*--scope "identity submit read modposts"/,
+  );
+  await preflight("reddit", { ...env, auto_approve: "false" }, mock);
 });
 test("dotenv sources preserve layer order and process precedence", async () => {
   const root = await mkdtemp(join(tmpdir(), "posthaste-sources-"));

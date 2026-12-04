@@ -1,5 +1,25 @@
 import { checkMetaAccount, graphBase } from "./meta-api.ts";
-// cspell:ignore EOSE
+// cspell:ignore EOSE modposts
+
+/** Scopes a Reddit grant needs. Refreshing a grant never adds scopes. */
+export function requiredRedditScopes(
+  autoApprove: string | undefined,
+): string[] {
+  return autoApprove === "true"
+    ? ["identity", "submit", "read", "modposts"]
+    : ["identity", "submit"];
+}
+
+/** Return the required scopes that a granted scope string lacks. */
+export function missingRedditScopes(
+  granted: string | undefined,
+  autoApprove: string | undefined,
+): string[] {
+  if (granted === undefined) return [];
+  const have = new Set(granted.split(/[\s,]+/u).filter(Boolean));
+  if (have.has("*")) return [];
+  return requiredRedditScopes(autoApprove).filter((scope) => !have.has(scope));
+}
 /** Diagnostics contain rules and fixes only; never interpolate credential values. */
 export function credentialRule(
   network: string,
@@ -68,6 +88,12 @@ export function credentialRule(
     !/^[a-z0-9_]+$/i.test(value)
   )
     return { error: "Use a subreddit name without r/ or /r/." };
+  if (
+    network === "reddit" &&
+    key === "auto_approve" &&
+    !["true", "false"].includes(value)
+  )
+    return { error: "Use true or false." };
   if (network === "tumblr" && key === "blog_identifier" && !host.test(value))
     return {
       error:
@@ -111,6 +137,9 @@ export function explainFailure(network: string, error: unknown): string {
     /code (?:10|200)\b/.test(raw)
   )
     return "A Meta permission is missing. Add it and generate the token again (see resources/network-setup/meta.md, part 3).";
+  const scopes = /missing scopes: ([a-z, ]+) \(needs: ([a-z ]+)\)/.exec(raw);
+  if (network === "reddit" && scopes)
+    return `The Reddit grant is missing scopes: ${scopes[1]}. Renew it: run the reddit-refresh-token skill again with --scope "${scopes[2]}". A refresh does not add scopes.`;
   if (network === "instagram" && /aspect ratio/.test(raw))
     return "Instagram requires a JPEG with an aspect ratio between 4:5 and 1.91:1; prepare and approve a suitable image.";
   if (/(?:EAI_AGAIN|ENOTFOUND)\s+https\b/i.test(raw))
@@ -128,6 +157,8 @@ export function explainFailure(network: string, error: unknown): string {
       return "Token revoked or for another instance. Create a new token on the instance named by MASTODON_HOST.";
     return "Token expired or invalid. Renew credentials with the network's refresh-token skill.";
   }
+  if (network === "mastodon" && /403/.test(raw))
+    return "The Mastodon token cannot read the account. Add the profile or read:accounts scope to the application and copy the new token (see resources/network-setup/mastodon.md).";
   if (/403/.test(raw))
     return "Access denied. Check token permissions and account access.";
   if (/429/.test(raw))
@@ -261,6 +292,14 @@ export async function preflight(
         if (typeof session.access_token !== "string")
           throw new Error("401 Token refresh failed");
         token = session.access_token;
+        const missing = missingRedditScopes(
+          typeof session.scope === "string" ? session.scope : undefined,
+          env.auto_approve,
+        );
+        if (missing.length > 0)
+          throw new Error(
+            `missing scopes: ${missing.join(", ")} (needs: ${requiredRedditScopes(env.auto_approve).join(" ")})`,
+          );
       }
       const person = await json("https://oauth.reddit.com/api/v1/me", {
         headers: {

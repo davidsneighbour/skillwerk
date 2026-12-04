@@ -254,6 +254,7 @@ const DEFAULT_NETWORK_ENV: Record<Network, Record<string, string>> = {
   },
   reddit: {
     access_token: "REDDIT_ACCESS_TOKEN",
+    auto_approve: "REDDIT_AUTO_APPROVE",
     client_id: "REDDIT_CLIENT_ID",
     client_secret: "REDDIT_CLIENT_SECRET",
     flair_id: "REDDIT_FLAIR_ID",

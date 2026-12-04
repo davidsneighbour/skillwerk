@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.7.0"
+  version: "1.8.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -46,6 +46,8 @@ Before a real publish to more than one remaining target, the coordinator runs pr
 | Bluesky `401 Failed to create session` | Old handle after a custom-domain change or revoked app password. | Use the current full handle or DID, and create a new app password. |
 | LinkedIn `401 Failed to retrieve person URN` | Expired or invalid access token. | Follow the LinkedIn renewal section below. |
 | Mastodon `401` | Revoked token or token for another instance. | Create a token on the instance named by `MASTODON_HOST`. |
+| Mastodon `403` in `--check` | The token has no scope to read the account. | Add `profile` or `read:accounts` to the application ([guide](resources/network-setup/mastodon.md)). |
+| Reddit "grant is missing scopes" | `REDDIT_AUTO_APPROVE=true`, but the grant lacks `read` or `modposts`. | Run the `reddit-refresh-token` skill again; a refresh does not add scopes. |
 
 Raw subprocess output and response bodies are deliberately withheld from normal diagnostics because they can contain credentials. Check `--info` for source names and `--check` for safe cause-and-fix messages before collecting additional private trace detail.
 
@@ -61,7 +63,7 @@ It checks offline first: missing variables, credential formats, and stored expir
 
 The JSON result has a `summary` (`ready`, `needsSetup`, `needsReauth`, `checkFailed`, `disabled`, `allReady`), one entry for each network with `status`, `reasons`, `actions`, `warnings`, and `online` (`passed`, `failed`, or `skipped`), the `localChecks`, and the `workspace` state. It never contains credential values. The exit code is 0 when everything is ready and 3 when something needs attention.
 
-Show the result as a table with one row for each network (status, reason, next step). Then use the setup and reauthentication queues from the `posthaste` router: when more than one network needs attention, ask which one to start with, work on that network until it passes or the user defers it, then ask again about the rest. Run token helpers and other interactive steps in the main conversation, never in a subagent.
+Show the result as a table with one row for each network (status, reason, next step). For click-by-click setup steps for each network, use the guides listed in [`resources/network-setup/README.md`](resources/network-setup/README.md). Then use the setup and reauthentication queues from the `posthaste` router: when more than one network needs attention, ask which one to start with, work on that network until it passes or the user defers it, then ask again about the rest. Run token helpers and other interactive steps in the main conversation, never in a subagent.
 
 Run the check again directly before delivery when time has passed since the last check. A passed check does not guarantee that the publish succeeds.
 
@@ -639,23 +641,7 @@ To change the log location permanently, set `[paths].posted_log` with `posthaste
 
 ### LinkedIn token renewal
 
-LinkedIn access tokens expire periodically. If Crosspost fails for LinkedIn
-with:
-
-```text
-401 Failed to retrieve person URN
-```
-
-treat that as a likely expired or invalid `LINKEDIN_ACCESS_TOKEN`. Tell the
-user that LinkedIn needs a fresh token and point them to the LinkedIn OAuth
-token generator:
-
-```text
-https://www.linkedin.com/developers/tools/oauth/token-generator
-```
-
-After the user updates `LINKEDIN_ACCESS_TOKEN` in `~/.env`, rerun the same
-`post to linkedin` command. Do not repost to networks that already succeeded.
+LinkedIn access tokens last 60 days. If Crosspost fails for LinkedIn with `401 Failed to retrieve person URN`, the token likely expired or lacks `openid` and `profile`. Guide the user through part 2 of [`resources/network-setup/linkedin.md`](resources/network-setup/linkedin.md), then rerun the same `post to linkedin` command. Do not repost to networks that already succeeded.
 
 ## Network length handling
 

@@ -54,21 +54,22 @@ export const EXPIRY_WARNING_MS: Record<string, number> = {
   tumblr: 15 * 60 * 1000,
 };
 
+// cspell:ignore modposts
 const SETUP_ACTIONS: Record<string, string[]> = {
   mastodon: [
-    "Create an access token on your instance (Preferences > Development > New application, scopes read and write), then set the token and the bare instance host.",
+    "Follow the prepare-link guide resources/network-setup/mastodon.md: create an application with the write:statuses, write:media, and profile (or read:accounts) scopes, then set the token and the bare instance host.",
   ],
   bluesky: [
-    "Create an app password at https://bsky.app/settings/app-passwords, then set the bare PDS host (usually bsky.social), your full handle, and the app password.",
+    "Follow the prepare-link guide resources/network-setup/bluesky.md: create an app password, then set the bare PDS host (usually bsky.social), your full handle, and the app password.",
   ],
   linkedin: [
-    "Create an access token with https://www.linkedin.com/developers/tools/oauth/token-generator, then set it in the dotenv file.",
+    "Follow the prepare-link guide resources/network-setup/linkedin.md: create the app with the two products, then create a token with the openid, profile, and w_member_social scopes.",
   ],
   nostr: [
-    "Set the signing key as 64-character hex and the relays as comma-separated wss:// URLs without quotes around each relay.",
+    "Follow the prepare-link guide resources/network-setup/nostr.md: set the signing key as 64-character hex and the relays as comma-separated wss:// URLs without quotes around each relay.",
   ],
   reddit: [
-    "Use the reddit-refresh-token skill to create the refresh token; set the client ID, client secret, user agent, and subreddit first.",
+    'Follow "Required reddit app setup" in the reddit-refresh-token skill, then use that skill to create the refresh token; set the client ID, client secret, user agent, and subreddit first.',
   ],
   threads: [
     "Use the threads-refresh-token skill to create the access token and user ID; set the app ID and app secret first.",
@@ -86,16 +87,16 @@ const SETUP_ACTIONS: Record<string, string[]> = {
 
 const REAUTH_ACTIONS: Record<string, string[]> = {
   mastodon: [
-    "Create a new access token on the instance named by the host variable.",
+    "Create a new access token on the instance named by the host variable (prepare-link guide resources/network-setup/mastodon.md).",
   ],
   bluesky: [
     "Check the handle (a custom domain replaces the old one) and create a new app password at https://bsky.app/settings/app-passwords.",
   ],
   linkedin: [
-    "Create a new access token with https://www.linkedin.com/developers/tools/oauth/token-generator.",
+    "Create a new access token: repeat part 2 of the prepare-link guide resources/network-setup/linkedin.md. LinkedIn tokens last 60 days.",
   ],
   reddit: [
-    "Run the reddit-refresh-token skill to authorise again in the browser.",
+    "Run the reddit-refresh-token skill to authorise again in the browser. With REDDIT_AUTO_APPROVE=true it also requests the read and modposts scopes.",
   ],
   facebook: [
     "Get a new Page access token: repeat part 3 of the prepare-link guide resources/network-setup/meta.md from step 3.",
