@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.5.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv2.4.0...posthaste%2Fv2.5.0) (2026-12-04)
+
+### Feat
+
+* **posthaste:** add readiness check, setup queues, and local workspace ([62d8c16](https://github.com/davidsneighbour/skillwerk/commit/62d8c16660899916914baa896c5f1979b41e952a)), references [#133](https://github.com/davidsneighbour/skillwerk/issues/133)
+* **prepare-link:** add Meta publishing adapters ([f123f50](https://github.com/davidsneighbour/skillwerk/commit/f123f5089f111cd3500eb88db55e671f6279113c)), closes [#131](https://github.com/davidsneighbour/skillwerk/issues/131)
+* **prepare-link:** approve verified own Reddit submissions ([6e6a8e8](https://github.com/davidsneighbour/skillwerk/commit/6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc)), closes [#132](https://github.com/davidsneighbour/skillwerk/issues/132)
+* **prepare-link:** check images against each network and make versions ([a3d2ef1](https://github.com/davidsneighbour/skillwerk/commit/a3d2ef15cb9538cea714ed7ef6884cf6bef1b1dd)), closes [#135](https://github.com/davidsneighbour/skillwerk/issues/135) [#133](https://github.com/davidsneighbour/skillwerk/issues/133)
+* **prepare-link:** use the article image by default ([43c6483](https://github.com/davidsneighbour/skillwerk/commit/43c6483687c83cbb5d611191a9088197f2eec2f5)), closes [#134](https://github.com/davidsneighbour/skillwerk/issues/134), references [#133](https://github.com/davidsneighbour/skillwerk/issues/133)
+
 ## [2.4.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv2.3.1...posthaste%2Fv2.4.0) (2026-11-24)
 
 ### Feat
