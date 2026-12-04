@@ -2,16 +2,15 @@
 
 import type { ResolvedPosthasteConfig } from "../../posthaste-config/resources/config.ts";
 import {
-  asRecord,
   type CommonDirectConfig,
-  fetchJson,
-  firstString,
   getConfiguredEnvValue,
   loadDirectRuntimeConfig,
   printJson,
   readMessage,
   requireConfiguredEnvValue,
 } from "./direct-api-utils.ts";
+import { expiryState } from "./readiness.ts";
+import { defaultDeps, publishThreads } from "./threads-api.ts";
 
 const DEFAULT_DOTENV_PATH = "~/.env";
 const THREADS_DEFAULTS = {
@@ -26,11 +25,15 @@ const THREADS_DEFAULTS = {
 
 interface ThreadsConfig extends CommonDirectConfig {
   linkAttachment?: string;
+  imageUrl?: string;
+  imageAlt?: string;
 }
 
 function printHelp(): void {
   console.log(`
-Post to Threads using the official media-container and publish API.
+Post to Threads using the official media-container and publish API. The
+helper waits until the container is ready (at most about 5 minutes), publishes
+once, and reads the permalink from the API.
 
 Usage:
   node post-threads.ts --message-file ./message.md
@@ -43,7 +46,11 @@ Options:
                                does not reliably auto-detect URLs inside
                                --message text via the API, so pass the post's
                                source/canonical URL explicitly to get a
-                               preview card.
+                               preview card. Text posts only.
+  --image-url <url>           Public HTTPS JPEG or PNG for an image post.
+                               Image posts have no link card: put the link
+                               in the text.
+  --image-alt <text>          Alt text for --image-url. Required with it.
   --dotenv <path>             Dotenv path. Default: ${DEFAULT_DOTENV_PATH}.
   --dry-run                   Print JSON describing the post without publishing.
   --help                      Show this help text.
@@ -94,6 +101,14 @@ function parseArgs(argv: string[]): ThreadsConfig {
         config.linkAttachment = nextValue(arg);
         break;
 
+      case "--image-url":
+        config.imageUrl = nextValue(arg);
+        break;
+
+      case "--image-alt":
+        config.imageAlt = nextValue(arg);
+        break;
+
       case "--dotenv":
         config.dotenvPath = nextValue(arg);
         config.explicitDotenvPath = true;
@@ -108,36 +123,37 @@ function parseArgs(argv: string[]): ThreadsConfig {
     }
   }
 
+  if (config.imageUrl && !config.imageAlt?.trim())
+    throw new Error("--image-alt is required with --image-url.");
+
   return config;
 }
 
-function assertThreadsTokenNotExpired(
+/** Stop on an expired token; warn when it expires within 7 days. */
+function checkThreadsTokenExpiry(
   config: ResolvedPosthasteConfig,
   dotenvValues: Record<string, string>,
-): void {
-  const expiresAt = getConfiguredEnvValue(
-    config,
+): string | undefined {
+  const expiry = expiryState(
     "threads",
-    "access_token_expires_at",
-    "THREADS_ACCESS_TOKEN_EXPIRES_AT",
-    dotenvValues,
+    getConfiguredEnvValue(
+      config,
+      "threads",
+      "access_token_expires_at",
+      "THREADS_ACCESS_TOKEN_EXPIRES_AT",
+      dotenvValues,
+    ),
   );
 
-  if (!expiresAt) {
-    return;
-  }
-
-  const timestamp = Date.parse(expiresAt);
-
-  if (!Number.isFinite(timestamp)) {
-    return;
-  }
-
-  if (timestamp <= Date.now()) {
+  if (expiry.state === "expired") {
     throw new Error(
-      "THREADS_ACCESS_TOKEN_EXPIRES_AT is in the past. Refresh Threads credentials with threads-refresh-token before posting.",
+      "THREADS_ACCESS_TOKEN_EXPIRES_AT is in the past. Run the threads-refresh-token browser flow before posting; --refresh-existing cannot renew an expired token.",
     );
   }
+
+  return expiry.state === "expiring"
+    ? `The Threads token expires at ${expiry.expiresAt}. Refresh it with threads-refresh-token --refresh-existing before it expires; after that, only the browser flow works.`
+    : undefined;
 }
 
 async function postThreads(): Promise<void> {
@@ -154,7 +170,9 @@ async function postThreads(): Promise<void> {
       network: "threads",
       dryRun: true,
       characters: [...message].length,
-      linkAttachment: cliConfig.linkAttachment,
+      mediaType: cliConfig.imageUrl ? "IMAGE" : "TEXT",
+      linkAttachment: cliConfig.imageUrl ? undefined : cliConfig.linkAttachment,
+      imageUrl: cliConfig.imageUrl,
     });
     return;
   }
@@ -173,78 +191,32 @@ async function postThreads(): Promise<void> {
     "THREADS_ACCESS_TOKEN",
     runtime.dotenvValues,
   );
-  assertThreadsTokenNotExpired(runtime.config, runtime.dotenvValues);
-  const createBody = new URLSearchParams({
-    access_token: accessToken,
-    media_type: "TEXT",
-    text: message,
-  });
-
-  if (cliConfig.linkAttachment) {
-    createBody.set("link_attachment", cliConfig.linkAttachment);
-  }
-  const created = asRecord(
-    await fetchJson(
-      `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: createBody,
-      },
-      "Threads media container creation",
-      runtime.dotenvValues,
-    ),
-  );
-  const creationId = firstString(created.id);
-
-  if (!creationId) {
-    throw new Error("Threads media container creation did not return id.");
-  }
-
-  const publishBody = new URLSearchParams({
-    access_token: accessToken,
-    creation_id: creationId,
-  });
-  const published = asRecord(
-    await fetchJson(
-      `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads_publish`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: publishBody,
-      },
-      "Threads publish",
-      runtime.dotenvValues,
-    ),
-  );
-  const username = getConfiguredEnvValue(
+  const expiryWarning = checkThreadsTokenExpiry(
     runtime.config,
-    "threads",
-    "username",
-    "THREADS_USERNAME",
     runtime.dotenvValues,
   );
-  const postId = firstString(published.id);
-  const url =
-    username && postId
-      ? `https://www.threads.net/@${username}/post/${postId}`
-      : postId
-        ? `threads:${postId}`
-        : "unknown";
+  const result = await publishThreads(
+    {
+      userId,
+      accessToken,
+      message,
+      linkAttachment: cliConfig.linkAttachment,
+      imageUrl: cliConfig.imageUrl,
+      imageAlt: cliConfig.imageAlt,
+    },
+    defaultDeps(runtime.dotenvValues),
+  );
+  const warnings = expiryWarning
+    ? [expiryWarning, ...result.warnings]
+    : result.warnings;
 
-  printJson({
-    network: "threads",
-    url,
-    id: postId,
-  });
+  for (const warning of warnings) console.error(`Warning: ${warning}`);
+  printJson({ ...result, warnings });
 }
 
-postThreads().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Error: ${message}`);
-  process.exitCode = 1;
-});
+if (import.meta.main)
+  postThreads().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Error: ${message}`);
+    process.exitCode = 1;
+  });

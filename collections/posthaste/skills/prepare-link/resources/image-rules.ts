@@ -87,11 +87,11 @@ export const IMAGE_RULES: Record<string, ImageRule> = {
     maxBytes: 8_000_000,
     minAspect: 1 / 10,
     maxAspect: 10,
-    helperAttachesImages: false,
+    helperAttachesImages: true,
     verified: true,
     sources: ["https://developers.facebook.com/documentation/threads/posts"],
     notes:
-      "Up to 8 MB, aspect ratio limit 10:1, width scaled to 320-1440 px, converted to sRGB. Needs a public image URL; this helper posts Threads as text only for now.",
+      "Up to 8 MB, aspect ratio limit 10:1, width scaled to 320-1440 px, converted to sRGB. Needs a public image URL (--threads-image-url or --image-url); without one, the helper posts text with a link card.",
   },
   facebook: {
     network: "facebook",

@@ -7,7 +7,11 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadPosthasteConfig } from "../../posthaste-config/resources/config.ts";
-import { crosspostEnvironment, selectNetworks } from "./post-crosspost.ts";
+import {
+  canonicalMastodonUrl,
+  crosspostEnvironment,
+  selectNetworks,
+} from "./post-crosspost.ts";
 
 const RESOURCE_DIR = dirname(fileURLToPath(import.meta.url));
 const POST_CROSSPOST = join(RESOURCE_DIR, "post-crosspost.ts");
@@ -821,4 +825,40 @@ test("--image-for rejects networks without images and bad values", async () => {
   ]);
   assert.equal(malformed.status, 1);
   assert.match(malformed.stderr, /needs <network>=<path>/u);
+});
+
+test("Mastodon results use the canonical status URL, not the URI-derived one", async () => {
+  const seen: string[] = [];
+  const request: typeof fetch = async (url) => {
+    seen.push(String(url));
+    return new Response(
+      JSON.stringify({
+        id: "117727466712295329",
+        url: "https://mas.example/@someone/117727466712295329",
+      }),
+      { headers: { "content-type": "application/json" } },
+    );
+  };
+  const result = await canonicalMastodonUrl(
+    "https://mas.example/@109876543210/117727466712295329",
+    { host: "mas.example", access_token: "fixture" },
+    request,
+  );
+  assert.deepEqual(result, {
+    url: "https://mas.example/@someone/117727466712295329",
+    id: "117727466712295329",
+  });
+  assert.deepEqual(seen, [
+    "https://mas.example/api/v1/statuses/117727466712295329",
+  ]);
+
+  const failing: typeof fetch = async () => new Response("", { status: 500 });
+  assert.deepEqual(
+    await canonicalMastodonUrl(
+      "https://mas.example/@someone/1",
+      { host: "mas.example" },
+      failing,
+    ),
+    { id: "1" },
+  );
 });

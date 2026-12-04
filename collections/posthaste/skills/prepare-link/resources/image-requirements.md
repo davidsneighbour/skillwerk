@@ -8,7 +8,7 @@ Checked on 2026-12-04. The values in `image-rules.ts` are the source of truth fo
 | Bluesky | JPEG, PNG, GIF | 2,000,000 bytes | any | formerly 1 MB | yes | [`app.bsky.embed.images` lexicon](https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/embed/images.json) |
 | LinkedIn | JPEG, PNG, GIF | 20 MB (Crosspost download limit) | any | fewer than 36,152,320 pixels | yes | [Images API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api) |
 | Tumblr | JPEG, PNG, GIF, WebP | 10 MB | any | no official upload limit found | no | [NPF spec](https://github.com/tumblr/docs/blob/master/npf-spec.md) |
-| Threads | JPEG, PNG | 8 MB | 1:10 to 10:1 | width scaled to 320-1440 px; public URL needed; the helper posts text only for now | yes | [Threads posts](https://developers.facebook.com/documentation/threads/posts) |
+| Threads | JPEG, PNG | 8 MB | 1:10 to 10:1 | width scaled to 320-1440 px; public URL needed (`--threads-image-url` or `--image-url`); image posts have no link card | yes | [Threads posts](https://developers.facebook.com/documentation/threads/posts) |
 | Facebook Page | JPEG, PNG, GIF | 4 MB | any | helper budget | no | [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos) |
 | Instagram | JPEG | 8 MB | 4:5 to 1.91:1 | public HTTPS copy of the exact approved file | yes | [IG user media](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media) |
 

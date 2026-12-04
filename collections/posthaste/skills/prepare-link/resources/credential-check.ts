@@ -116,6 +116,18 @@ export function credentialRule(
 }
 
 export function explainFailure(network: string, error: unknown): string {
+  const base = baseExplanation(network, error);
+  if (network !== "threads") return base;
+  // The Threads helper builds these lines itself from safe, redacted parts.
+  const raw =
+    error instanceof Error
+      ? `${error.message} ${String(error.cause ?? "")}`
+      : String(error);
+  const detail = /Error: (Threads [^\n]+)/u.exec(raw)?.[1];
+  return detail ? `${base} Detail: ${detail}` : base;
+}
+
+function baseExplanation(network: string, error: unknown): string {
   const raw =
     error instanceof Error
       ? `${error.message} ${String(error.cause ?? "")}`

@@ -44,6 +44,7 @@ import {
   type NetworkReadiness,
   summariseReadiness,
 } from "./readiness.ts";
+import { validateThreadsImage } from "./threads-api.ts";
 
 type Network =
   | "mastodon"
@@ -80,6 +81,7 @@ interface CliConfig {
   image?: string;
   imageUrl?: string;
   instagramImageUrl?: string;
+  threadsImageUrl?: string;
   /** Local network-specific image versions from --image-for. */
   networkImages: Partial<Record<Network, string>>;
   imageAlt?: string;
@@ -107,6 +109,8 @@ interface CommandResult {
 
 interface NetworkPostRecord {
   url: string;
+  /** Platform post ID, kept apart from the public URL. */
+  id?: string;
   postedAt: string;
 }
 
@@ -201,9 +205,9 @@ const SUPPORTED_NETWORKS: Record<Network, NetworkConfig> = {
     directScript: "post-threads.ts",
     requiredEnv: ["access_token", "user_id"],
     maxChars: 500,
-    supportsImages: false,
+    supportsImages: true,
     description:
-      "Direct Threads text post via the official two-step media container/publish API.",
+      "Direct Threads post via the media container/publish API: a text post with a link card, or an image post when a public image URL is given.",
   },
   tumblr: {
     transport: "direct",
@@ -329,6 +333,8 @@ Options:
   --image <path>                     Optional local image path.
   --image-url <url>                  Optional public http(s) image URL. Cannot be combined with --image.
   --instagram-image-url <url>        Public HTTPS JPEG counterpart when --image is a local file.
+  --threads-image-url <url>          Public HTTPS JPEG or PNG counterpart for Threads. Without a
+                                     public URL, Threads gets a text post with a link card.
   --image-for <network>=<path>       Local image version for one network, for example
                                      instagram=.posthaste/prepare-link/post.instagram.jpg.
                                      Repeat for more networks. Overrides --image and
@@ -682,6 +688,10 @@ function parseArgs(argv: string[]): CliConfig {
 
       case "--instagram-image-url":
         config.instagramImageUrl = nextValue(arg);
+        break;
+
+      case "--threads-image-url":
+        config.threadsImageUrl = nextValue(arg);
         break;
 
       case "--image-for": {
@@ -1389,6 +1399,40 @@ function runCommand(
   });
 }
 
+/**
+ * Crosspost builds the Mastodon URL from the status URI, which can hold a
+ * numeric account ID. Read the status and use its canonical `url` instead.
+ */
+export async function canonicalMastodonUrl(
+  reported: string,
+  credentials: Record<string, string>,
+  request: typeof fetch = fetch,
+): Promise<{ url?: string; id?: string }> {
+  const id = /\/(\d+)\/?$/u.exec(new URL(reported).pathname)?.[1];
+  if (!id || !credentials.host) return {};
+  try {
+    const response = await request(
+      `https://${credentials.host}/api/v1/statuses/${id}`,
+      {
+        headers: credentials.access_token
+          ? { Authorization: `Bearer ${credentials.access_token}` }
+          : {},
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (!response.ok) return { id };
+    const status = (await response.json()) as { url?: unknown; id?: unknown };
+    const url =
+      typeof status.url === "string" && status.url.startsWith("https://")
+        ? status.url
+        : undefined;
+    return { url, id: typeof status.id === "string" ? status.id : id };
+  } catch {
+    return { id };
+  }
+}
+
 function extractFirstUrl(output: string): string | undefined {
   const urlMatch = output.match(/https?:\/\/[^\s"'<>]+/u);
   return urlMatch?.[0];
@@ -1465,6 +1509,7 @@ async function recordPostedNetwork(
   config: CliConfig,
   prepared: PreparedMessage,
   publishedUrl: string,
+  postId?: string,
 ): Promise<void> {
   if (config.noLog || !config.sourceUrl) {
     return;
@@ -1481,6 +1526,7 @@ async function recordPostedNetwork(
     networks: {
       [prepared.network]: {
         url: publishedUrl,
+        ...(postId ? { id: postId } : {}),
         postedAt,
       },
     },
@@ -1544,6 +1590,13 @@ interface DirectScriptResult {
   dryRun?: boolean;
 }
 
+/** Repeat "Warning:" lines from a successful helper run. */
+function relayWarnings(network: Network, stderr: string): void {
+  for (const line of stderr.split("\n"))
+    if (line.startsWith("Warning: "))
+      console.error(`${network}: ${line.trim()}`);
+}
+
 function directScriptPath(network: Network): string {
   const script = SUPPORTED_NETWORKS[network].directScript;
 
@@ -1598,13 +1651,19 @@ function commandForDirectNetwork(
       }
       break;
 
-    case "threads":
+    case "threads": {
       addOptionalArg(
         args,
         "--link-attachment",
         config.canonicalUrl ?? config.sourceUrl,
       );
+      const imageUrl = threadsImageUrl(config);
+      if (imageUrl) {
+        args.push("--image-url", imageUrl);
+        addOptionalArg(args, "--image-alt", config.imageAlt);
+      }
       break;
+    }
 
     case "facebook":
       addOptionalArg(
@@ -1645,6 +1704,11 @@ function commandForDirectNetwork(
   }
 
   return args;
+}
+
+/** Threads needs a public URL; a local file alone gives a text post. */
+function threadsImageUrl(config: CliConfig): string | undefined {
+  return config.threadsImageUrl ?? config.imageUrl;
 }
 
 function parseDirectScriptResult(output: string): DirectScriptResult {
@@ -1938,6 +2002,17 @@ async function main(): Promise<void> {
     );
   }
 
+  if (networksToPost.includes("threads")) {
+    await validateThreadsImage(
+      {
+        image: config.networkImages.threads ?? config.image,
+        imageUrl: threadsImageUrl(config),
+        imageAlt: config.imageAlt,
+      },
+      config.dryRun,
+    );
+  }
+
   if (!config.dryRun && networksToPost.length > 1) {
     const failures = await checkTargets(
       networksToPost.map((network) => ({
@@ -2001,6 +2076,8 @@ async function main(): Promise<void> {
     }
 
     const imageFor = (network: string): string | undefined => {
+      // Threads attaches only a public URL, checked by validateThreadsImage.
+      if (network === "threads") return undefined;
       const override = config.networkImages[network as Network];
       if (override) return resolve(expandHomePath(override));
       // In a dry run, an --image-url is not downloaded and cannot be checked.
@@ -2053,6 +2130,7 @@ async function main(): Promise<void> {
 
       attempted.push(prepared.network);
       let url: string;
+      let postId: string | undefined;
 
       if (networkConfig.transport === "crosspost") {
         const args = commandForNetwork(prepared, config);
@@ -2070,6 +2148,18 @@ async function main(): Promise<void> {
         }
 
         url = extractFirstUrl(combinedOutput) ?? "unknown";
+        if (prepared.network === "mastodon" && url !== "unknown") {
+          const canonical = await canonicalMastodonUrl(
+            url,
+            credentials("mastodon"),
+          );
+          postId = canonical.id;
+          if (canonical.url) url = canonical.url;
+          else
+            console.error(
+              "mastodon: Warning: the status lookup failed; the recorded URL is the one Crosspost reported.",
+            );
+        }
       } else {
         const args = commandForDirectNetwork(
           prepared,
@@ -2090,10 +2180,13 @@ async function main(): Promise<void> {
           );
         }
 
-        url = directResultUrl(parseDirectScriptResult(combinedOutput));
+        const parsed = parseDirectScriptResult(combinedOutput);
+        url = directResultUrl(parsed);
+        postId = parsed.id;
+        relayWarnings(prepared.network, result.stderr);
       }
 
-      await recordPostedNetwork(config, prepared, url);
+      await recordPostedNetwork(config, prepared, url, postId);
       published.push(`${prepared.network}: ${url}`);
     }
   } catch (error) {

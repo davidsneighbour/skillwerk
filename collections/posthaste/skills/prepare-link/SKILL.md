@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.8.0"
+  version: "1.9.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -88,14 +88,15 @@ Nostr support uses short text notes only. Crosspost requires Node.js v22 or
 newer, `NOSTR_PRIVATE_KEY`, and `NOSTR_RELAYS`; this repository already targets
 a newer Node version. Do not attach images to Nostr posts.
 
-The direct API integrations for Reddit and Threads do not attach images.
+The direct Reddit integration does not attach images.
 Tumblr attaches the image as an uploaded local file. Reddit defaults to a link post that points at the source URL;
 after the link post is created, it adds the long post text as a top-level
 comment. Pass `--reddit-no-comment` only when the Reddit post should be just
 the link card, and pass `--reddit-post-type self` only when a Reddit self/text
 post is desired.
-Threads image posts require publicly hosted image URLs, so images are not
-attached there.
+Threads attaches an image only from a public HTTPS URL: `--threads-image-url`, or the shared `--image-url`. Without one, Threads gets a text post with a link card. An image post has no link card, so put the link in the Threads text; the helper warns when it is missing. Alt text is required. When an approved local version exists (`--image-for threads=<path>` or `--image`), the public file must have the same bytes; the helper downloads and compares it before anything is published.
+
+The Threads helper creates a media container, reads its status until it is `FINISHED` (at most about 5 minutes), publishes once, and reads the permalink from the API. A container in `ERROR` or `EXPIRED` is never published. If the permalink lookup fails after publishing, the post ID is kept and the URL is recorded as `unknown`; do not post again to get a link. Errors show the HTTP status, Graph error code, subcode, and message, never the token.
 
 X (Twitter) is not a supported network above and is never included in the
 default `post` command or the multi-network confirmation table. The X API
@@ -564,8 +565,10 @@ For Threads, `THREADS_APP_ID`, `THREADS_APP_SECRET`, and
 `THREADS_CLIENT_TOKEN` are app credentials, not enough to publish by
 themselves. Posting needs `THREADS_ACCESS_TOKEN` and `THREADS_USER_ID`.
 Optional `THREADS_ACCESS_TOKEN_EXPIRES_AT` records when the current long-lived
-token should be refreshed, and optional `THREADS_USERNAME` lets the helper
-print a best-effort public URL; otherwise it logs the returned Threads post id.
+token expires. The helper stops when it is in the past and warns when it expires
+within 7 days; refresh it with `threads-refresh-token --refresh-existing`
+before then, because an expired token needs the browser flow. The public URL
+comes from the API permalink, never from `THREADS_USERNAME` and an ID.
 
 If Threads is missing `THREADS_ACCESS_TOKEN` or `THREADS_USER_ID`, or the
 stored long-lived token is expired, use the companion
@@ -618,7 +621,7 @@ explicit network-specific files:
 
 For a screenshot or another local image, replace the `--image-url` line with `--image .posthaste/prepare-link/<slug>.png`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
 
-The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr, Reddit, and Threads. Reddit uses a link post by default rather than uploading the
+The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr and Reddit. Threads uses only a public image URL, as described in [Supported networks](#supported-networks). Reddit uses a link post by default rather than uploading the
 image as media, then adds the long post text as a comment.
 
 Pass `--force` only when the user explicitly wants to repost to a network that
@@ -633,7 +636,10 @@ no separate logging step is needed. The log defaults to:
 ```
 
 one JSON object per line. New records include a `networks` object keyed by
-network name; older Mastodon-only records with `mastodonUrl` are still treated
+network name, with the public `url` and, when known, the platform post `id`.
+For Mastodon, the URL comes from a read of the new status (Crosspost can report
+a URL with a numeric account ID); if that read fails, the Crosspost URL is kept
+with a warning. older Mastodon-only records with `mastodonUrl` are still treated
 as Mastodon posts. Pass `--log-path` to both the check and publish scripts
 together if the user wants a non-default log location.
 
@@ -939,7 +945,7 @@ Published:
 - linkedin: <URL>
 - nostr: <URL>
 - reddit: <URL>
-- threads: <URL or post id>
+- threads: <URL or unknown>
 - tumblr: <URL>
 ```
 
