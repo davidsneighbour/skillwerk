@@ -48,8 +48,24 @@ const page = () =>
     name: "Fixture Page",
     instagram_business_account: { id: "456" },
   });
-const account = () =>
-  json({ id: "456", username: "fixture", account_type: "BUSINESS" });
+const account = () => json({ id: "456", username: "fixture" });
+// Fields of the IG User node with Facebook Login, as listed in Meta's
+// IG User reference (checked 2026-12-04). account_type is not one of them.
+const IG_USER_FIELDS = new Set([
+  "alt_text",
+  "biography",
+  "followers_count",
+  "follows_count",
+  "has_profile_pic",
+  "id",
+  "is_published",
+  "legacy_instagram_user_id",
+  "media_count",
+  "name",
+  "profile_picture_url",
+  "username",
+  "website",
+]);
 
 test("Instagram rejects non-JPEG, oversize, and unsupported ratios without cropping", () => {
   assert.deepEqual(validateInstagramJpeg(jpeg()), { width: 1200, height: 900 });
@@ -94,6 +110,25 @@ test("Page identity and Instagram linkage checks block mismatched accounts", asy
     ),
     /not linked/,
   );
+});
+test("the Instagram check requests only documented IG User fields", async () => {
+  const requested: string[] = [];
+  const result = await checkMetaAccount(
+    "instagram",
+    credentials,
+    mock([
+      page,
+      (url) => {
+        requested.push(url);
+        return account();
+      },
+    ]),
+  );
+  assert.equal(result.username, "fixture");
+  const fields = new URL(requested[0] ?? "").searchParams.get("fields") ?? "";
+  for (const field of fields.split(",")) {
+    assert.ok(IG_USER_FIELDS.has(field), `undocumented IG User field ${field}`);
+  }
 });
 test("Meta API errors omit token values and response descriptions", async () => {
   const request = mock([

@@ -77,10 +77,10 @@ const SETUP_ACTIONS: Record<string, string[]> = {
     "Use the tumblr-refresh-token skill to create the access and refresh tokens; set the consumer key, consumer secret, and blog identifier first.",
   ],
   facebook: [
-    "Follow the Meta publishing section of the prepare-link skill: get a Page access token (not a user token) and the numeric Page ID.",
+    "Follow parts 2 to 4 of the prepare-link guide resources/network-setup/meta.md: create the Meta app, then copy the long-lived Page access token and the numeric Page ID into the dotenv file.",
   ],
   instagram: [
-    "Follow the Meta publishing section of the prepare-link skill: link the Instagram professional account to the Facebook Page, then set the Page token, Page ID, and numeric Instagram user ID.",
+    "Follow parts 1 to 4 of the prepare-link guide resources/network-setup/meta.md: link the Instagram professional account to the Page, then copy the Page access token, Page ID, and Instagram account ID into the dotenv file.",
   ],
 };
 
@@ -98,12 +98,16 @@ const REAUTH_ACTIONS: Record<string, string[]> = {
     "Run the reddit-refresh-token skill to authorise again in the browser.",
   ],
   facebook: [
-    "Renew the Page access token as described in the Meta publishing section of the prepare-link skill.",
+    "Get a new Page access token: repeat part 3 of the prepare-link guide resources/network-setup/meta.md from step 3.",
   ],
   instagram: [
-    "Renew the Page access token as described in the Meta publishing section of the prepare-link skill.",
+    "Get a new Page access token: repeat part 3 of the prepare-link guide resources/network-setup/meta.md from step 3.",
   ],
 };
+
+/** Online failures that mean the account is set up wrongly, not expired. */
+const SETUP_PATTERN =
+  /does not belong|is not the Instagram account|not linked|permission is missing/i;
 
 const REAUTH_PATTERN = /expired|invalid|revoked|authentication failed|renew/i;
 
@@ -200,6 +204,16 @@ export function classifyNetwork(
     result.warnings.push(
       "The stored expiry time is not a valid date, so expiry was not checked.",
     );
+  }
+
+  if (
+    input.onlineFailure !== undefined &&
+    SETUP_PATTERN.test(input.onlineFailure)
+  ) {
+    result.status = "needs_setup";
+    result.reasons.push(input.onlineFailure);
+    result.actions.push(...(SETUP_ACTIONS[network] ?? []));
+    return result;
   }
 
   if (input.onlineFailure !== undefined) {

@@ -107,18 +107,17 @@ export async function checkMetaAccount(
     throw new Error(
       "403 Instagram account is not linked to the configured Facebook Page.",
     );
+  // The IG User node of the Facebook Login API has no account_type field;
+  // requesting it fails. Only a professional (Business or Creator) account
+  // can be returned as the Page's instagram_business_account, so the link
+  // above already establishes the account type.
   const account = await metaJson(
-    `${credentials.user_id}?fields=id,username,account_type`,
+    `${credentials.user_id}?fields=id,username`,
     credentials,
     {},
     request,
   );
-  if (
-    account.id !== credentials.user_id ||
-    !["BUSINESS", "MEDIA_CREATOR", "CREATOR"].includes(
-      String(account.account_type),
-    )
-  )
+  if (account.id !== credentials.user_id)
     throw new Error(
       "403 Instagram identity is not the configured professional account.",
     );

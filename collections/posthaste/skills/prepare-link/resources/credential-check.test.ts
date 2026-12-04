@@ -142,6 +142,21 @@ for (const [network, raw, expected] of [
   ["tumblr", "403", "permissions"],
   ["reddit", "429", "rate limit"],
   ["nostr", "unknown private detail", "service availability"],
+  [
+    "facebook",
+    "403 Meta token returned a different Facebook Page.",
+    "does not belong to FACEBOOK_PAGE_ID",
+  ],
+  [
+    "instagram",
+    "403 Instagram account is not linked to the configured Facebook Page.",
+    "linked to the Page",
+  ],
+  [
+    "instagram",
+    "Meta request failed (HTTP 403, code 10). Check account access",
+    "permission is missing",
+  ],
 ])
   test(`safe error mapping: ${network} ${raw}`, () => {
     const message = explainFailure(network ?? "", raw);

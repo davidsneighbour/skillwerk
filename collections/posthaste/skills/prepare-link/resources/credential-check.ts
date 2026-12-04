@@ -99,6 +99,18 @@ export function explainFailure(network: string, error: unknown): string {
     /code 190|HTTP 401/.test(raw)
   )
     return "Meta Page access token expired or invalid. Renew Page authorisation, then run --check.";
+  if (
+    ["facebook", "instagram"].includes(network) &&
+    /different Facebook Page/.test(raw)
+  )
+    return "The token does not belong to FACEBOOK_PAGE_ID. Use the Page access token of the intended Page (see resources/network-setup/meta.md, part 3, step 5).";
+  if (network === "instagram" && /not linked/.test(raw))
+    return "INSTAGRAM_USER_ID is not the Instagram account linked to the Page. Check the ID or link the account (see resources/network-setup/meta.md, parts 1 and 3).";
+  if (
+    ["facebook", "instagram"].includes(network) &&
+    /code (?:10|200)\b/.test(raw)
+  )
+    return "A Meta permission is missing. Add it and generate the token again (see resources/network-setup/meta.md, part 3).";
   if (network === "instagram" && /aspect ratio/.test(raw))
     return "Instagram requires a JPEG with an aspect ratio between 4:5 and 1.91:1; prepare and approve a suitable image.";
   if (/(?:EAI_AGAIN|ENOTFOUND)\s+https\b/i.test(raw))

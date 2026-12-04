@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -690,7 +690,9 @@ therefore without sidecar lookup.
 
 Use the direct Meta adapters through the coordinator, with network-specific draft files and the existing per-network posted log. Facebook supports Page text/link and single-photo posts. Instagram supports a single JPEG for a professional account linked to the configured Facebook Page. Neither adapter is an OAuth setup helper, and neither changes credentials.
 
-Set `FACEBOOK_PAGE_ACCESS_TOKEN` and `FACEBOOK_PAGE_ID`; Instagram also needs `INSTAGRAM_USER_ID`. These names can be mapped through TOML like the other networks. Use a Page token, not the Facebook user token from an initial login. The optional `META_GRAPH_API_VERSION` overrides the validated default `v27.0`. Keep all actual values in the caller's configured dotenv file. Run `--check --to facebook,instagram` to verify the Page token identity and the linked professional Instagram account without publishing. This does not prove publish permissions.
+Set `FACEBOOK_PAGE_ACCESS_TOKEN` and `FACEBOOK_PAGE_ID`; Instagram also needs `INSTAGRAM_USER_ID`. These names can be mapped through TOML like the other networks. Use a Page token, not the Facebook user token from an initial login.
+
+When Facebook or Instagram needs setup, guide the user through [`resources/network-setup/meta.md`](resources/network-setup/meta.md) one part at a time, in the main conversation: Instagram professional account and Page link, Meta app, Page token and IDs, then the check. Show the steps of one part, wait until the user says it is done, then continue. The user types the token and IDs into the dotenv file; never ask them to paste a token into the conversation, and never run the token exchange request, because it contains the app secret. After the last part, run `--ready --to facebook,instagram`. If a check fails, use the guide's troubleshooting table. The optional `META_GRAPH_API_VERSION` overrides the validated default `v27.0`. Keep all actual values in the caller's configured dotenv file. Run `--check --to facebook,instagram` to verify the Page token identity and the linked professional Instagram account without publishing. The Instagram check reads only the documented IG User fields `id` and `username`; the professional account type follows from the Page link, because only a professional account can be the Page's `instagram_business_account`. This does not prove publish permissions.
 
 Use `--image` for an approved local Facebook photo, or `--image-url` for public HTTPS media. Both need approved alt text. Facebook local images are limited conservatively to 4 MB and JPEG, PNG, or GIF. Instagram requires public HTTPS JPEG media, at most 8 MB, with an aspect ratio from 4:5 to 1.91:1. Do not crop, resize, convert, or substitute the approved image without the user's approval. Make network versions only as described in [Image versions for each network](#image-versions-for-each-network).
 

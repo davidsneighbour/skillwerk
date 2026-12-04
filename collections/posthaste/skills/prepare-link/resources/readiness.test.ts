@@ -120,6 +120,18 @@ test("online failures split into reauthentication and other failures", () => {
   );
 });
 
+test("Meta account mismatches are setup problems with a guide", () => {
+  const result = classifyNetwork(
+    input({
+      network: "instagram",
+      onlineFailure:
+        "INSTAGRAM_USER_ID is not the Instagram account linked to the Page. Check the ID or link the account (see resources/network-setup/meta.md, parts 1 and 3).",
+    }),
+  );
+  assert.equal(result.status, "needs_setup");
+  assert.match(result.actions.join(" "), /network-setup\/meta\.md/u);
+});
+
 test("a disabled network is reported but never needs action", () => {
   const result = classifyNetwork(input({ enabled: false, missingEnv: ["X"] }));
   assert.equal(result.status, "disabled");
