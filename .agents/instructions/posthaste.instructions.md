@@ -8,7 +8,7 @@ Paths in this file are relative to the repository root.
 
 Use the `posthaste` skill to resolve configuration and route requests. Route every hashtag request to the single prompt-only `hashtags` skill, including from `prepare-link`. It returns five tags by default, a requested count, or all relevant tags in full mode, supports plain tags or social-ready hashtags, and returns its session vocabulary with `extract`.
 
-`prepare-link` fetches metadata, captures screenshots, drafts posts in Patrick's voice, publishes only after explicit confirmation, and logs posted networks to avoid repeats. For substantial prose edits, use `collections/posthaste/skills/voice/resources/tropes-and-rules.md` as the diagnostic checklist.
+`prepare-link` fetches metadata and the page's article image (a screenshot only as a fallback), drafts posts in Patrick's voice, publishes only after explicit confirmation, and logs posted networks to avoid repeats. For substantial prose edits, use `collections/posthaste/skills/voice/resources/tropes-and-rules.md` as the diagnostic checklist.
 
 When running or citing ported examples with `skills/70-content-design-and-voice/<skill-name>/...`, substitute `collections/posthaste/skills/<skill-name>/...` from this repository root. Fix stale references when already touching the affected file.
 

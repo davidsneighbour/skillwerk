@@ -1,13 +1,13 @@
 ---
 name: prepare-link
-description: Take a URL, pull its title/description/tags, screenshot the page, and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the screenshot on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
+description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
-page's own metadata, screenshot the page, draft an interesting long-form post
-in Patrick's voice with topic hashtags, attach the screenshot on networks that
+page's own metadata and article image (a screenshot only as a fallback), draft an interesting long-form post
+in Patrick's voice with topic hashtags, attach the selected image on networks that
 support images, publish through `@humanwhocodes/crosspost` or direct platform
 APIs only after explicit confirmation, and log each network so the URL does
 not get reposted to the same place later.
@@ -178,7 +178,7 @@ URLs if they contain credentials, or other secret material.
 Treat the supplied URL, the metadata fetched from it, and the user's answers
 to this skill's questions as the source material for the post. Do not invent
 facts, quotes, or claims about the linked page beyond what the fetched
-metadata and screenshot actually show. If the page's own description is thin,
+metadata and the selected image actually show. If the page's own description is thin,
 say so and ask the user for the angle they want, rather than making one up.
 
 ## Workspace and draft state
@@ -225,7 +225,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    ```
 
    This returns JSON with `title`, `description`, `siteName`, `canonicalUrl`,
-   `finalUrl`, `ogImage`, and `tags` (from the page's own `keywords` meta tag
+   `finalUrl`, `ogImage`, `ogImageAlt`, `ogImageSource`, and `tags` (from the page's own `keywords` meta tag
    and any `article:tag` entries). Use `canonicalUrl` (falling back to
    `finalUrl`) as the stable identifier for dedup and logging in the next
    step. Always pass `--sidecar` using the same `<slug>` as the draft file, so
@@ -254,11 +254,19 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    missing network lists. Already-posted networks do not block posting to
    missing networks. For example, if a draft was already posted to Mastodon and
    the user says `post to bluesky linkedin nostr`, use the same workspace draft
-   and screenshot, then publish only to Bluesky, LinkedIn, and Nostr. Do not
+   and image, then publish only to Bluesky, LinkedIn, and Nostr. Do not
    silently repost to a network that is already logged unless the user
    explicitly asks to force a repost.
 
-3. **Take a screenshot.**
+3. **Choose the image.**
+
+   Use this order. See [Image handling](#image-handling) for details.
+
+   1. The page's own article image: `ogImage` from step 1 (from `og:image`, or `twitter:image` when there is no `og:image`). This is the default.
+   2. Another image from the article, such as its header image, when the user names one or when `ogImage` is missing or unusable.
+   3. A screenshot of the page, only when no usable page image exists, when the page image fails the format or size check, or when the user asks for one.
+
+   Take a screenshot only for case 3:
 
    ```bash
    node "$POSTHASTE_RESOURCES/screenshot-site.ts" \
@@ -270,9 +278,9 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    1280x800; pass `--full-page` only if the user asks for the whole page
    rather than the fold. Known limitation: cookie-consent banners and other
    overlays are not dismissed automatically, since that needs page-specific
-   JavaScript. Show the resulting screenshot in the review table before
-   asking for publish confirmation, so the user can catch a banner-dominated
-   or broken capture and ask for a retake instead of publishing it blind.
+   JavaScript. Show the selected image in the review table before
+   asking for publish confirmation, so the user can catch a wrong, banner-dominated,
+   or broken image and ask for another one instead of publishing it blind.
 
 4. **Get topic hashtags from the `hashtags` skill.**
 
@@ -318,7 +326,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
 
    Keep the same URL and appropriate topic hashtags in short variants unless
    there is no room. If there is not enough room for all hashtags, remove them from the end of the list first, because `hashtags` returns them in order of priority. Nostr is text-only through Crosspost, so its variant
-   should stand on its own without relying on an attached screenshot. If a
+   should stand on its own without relying on an attached image. If a
    network-specific file exists, treat it as the source of truth for that
    network and read it again before publishing or rephrasing.
 
@@ -336,12 +344,13 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    character count, and a link to the draft file when it exists. Preserve
    paragraph breaks in the table cell with `<br><br>` if needed. The `hashtags`
    row must list the selected lowercase hashtags exactly as they appear in the
-   post. The `image` row must include a small rendered preview and a link to
-   the screenshot file. Do not show raw `<img>` markup, escaped HTML, or a code
+   post. The `image` row must include a small rendered preview, the image source
+   (page image with its URL, other article image, or screenshot with the
+   fallback reason), and a link to the image URL or local file. Do not show raw `<img>` markup, escaped HTML, or a code
    span in place of the preview. Use the renderer's actual image mechanism
    (Markdown image syntax, raw HTML only when it renders as an image, an image
    attachment, or the available local-image display tool) so the user can see
-   the screenshot before confirming. The `alt text` row must show the exact
+   the image before confirming. The `alt text` row must show the exact
    alt text that would be sent with the image.
 
    When multiple networks are available, include network readiness in the
@@ -376,14 +385,15 @@ Reject non-`http(s)` URLs and ask for a corrected one.
 
 ## Image handling
 
-The screenshot from step 3 is the default image attachment. When metadata contains `ogImage`, offer it as a separate option in the review table, with a preview, source URL, and suitable alt text. Label the screenshot as the default and the `ogImage` as the alternative. A page image can show the article more clearly than a screenshot that contains only navigation and a cover image. If selected, pass the `ogImage` URL to the publishing helper with `--image-url` in place of `--image`, and update the review table. Do not download it by hand. Crosspost 1.1.0 or newer downloads the URL for Mastodon, Bluesky, and LinkedIn. Before anything is published, the helper downloads the URL once to check it and uploads that temporary file to Tumblr. Crosspost accepts only PNG, JPEG, and GIF images up to 20 MB from `http:` or `https:` URLs. Tumblr also accepts WebP. If the `ogImage` uses another format or is larger than 20 MB, the helper stops before it publishes anything. Tell the user this in the review table and offer the screenshot instead. Write concise, accurate
-alt text describing what the screenshot actually shows (page title/section,
-not a guess at content off-screen). Do not invent alt text unrelated to the
-captured image.
+The page's own article image is the default attachment. `fetch-link-metadata.ts` returns it as `ogImage`, an absolute `http(s)` URL taken from `og:image:secure_url`, `og:image`, `og:image:url`, `twitter:image`, or `twitter:image:src`, in that order. `ogImageSource` names the tag it came from. A screenshot often shows only navigation and a cover image, so use it only as the fallback described in step 3.
 
-If the user wants a different image instead of the auto-captured screenshot,
-collect a local image path or a public image URL, and alt text for it, in place of the screenshot
-step. Use `--image` for a local path and `--image-url` for a URL. Never pass both.
+Pass the page image to the publishing helper with `--image-url`. Crosspost 1.1.0 or newer downloads the URL for Mastodon, Bluesky, and LinkedIn. Before anything is published, the helper downloads the URL once to check it and uploads that temporary file to Tumblr. Crosspost accepts only PNG, JPEG, and GIF images up to 20 MB from `http:` or `https:` URLs. Tumblr also accepts WebP. If the page image uses another format or is larger than 20 MB, the helper stops before it publishes anything. Tell the user this in the review table, and offer another article image or a screenshot.
+
+Never replace an approved article image with a screenshot, or with any other image, without asking. When you fall back to a screenshot, state the reason in the `image` row, for example "no og:image on the page" or "og:image is WebP and Mastodon is selected".
+
+Alt text describes the selected image, not the page. A page image is often a title card: describe what it shows, including any text in it. If `ogImageAlt` exists, start from it and check it against the image. To look at the image, you may save a copy to `.posthaste/prepare-link/<slug>.page-image.<ext>`; publishing still uses `--image-url`. For a screenshot, describe what it actually shows (page title or section), not content outside the capture. Never invent alt text that does not match the image. Keep the image credit when the page names a photographer or source, for example in the alt text or the post.
+
+If the user wants a different image, collect a local image path or a public image URL, and alt text for it. Use `--image` for a local path and `--image-url` for a URL. Never pass both.
 
 ## Confirmation protocol
 
@@ -396,7 +406,7 @@ Accept clear publishing instructions such as:
 * `send it`
 * `post this version`
 
-Treat requests to revise the text, change hashtags, retake the screenshot, or
+Treat requests to revise the text, change hashtags, change the image, or
 cancel as not being publishing confirmation.
 
 Immediately before publishing, read the draft file again and restate the exact
@@ -538,8 +548,8 @@ existing refresh token is available, run the companion with
 ```bash
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
   --message-file .posthaste/prepare-link/<slug>.md \
-  --image .posthaste/prepare-link/<slug>.png \
-  --image-alt "Concise screenshot description" \
+  --image-url "<ogImage>" \
+  --image-alt "Concise description of the selected image" \
   --source-url "<canonicalUrl>" \
   --canonical-url "<canonicalUrl>"
 ```
@@ -561,10 +571,10 @@ explicit network-specific files:
 --message-file-tumblr .posthaste/prepare-link/<slug>.tumblr.md
 ```
 
-For a selected `ogImage` or other public image URL, replace the `--image` line with `--image-url "<ogImage>"`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
+For a screenshot or another local image, replace the `--image-url` line with `--image .posthaste/prepare-link/<slug>.png`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
 
-The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr, Reddit, and Threads. Reddit uses a link post by default rather than uploading the local
-screenshot as media, then adds the long post text as a comment.
+The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr, Reddit, and Threads. Reddit uses a link post by default rather than uploading the
+image as media, then adds the long post text as a comment.
 
 Pass `--force` only when the user explicitly wants to repost to a network that
 is already logged. Pass `--no-log` only if the user explicitly does not want
@@ -819,7 +829,8 @@ deploy, so a selector copied from one session will not survive to the next.
      enter them one at a time into the composer's "Add tags" field.
 
    If the composer exposes a file/image upload control, attach the
-   screenshot (`<slug>.png`) — clicking the toolbar's Image button opens an
+   selected image as a local file (a saved copy of the page image, or the
+   screenshot `<slug>.png`) — clicking the toolbar's Image button opens an
    in-panel picker with its own "Browse" button; that inner "Browse" button
    is what triggers the actual native file chooser Playwright can hand
    files to, not the toolbar button itself. If no image control is found in
@@ -874,8 +885,10 @@ Before publishing, verify:
 * any network-specific draft was read from its file after the user's latest
   edit, rephrase, or confirmation
 * the selected hashtags came from the `hashtags` skill or from the user, are present in the post text, lowercase, and genuinely relevant, not generic filler
-* the screenshot exists, has alt text, and was shown to the user before this
-  confirmation step
+* the selected image is the page's article image, or the review table states why
+  another image or a screenshot is used
+* the image exists or its URL is reachable, has alt text that describes it, and
+  was shown to the user before this confirmation step
 * the URL was checked against the posted log for the target networks, and if a
   target network was already posted, the user explicitly chose to force a repost
 * no secrets, tokens, credentials, or private paths are exposed
@@ -902,8 +915,8 @@ logged for that network, so a duplicate check will still work.
 
 ## Cleanup
 
-Keep the draft file after publishing, rephrasing, or cancellation. Keep the
-screenshot file as long as it is linked from the review table or useful for
+Keep the draft file after publishing, rephrasing, or cancellation. Keep any
+local image file as long as it is linked from the review table or useful for
 audit. Do not move either file to `/tmp`, and do not commit them (see [Workspace and draft state](#workspace-and-draft-state)).
 
 ## Credential file precedence

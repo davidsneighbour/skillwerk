@@ -134,7 +134,7 @@ These are the easiest networks to enable because they use the shared Crosspost t
 
 ### X/Twitter manual posting
 
-X/Twitter is intentionally not part of automated posting. When the user asks to post to Twitter or X, use the prepared text and screenshot from `prepare-link`, then run the manual intent helper:
+X/Twitter is intentionally not part of automated posting. When the user asks to post to Twitter or X, use the prepared text and image from `prepare-link`, then run the manual intent helper:
 
 ```bash
 node skills/prepare-link/resources/post-twitter-intent.ts \
@@ -143,7 +143,7 @@ node skills/prepare-link/resources/post-twitter-intent.ts \
   --open
 ```
 
-Review the opened X/Twitter compose window, attach the screenshot manually if needed, and click the final post button only after explicit confirmation. Log the result in the posted-log workflow so future runs know the link has already been handled for Twitter/X.
+Review the opened X/Twitter compose window, attach the image manually if needed, and click the final post button only after explicit confirmation. Log the result in the posted-log workflow so future runs know the link has already been handled for Twitter/X.
 
 ### Token-authenticated networks
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 
 interface CliConfig {
   url?: string;
@@ -8,7 +9,7 @@ interface CliConfig {
   sidecarPath?: string;
 }
 
-interface MetaTag {
+export interface MetaTag {
   name: string;
   property: string;
   content: string;
@@ -22,8 +23,19 @@ interface LinkMetadata {
   siteName: string | undefined;
   canonicalUrl: string;
   ogImage: string | undefined;
+  ogImageAlt: string | undefined;
+  ogImageSource: string | undefined;
   tags: string[];
 }
+
+/** Page image tags in order of preference. */
+export const PAGE_IMAGE_KEYS = [
+  "og:image:secure_url",
+  "og:image",
+  "og:image:url",
+  "twitter:image",
+  "twitter:image:src",
+] as const;
 
 const DEFAULT_TIMEOUT_MS = 15000;
 const USER_AGENT =
@@ -46,7 +58,12 @@ Options:
   --help                 Show this help text.
 
 Output:
-  JSON on stdout: { requestedUrl, finalUrl, title, description, siteName, canonicalUrl, ogImage, tags }
+  JSON on stdout: { requestedUrl, finalUrl, title, description, siteName,
+  canonicalUrl, ogImage, ogImageAlt, ogImageSource, tags }
+  ogImage is the first usable http(s) page image from og:image:secure_url,
+  og:image, og:image:url, twitter:image, or twitter:image:src, resolved
+  against the final URL. ogImageSource names the tag it came from.
+  ogImageAlt is the page's own og:image:alt or twitter:image:alt, if any.
 `);
 }
 
@@ -109,7 +126,7 @@ function matchAttr(tag: string, attr: string): string | undefined {
   return match?.[2] ?? match?.[3];
 }
 
-function extractMetaTags(html: string): MetaTag[] {
+export function extractMetaTags(html: string): MetaTag[] {
   const tags: MetaTag[] = [];
   const metaPattern = /<meta\b[^>]*>/gi;
   let match: RegExpExecArray | null = metaPattern.exec(html);
@@ -170,6 +187,34 @@ function firstMeta(metas: MetaTag[], keys: string[]): string | undefined {
   return undefined;
 }
 
+/**
+ * Pick the page's own article image. Relative URLs are resolved against the
+ * final page URL; non-http(s) values are skipped.
+ */
+export function selectPageImage(
+  metas: MetaTag[],
+  baseUrl: string,
+): { url?: string; alt?: string; source?: string } {
+  for (const key of PAGE_IMAGE_KEYS) {
+    const value = firstMeta(metas, [key])?.trim();
+
+    if (!value) continue;
+
+    try {
+      const url = new URL(value, baseUrl);
+      if (url.protocol !== "https:" && url.protocol !== "http:") continue;
+      const alt = firstMeta(metas, [
+        key.startsWith("twitter:") ? "twitter:image:alt" : "og:image:alt",
+        "og:image:alt",
+        "twitter:image:alt",
+      ])?.trim();
+      return { url: url.href, alt: alt || undefined, source: key };
+    } catch {}
+  }
+
+  return {};
+}
+
 function collectTags(metas: MetaTag[]): string[] {
   const tags = new Set<string>();
   const keywords = firstMeta(metas, ["keywords"]);
@@ -226,13 +271,20 @@ async function main(): Promise<void> {
       description: firstMeta(metas, ["og:description", "description"]),
       siteName: firstMeta(metas, ["og:site_name"]),
       canonicalUrl: extractCanonical(html) ?? finalUrl,
-      ogImage: firstMeta(metas, ["og:image"]),
+      ogImage: undefined,
+      ogImageAlt: undefined,
+      ogImageSource: undefined,
       tags: collectTags(metas),
     };
+    const pageImage = selectPageImage(metas, finalUrl);
+    result.ogImage = pageImage.url;
+    result.ogImageAlt = pageImage.alt;
+    result.ogImageSource = pageImage.source;
 
     console.log(JSON.stringify(result, null, 2));
 
     if (config.sidecarPath) {
+      await mkdir(dirname(config.sidecarPath), { recursive: true });
       await writeFile(
         config.sidecarPath,
         `${JSON.stringify(result, null, 2)}\n`,
@@ -244,8 +296,10 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Error: ${message}`);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  main().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Error: ${message}`);
+    process.exitCode = 1;
+  });
+}

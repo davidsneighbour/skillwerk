@@ -213,11 +213,11 @@
     },
     "clerkwork/coadjutor": {
       "review": {
-        "reviewed_on": "2026-11-11",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
-        "reviewed_content_hash": "9e877b6d5ab83f2816a504395967db6a3e7497122cc29cb51a3805538a38b438",
-        "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
+        "reviewed_commit": "62d8c16660899916914baa896c5f1979b41e952a",
+        "reviewed_content_hash": "386ea33c8e174523b4a2cfb082080cc7b43a0af378854f9117ed8e36ddfe6b71",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #134."
       }
     },
     "apparatus/web-screenshot": {
@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
-        "reviewed_content_hash": "6f011a70c971effb2b53b5f8a725efe3d596d2706032fad2ad222a26ed8b5f0f",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
+        "reviewed_commit": "62d8c16660899916914baa896c5f1979b41e952a",
+        "reviewed_content_hash": "adaae09945921f57cb4b5a6125844e1f9c2a2e8500027a0a6efb3e9a638ef76d",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #134."
       }
     },
     "posthaste/reddit-refresh-token": {
