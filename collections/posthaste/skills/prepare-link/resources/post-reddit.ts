@@ -14,6 +14,12 @@ import {
   requireConfiguredEnvValue,
 } from "./direct-api-utils.ts";
 
+import {
+  approveOwnRedditPost,
+  prepareRedditApproval,
+  redditAutoApproval,
+} from "./reddit-approval.ts";
+
 type RedditPostType = "link" | "self";
 
 interface RedditConfig extends CommonDirectConfig {
@@ -30,6 +36,7 @@ const REDDIT_DEFAULTS = {
   enabled: true,
   env: {
     access_token: "REDDIT_ACCESS_TOKEN",
+    auto_approve: "REDDIT_AUTO_APPROVE",
     client_id: "REDDIT_CLIENT_ID",
     client_secret: "REDDIT_CLIENT_SECRET",
     flair_id: "REDDIT_FLAIR_ID",
@@ -349,11 +356,21 @@ async function postReddit(): Promise<void> {
   );
   const redditPostType = determinePostType(cliConfig);
   const title = deriveTitle(message, cliConfig.title);
+  const autoApprove = redditAutoApproval(
+    getConfiguredEnvValue(
+      runtime.config,
+      "reddit",
+      "auto_approve",
+      "REDDIT_AUTO_APPROVE",
+      runtime.dotenvValues,
+    ),
+  );
 
   if (cliConfig.dryRun) {
     printJson({
       network: "reddit",
       dryRun: true,
+      autoApprove,
       postType: redditPostType,
       title,
       linkUrl: redditPostType === "link" ? redditLinkUrl(cliConfig) : undefined,
@@ -381,6 +398,9 @@ async function postReddit(): Promise<void> {
     "REDDIT_USER_AGENT",
     runtime.dotenvValues,
   );
+  const approvalSession = autoApprove
+    ? await prepareRedditApproval({ token, userAgent, subreddit })
+    : undefined;
   const body = new URLSearchParams({
     api_type: "json",
     kind: redditPostType,
@@ -429,28 +449,40 @@ async function postReddit(): Promise<void> {
   const data = asRecord(asRecord(json.json).data);
   const url = firstString(data.permalink, data.url);
   const postUrl = url?.startsWith("/") ? `https://www.reddit.com${url}` : url;
+  let approval: "disabled" | "approved" | "failed" = "disabled";
+  let approvalError: string | undefined;
+  if (approvalSession) {
+    try {
+      await approveOwnRedditPost(approvalSession, redditPostFullName(data));
+      approval = "approved";
+    } catch {
+      approval = "failed";
+      approvalError =
+        "Post submitted, but approval failed. Check its moderation state and OAuth scopes; do not resubmit.";
+    }
+  }
   let commentUrl: string | undefined;
+  let commentError: string | undefined;
 
   if (
     redditPostType === "link" &&
     !cliConfig.redditNoComment &&
     message.trim()
   ) {
-    const thingId = redditPostFullName(data);
-
-    if (!thingId) {
-      throw new Error(
-        `Reddit link post succeeded at ${postUrl ?? "unknown"}, but the API response did not include a post id for commenting.`,
+    try {
+      const thingId = redditPostFullName(data);
+      if (!thingId) throw new Error("Missing submitted post ID.");
+      commentUrl = await commentOnPost(
+        token,
+        userAgent,
+        thingId,
+        message,
+        runtime.dotenvValues,
       );
+    } catch {
+      commentError =
+        "Post submitted, but its follow-up comment failed. Do not resubmit.";
     }
-
-    commentUrl = await commentOnPost(
-      token,
-      userAgent,
-      thingId,
-      message,
-      runtime.dotenvValues,
-    );
   }
 
   printJson({
@@ -458,6 +490,9 @@ async function postReddit(): Promise<void> {
     url: postUrl ?? "unknown",
     postUrl: postUrl ?? "unknown",
     commentUrl,
+    commentError,
+    approval,
+    approvalError,
   });
 }
 

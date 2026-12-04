@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "47ad15342a00a71e25b44b3cdd197a21667a6b6d",
-        "reviewed_content_hash": "b99bb2fbdd88add3503e94254261dbb291588e79adf5e8225f221ccea307890f",
-        "evidence": "Accepted in chat by Patrick on 2026-12-04; Facebook and Instagram adapters reviewed with 100 passing scoped tests; see https://github.com/davidsneighbour/skillwerk/issues/131."
+        "reviewed_commit": "f123f5089f111cd3500eb88db55e671f6279113c",
+        "reviewed_content_hash": "afeb24b0b87416476f1cd9a17bf47490570e3f85ffd30a45483c613b0bc9002d",
+        "evidence": "Accepted in chat by Patrick on 2026-12-04; reviewed own-post approval safeguards, failure handling, and passing 107 tests; see #132."
       }
     },
     "posthaste/reddit-refresh-token": {

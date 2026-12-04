@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags, screenshot the page, and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the screenshot on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -474,6 +474,10 @@ back to `--source-url`; use `--reddit-link-url` to override the target or
 posts, the helper submits the link first, then posts the draft text as a
 top-level comment on the new Reddit post. Use `--reddit-no-comment` to skip
 that comment.
+
+<!-- cspell:words modposts -->
+
+Optional `REDDIT_AUTO_APPROVE=true` (semantic environment key `auto_approve`) enables approval only for the post just submitted. It defaults to false. Before submitting, the helper verifies the authenticated account and its moderator `posts` or `all` permission in the configured subreddit. After submission, it reads that exact post ID and checks its author and subreddit before calling `/api/approve`. It never scans the moderation queue or approves another account's posts. This needs OAuth scopes `identity submit read modposts`; reauthorise through `reddit-refresh-token --scope "identity submit read modposts"` if the existing grant lacks them. Dry runs show the option without API calls. Approval or comment failure after submission is returned alongside the successful post URL so duplicate history still records the submission; inspect moderation state before retrying. These checks cannot prove `modposts` is granted until the approval call succeeds.
 
 If Reddit is missing `REDDIT_REFRESH_TOKEN`, use the companion
 `reddit-refresh-token` skill. It runs a local loopback OAuth callback
