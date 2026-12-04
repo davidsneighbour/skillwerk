@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -346,7 +346,9 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    row must list the selected lowercase hashtags exactly as they appear in the
    post. The `image` row must include a small rendered preview, the image source
    (page image with its URL, other article image, or screenshot with the
-   fallback reason), and a link to the image URL or local file. Do not show raw `<img>` markup, escaped HTML, or a code
+   fallback reason), and a link to the image URL or local file. When a network
+   gets its own version, list each version with its network, a preview, its
+   operations, and its approval state. Do not show raw `<img>` markup, escaped HTML, or a code
    span in place of the preview. Use the renderer's actual image mechanism
    (Markdown image syntax, raw HTML only when it renders as an image, an image
    attachment, or the available local-image display tool) so the user can see
@@ -394,6 +396,47 @@ Never replace an approved article image with a screenshot, or with any other ima
 Alt text describes the selected image, not the page. A page image is often a title card: describe what it shows, including any text in it. If `ogImageAlt` exists, start from it and check it against the image. To look at the image, you may save a copy to `.posthaste/prepare-link/<slug>.page-image.<ext>`; publishing still uses `--image-url`. For a screenshot, describe what it actually shows (page title or section), not content outside the capture. Never invent alt text that does not match the image. Keep the image credit when the page names a photographer or source, for example in the alt text or the post.
 
 If the user wants a different image, collect a local image path or a public image URL, and alt text for it. Use `--image` for a local path and `--image-url` for a URL. Never pass both.
+
+### Image versions for each network
+
+Networks have different image limits: format, file size, aspect ratio, and pixel count. [`resources/image-requirements.md`](resources/image-requirements.md) lists them with sources; `resources/image-rules.ts` holds the values the helpers use. Check the selected image against every selected network that takes images before you show the review table.
+
+Prerequisite: `resources/prepare-image.ts` needs the `sharp` package in the current project. Check whether `node_modules/sharp` exists. If it does not, do not install it yourself. Give the user `npm install --save-dev sharp` and wait until they confirm the install.
+
+1. **Get a local copy.** For a page image, save a copy to `.posthaste/prepare-link/<slug>.page-image.<ext>`. Keep the original file unchanged.
+2. **Check it.** This writes nothing:
+
+   ```bash
+   node "$POSTHASTE_RESOURCES/prepare-image.ts" \
+     --input .posthaste/prepare-link/<slug>.page-image.jpg \
+     --to mastodon,bluesky,instagram
+   ```
+
+   Each network gets a list of `issues`. An empty list means the original fits.
+3. **Make versions for the networks that need them.** Crop by default. Pad (add borders) only when the user asks for it, with `--fit pad` and optionally `--pad-colour #rrggbb`. Use `--position top|bottom|left|right` when the centre crop would cut off the subject.
+
+   ```bash
+   node "$POSTHASTE_RESOURCES/prepare-image.ts" \
+     --input .posthaste/prepare-link/<slug>.page-image.jpg \
+     --to mastodon,bluesky,instagram \
+     --write --out-dir .posthaste/prepare-link --slug <slug> \
+     --alt "<alt text>" --credit "<credit, if any>"
+   ```
+
+   This writes `<slug>.<network>.jpg` (or `.png`) only for networks that need a version, and the manifest `<slug>.images.json`. The manifest records the source and each version: SHA-256, dimensions, bytes, format, every operation (crop box, padding, resize, encoder settings), whether the encoding is lossy, the alt text, the credit, and the approval state. EXIF orientation is applied, colours are converted to sRGB, and metadata such as GPS location is removed.
+4. **Show every version and ask for approval.** Show each version with a rendered preview, its network, and its operations, next to the original. A crop removes part of the image, so the user must see it. If the user rejects a crop, offer another `--position` or `--fit pad`. Never use generative editing, never redraw or invent content, and never retouch documentary photos.
+5. **Record the approval** after the user approves the versions:
+
+   ```bash
+   node "$POSTHASTE_RESOURCES/prepare-image.ts" \
+     --approve --manifest .posthaste/prepare-link/<slug>.images.json \
+     --to instagram
+   ```
+
+   This refuses a version whose file changed after it was written.
+6. **Publish with the versions.** Pass each approved version with `--image-for <network>=<path>`, in addition to the common `--image` or `--image-url` for the other networks. For Instagram, the user must upload the exact approved file to a public HTTPS location; pass that URL with `--instagram-image-url` and the local file with `--image-for instagram=<path>`. The helper checks that both have the same bytes.
+
+Before anything is published, the coordinator checks the format and file size of the image that each selected network will receive, including a downloaded `--image-url`. If one does not fit, for example a Bluesky image over 2,000,000 bytes, nothing is published and the error names the network. Aspect ratio and pixel count are checked by `prepare-image.ts` and, for Instagram, by the Meta adapter.
 
 ## Confirmation protocol
 
@@ -649,7 +692,7 @@ Use the direct Meta adapters through the coordinator, with network-specific draf
 
 Set `FACEBOOK_PAGE_ACCESS_TOKEN` and `FACEBOOK_PAGE_ID`; Instagram also needs `INSTAGRAM_USER_ID`. These names can be mapped through TOML like the other networks. Use a Page token, not the Facebook user token from an initial login. The optional `META_GRAPH_API_VERSION` overrides the validated default `v27.0`. Keep all actual values in the caller's configured dotenv file. Run `--check --to facebook,instagram` to verify the Page token identity and the linked professional Instagram account without publishing. This does not prove publish permissions.
 
-Use `--image` for an approved local Facebook photo, or `--image-url` for public HTTPS media. Both need approved alt text. Facebook local images are limited conservatively to 4 MB and JPEG, PNG, or GIF. Instagram requires public HTTPS JPEG media, at most 8 MB, with an aspect ratio from 4:5 to 1.91:1. Do not crop, resize, convert, or substitute the approved image automatically.
+Use `--image` for an approved local Facebook photo, or `--image-url` for public HTTPS media. Both need approved alt text. Facebook local images are limited conservatively to 4 MB and JPEG, PNG, or GIF. Instagram requires public HTTPS JPEG media, at most 8 MB, with an aspect ratio from 4:5 to 1.91:1. Do not crop, resize, convert, or substitute the approved image without the user's approval. Make network versions only as described in [Image versions for each network](#image-versions-for-each-network).
 
 For Instagram, use the common `--image-url` when all selected networks can share that hosted image. If other networks use `--image`, supply its public counterpart with `--instagram-image-url`. The helper checks local JPEG dimensions before publishing and, for a real publication, downloads and validates the public JPEG and requires its bytes to match the approved local file. A local screenshot is not uploaded or hosted automatically. A dry run makes no network requests and cannot verify the public asset's availability; real publication checks it before any selected network is published.
 
@@ -887,6 +930,8 @@ Before publishing, verify:
 * the selected hashtags came from the `hashtags` skill or from the user, are present in the post text, lowercase, and genuinely relevant, not generic filler
 * the selected image is the page's article image, or the review table states why
   another image or a screenshot is used
+* the image fits every selected network, or an approved version from
+  `prepare-image.ts` is passed with `--image-for` for each network that needs one
 * the image exists or its URL is reachable, has alt text that describes it, and
   was shown to the user before this confirmation step
 * the URL was checked against the posted log for the target networks, and if a

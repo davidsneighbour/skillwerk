@@ -751,3 +751,74 @@ test("--offline is rejected without --ready", async () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /--offline works only with --ready/u);
 });
+
+test("an image over a network's byte limit stops the run before publishing", async () => {
+  const box = await sandbox();
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  await writeFile(
+    join(box.cwd, "big.png"),
+    Buffer.concat([png, Buffer.alloc(2_000_100)]),
+  );
+  await writeFile(
+    join(box.cwd, "small.jpg"),
+    Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(100)]),
+  );
+  const env = {
+    MASTODON_ACCESS_TOKEN: SECRET,
+    MASTODON_HOST: "mastodon.example",
+    BLUESKY_HOST: "bsky.social",
+    BLUESKY_IDENTIFIER: "fixture.example",
+    BLUESKY_PASSWORD: "xxxx-xxxx-xxxx-xxxx",
+  };
+  const base = [
+    "--dry-run",
+    "--message",
+    "fixture",
+    "--to",
+    "mastodon,bluesky",
+    "--image",
+    "big.png",
+    "--image-alt",
+    "Cover",
+  ];
+
+  const rejected = run(POST_CROSSPOST, box, base, env);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /bluesky accepts at most 2000000 bytes/u);
+  assert.match(rejected.stderr, /Nothing was published/u);
+  assert.doesNotMatch(rejected.stdout, /Dry run for/u);
+
+  const accepted = run(
+    POST_CROSSPOST,
+    box,
+    [...base, "--image-for", "bluesky=small.jpg"],
+    env,
+  );
+  assert.equal(accepted.status, 0, accepted.stderr);
+  const [mastodon, bluesky] = accepted.stdout.split("Dry run for bluesky");
+  assert.match(mastodon ?? "", /big\.png/u);
+  assert.match(bluesky ?? "", /small\.jpg/u);
+  assert.doesNotMatch(bluesky ?? "", /big\.png/u);
+});
+
+test("--image-for rejects networks without images and bad values", async () => {
+  const box = await sandbox();
+  const nostr = run(POST_CROSSPOST, box, [
+    "--dry-run",
+    "--message",
+    "x",
+    "--image-for",
+    "nostr=a.png",
+  ]);
+  assert.equal(nostr.status, 1);
+  assert.match(nostr.stderr, /nostr is not a network that takes images/u);
+  const malformed = run(POST_CROSSPOST, box, [
+    "--dry-run",
+    "--message",
+    "x",
+    "--image-for",
+    "instagram",
+  ]);
+  assert.equal(malformed.status, 1);
+  assert.match(malformed.stderr, /needs <network>=<path>/u);
+});

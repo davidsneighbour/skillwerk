@@ -8,6 +8,10 @@ posting workflow; this file is only a quick operator map.
 
 Run `node resources/post-crosspost.ts --ready` to see, for each selected network, whether it is ready, needs setup, or needs reauthentication, and which local problems (workspace, npm cache) block a run. Add `--offline` to skip online checks. The result is JSON without credential values; exit code 3 means something needs attention.
 
+## Images
+
+The page's own article image is the default. `resources/prepare-image.ts` (needs `sharp` in the project) checks an image against each network's limits and writes approved versions for networks that need them; pass them with `--image-for <network>=<path>`. Limits and sources are in `resources/image-requirements.md`.
+
 ## Working networks
 
 * Mastodon through Crosspost

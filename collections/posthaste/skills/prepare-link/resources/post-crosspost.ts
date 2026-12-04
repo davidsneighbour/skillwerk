@@ -30,6 +30,7 @@ import {
   explainFailure,
 } from "./credential-check.ts";
 import { getEnvValue, readOptionalFile } from "./direct-api-utils.ts";
+import { detectFormat, IMAGE_RULES, imageIssues } from "./image-rules.ts";
 import {
   META_ENV,
   validateFacebookImage,
@@ -79,6 +80,8 @@ interface CliConfig {
   image?: string;
   imageUrl?: string;
   instagramImageUrl?: string;
+  /** Local network-specific image versions from --image-for. */
+  networkImages: Partial<Record<Network, string>>;
   imageAlt?: string;
   dotenvPath: string;
   explicitDotenvPath: boolean;
@@ -325,6 +328,11 @@ Options:
   --image <path>                     Optional local image path.
   --image-url <url>                  Optional public http(s) image URL. Cannot be combined with --image.
   --instagram-image-url <url>        Public HTTPS JPEG counterpart when --image is a local file.
+  --image-for <network>=<path>       Local image version for one network, for example
+                                     instagram=.posthaste/prepare-link/post.instagram.jpg.
+                                     Repeat for more networks. Overrides --image and
+                                     --image-url for that network. Make versions with
+                                     prepare-image.ts.
   --image-alt <text>                 Required when --image or --image-url is used.
   --dotenv <path>                    Dotenv path for posting credentials. Default: paths.dotenv, else ${DEFAULT_DOTENV_PATH}.
   --source-url <url>                 Original link this post is about. Enables log tracking.
@@ -582,6 +590,7 @@ function requireArg(argv: string[], index: number, flag: string): string {
 function parseArgs(argv: string[]): CliConfig {
   const config: CliConfig = {
     networkMessageFiles: {},
+    networkImages: {},
     targetNetworks: [],
     dotenvPath: DEFAULT_DOTENV_PATH,
     explicitDotenvPath: false,
@@ -673,6 +682,26 @@ function parseArgs(argv: string[]): CliConfig {
       case "--instagram-image-url":
         config.instagramImageUrl = nextValue(arg);
         break;
+
+      case "--image-for": {
+        const value = nextValue(arg);
+        const separator = value.indexOf("=");
+        const network = value.slice(0, separator).trim().toLowerCase();
+        const path = value.slice(separator + 1).trim();
+        if (separator < 1 || !path) {
+          throw new Error("--image-for needs <network>=<path>.");
+        }
+        if (
+          !isNetwork(network) ||
+          !SUPPORTED_NETWORKS[network].supportsImages
+        ) {
+          throw new Error(
+            `--image-for: ${network} is not a network that takes images.`,
+          );
+        }
+        config.networkImages[network] = path;
+        break;
+      }
 
       case "--message-file-tumblr":
         config.networkMessageFiles.tumblr = nextValue(arg);
@@ -1117,14 +1146,24 @@ async function validateImage(config: CliConfig): Promise<void> {
     throw new Error("--image and --image-url cannot be used together.");
   }
 
-  if (!config.image && !config.imageUrl) {
+  const overrides = Object.values(config.networkImages);
+
+  if (!config.image && !config.imageUrl && overrides.length === 0) {
     return;
   }
 
-  const imageFlag = config.image ? "--image" : "--image-url";
+  const imageFlag = config.image
+    ? "--image"
+    : config.imageUrl
+      ? "--image-url"
+      : "--image-for";
 
   if (!config.imageAlt || config.imageAlt.trim().length === 0) {
     throw new Error(`--image-alt is required when ${imageFlag} is used.`);
+  }
+
+  for (const path of overrides) {
+    await assertReadableFile(resolve(expandHomePath(path)), "Image file");
   }
 
   if (config.imageUrl) {
@@ -1132,8 +1171,41 @@ async function validateImage(config: CliConfig): Promise<void> {
     return;
   }
 
-  const imagePath = resolve(expandHomePath(config.image as string));
-  await assertReadableFile(imagePath, "Image file");
+  if (config.image) {
+    const imagePath = resolve(expandHomePath(config.image));
+    await assertReadableFile(imagePath, "Image file");
+  }
+}
+
+/**
+ * Check format and file size of the image each network will receive, before
+ * anything is published. Dimensions are checked by prepare-image.ts.
+ */
+export async function assertNetworkImagesFit(
+  networks: string[],
+  imageFor: (network: string) => string | undefined,
+): Promise<void> {
+  const problems: string[] = [];
+
+  for (const network of networks) {
+    const rule = IMAGE_RULES[network];
+    const path = imageFor(network);
+    // Instagram uses a public URL and has its own validator.
+    if (!rule?.helperAttachesImages || !path || network === "instagram")
+      continue;
+    const bytes = await readFile(path);
+    const issues = imageIssues(
+      { format: detectFormat(bytes), bytes: bytes.length },
+      rule,
+    );
+    if (issues.length > 0) problems.push(...issues);
+  }
+
+  if (problems.length > 0) {
+    throw new Error(
+      `Image does not fit every selected network. Nothing was published.\n${problems.join("\n")}\nMake a version for each network with prepare-image.ts and pass it with --image-for <network>=<path>.`,
+    );
+  }
 }
 
 function parseImageUrl(value: string): URL {
@@ -1445,8 +1517,13 @@ function commandForNetwork(
     prepared.filePath,
   ];
 
+  const networkImage = config.networkImages[prepared.network];
+
   if (SUPPORTED_NETWORKS[prepared.network].supportsImages) {
-    if (config.image) {
+    if (networkImage) {
+      args.push("--image", resolve(expandHomePath(networkImage)));
+      args.push("--image-alt", config.imageAlt ?? "");
+    } else if (config.image) {
       args.push("--image", resolve(expandHomePath(config.image)));
       args.push("--image-alt", config.imageAlt ?? "");
     } else if (config.imageUrl) {
@@ -1535,7 +1612,8 @@ function commandForDirectNetwork(
         config.canonicalUrl ?? config.sourceUrl,
       );
       if (localImagePath) addOptionalArg(args, "--image", localImagePath);
-      else addOptionalArg(args, "--image-url", config.imageUrl);
+      else if (!config.networkImages.facebook)
+        addOptionalArg(args, "--image-url", config.imageUrl);
       if (localImagePath || config.imageUrl)
         addOptionalArg(args, "--image-alt", config.imageAlt);
       break;
@@ -1546,7 +1624,11 @@ function commandForDirectNetwork(
         "--image-url",
         config.instagramImageUrl ?? config.imageUrl,
       );
-      if (config.image) addOptionalArg(args, "--image", config.image);
+      addOptionalArg(
+        args,
+        "--image",
+        config.networkImages.instagram ?? config.image,
+      );
       addOptionalArg(args, "--image-alt", config.imageAlt);
       break;
 
@@ -1839,15 +1921,15 @@ async function main(): Promise<void> {
 
   if (networksToPost.includes("facebook")) {
     await validateFacebookImage({
-      image: config.image,
-      imageUrl: config.imageUrl,
+      image: config.networkImages.facebook ?? config.image,
+      imageUrl: config.networkImages.facebook ? undefined : config.imageUrl,
       imageAlt: config.imageAlt,
     });
   }
   if (networksToPost.includes("instagram")) {
     await validateInstagramImage(
       {
-        image: config.image,
+        image: config.networkImages.instagram ?? config.image,
         imageUrl: config.instagramImageUrl ?? config.imageUrl,
         imageAlt: config.imageAlt,
       },
@@ -1890,7 +1972,9 @@ async function main(): Promise<void> {
   try {
     // Download before any publish so a bad --image-url publishes nothing.
     const imageNetworks = networksToPost.filter(
-      (network) => SUPPORTED_NETWORKS[network].supportsImages,
+      (network) =>
+        SUPPORTED_NETWORKS[network].supportsImages &&
+        !config.networkImages[network],
     );
 
     if (config.imageUrl && imageNetworks.length > 0) {
@@ -1914,6 +1998,16 @@ async function main(): Promise<void> {
         }
       }
     }
+
+    const imageFor = (network: string): string | undefined => {
+      const override = config.networkImages[network as Network];
+      if (override) return resolve(expandHomePath(override));
+      // In a dry run, an --image-url is not downloaded and cannot be checked.
+      if (config.dryRun && config.imageUrl) return undefined;
+      return localImagePath;
+    };
+
+    await assertNetworkImagesFit(networksToPost, imageFor);
 
     if (loggedNetworks.length > 0) {
       console.log(
@@ -1945,7 +2039,7 @@ async function main(): Promise<void> {
             prepared,
             config,
             effectiveDotenvPath,
-            localImagePath,
+            imageFor(prepared.network) ?? localImagePath,
           );
           console.log(
             `Command: node ${args.map((arg) => JSON.stringify(arg)).join(" ")}`,
@@ -1980,7 +2074,7 @@ async function main(): Promise<void> {
           prepared,
           config,
           effectiveDotenvPath,
-          localImagePath,
+          imageFor(prepared.network),
         );
         const result = await runCommand("node", args, env);
         const combinedOutput = [result.stdout, result.stderr]
