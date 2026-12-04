@@ -2,15 +2,7 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, constants as fsConstants } from "node:fs";
-import {
-  access,
-  appendFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +28,12 @@ import {
   validateFacebookImage,
   validateInstagramImage,
 } from "./meta-api.ts";
+import {
+  alreadyPostedNetworks,
+  appendRecord,
+  type PostedRecord,
+  readLog,
+} from "./posted-log.ts";
 import {
   checkNpmCache,
   classifyNetwork,
@@ -107,23 +105,6 @@ interface CommandResult {
   exitCode: number;
   stdout: string;
   stderr: string;
-}
-
-interface NetworkPostRecord {
-  url: string;
-  /** Platform post ID, kept apart from the public URL. */
-  id?: string;
-  postedAt: string;
-}
-
-interface PostedRecord {
-  url: string;
-  canonicalUrl?: string;
-  mastodonUrl?: string;
-  postedAt?: string;
-  message?: string;
-  networks?: Partial<Record<Network, NetworkPostRecord>>;
-  messages?: Partial<Record<Network, string>>;
 }
 
 interface PreparedMessage {
@@ -543,10 +524,6 @@ export function crosspostEnvironment(
   }
 
   return { env, renamed };
-}
-
-function normaliseUrl(value: string): string {
-  return value.trim().replace(/\/+$/, "").toLowerCase();
 }
 
 function isNetwork(value: string): value is Network {
@@ -1577,67 +1554,6 @@ function messagePreview(message: string): string {
     : message;
 }
 
-async function readLog(logPath: string): Promise<PostedRecord[]> {
-  const content = await readOptionalFile(logPath);
-
-  if (!content) {
-    return [];
-  }
-
-  const records: PostedRecord[] = [];
-
-  for (const line of content.split("\n")) {
-    const trimmed = line.trim();
-
-    if (!trimmed) {
-      continue;
-    }
-
-    try {
-      records.push(JSON.parse(trimmed) as PostedRecord);
-    } catch {
-      // Skip malformed lines; this log is append-only and should remain usable.
-    }
-  }
-
-  return records;
-}
-
-function recordMatchesUrl(record: PostedRecord, url: string): boolean {
-  const target = normaliseUrl(url);
-
-  return (
-    normaliseUrl(record.url) === target ||
-    (record.canonicalUrl !== undefined &&
-      normaliseUrl(record.canonicalUrl) === target)
-  );
-}
-
-function hasPostedNetwork(record: PostedRecord, network: Network): boolean {
-  if (record.networks?.[network]) {
-    return true;
-  }
-
-  return network === "mastodon" && Boolean(record.mastodonUrl);
-}
-
-function alreadyPostedNetworks(
-  records: PostedRecord[],
-  url: string | undefined,
-  networks: Network[],
-): Network[] {
-  if (!url) {
-    return [];
-  }
-
-  return networks.filter((network) =>
-    records.some(
-      (record) =>
-        recordMatchesUrl(record, url) && hasPostedNetwork(record, network),
-    ),
-  );
-}
-
 async function recordPostedNetwork(
   config: CliConfig,
   prepared: PreparedMessage,
@@ -1649,7 +1565,6 @@ async function recordPostedNetwork(
   }
 
   const logPath = resolve(expandHomePath(config.logPath));
-  await mkdir(dirname(logPath), { recursive: true });
 
   const postedAt = new Date().toISOString();
   const record: PostedRecord = {
@@ -1676,7 +1591,7 @@ async function recordPostedNetwork(
     record.mastodonUrl = publishedUrl;
   }
 
-  await appendFile(logPath, `${JSON.stringify(record)}\n`, "utf8");
+  await appendRecord(logPath, record);
 }
 
 function commandForNetwork(

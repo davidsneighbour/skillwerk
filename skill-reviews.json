@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "d6fdd6d922a3a549d8f037ecc128f0e4d0cbb7a6",
-        "reviewed_content_hash": "314c8d8a8442b73117089005fbc06f9f6d7e2ddd38125fd2f3c73651b19067a3",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #121."
+        "reviewed_commit": "8716c69903ec96b09ea19a5bf5d6b7ac85614f31",
+        "reviewed_content_hash": "2c0f59b697ba0845e33a91475dbc8662ebe0b3df0bf4f8bed568f8f67a040dbb",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #142."
       }
     },
     "posthaste/reddit-refresh-token": {

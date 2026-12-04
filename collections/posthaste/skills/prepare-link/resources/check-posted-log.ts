@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 
-import { constants as fsConstants } from "node:fs";
-import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
   expandHomePath,
@@ -9,6 +7,7 @@ import {
   type PosthasteConfigDefaults,
   provenanceFor,
 } from "../../posthaste-config/resources/config.ts";
+import { hasPostedNetwork, readLog, recordMatchesUrl } from "./posted-log.ts";
 
 interface CliConfig {
   url?: string;
@@ -18,30 +17,8 @@ interface CliConfig {
 }
 
 type Network =
-  | "mastodon"
-  | "bluesky"
-  | "linkedin"
-  | "nostr"
-  | "reddit"
-  | "threads"
-  | "tumblr"
-  | "facebook"
-  | "instagram";
-
-interface NetworkPostRecord {
-  url: string;
-  postedAt: string;
-}
-
-interface PostedRecord {
-  url: string;
-  canonicalUrl?: string;
-  mastodonUrl?: string;
-  postedAt?: string;
-  message?: string;
-  networks?: Partial<Record<Network, NetworkPostRecord>>;
-  messages?: Partial<Record<Network, string>>;
-}
+  | (typeof SUPPORTED_NETWORKS)[number]
+  | (typeof MANUAL_NETWORKS)[number];
 
 const DEFAULT_LOG_PATH = "~/.local/share/posthaste-prepare-link/posted.jsonl";
 const SUPPORTED_NETWORKS = [
@@ -55,6 +32,8 @@ const SUPPORTED_NETWORKS = [
   "facebook",
   "instagram",
 ] as const;
+/** Networks a person posts to by hand; recorded with record-manual-post.ts. */
+const MANUAL_NETWORKS = ["x", "patreon"] as const;
 const CHECK_POSTED_LOG_DEFAULTS: PosthasteConfigDefaults = {
   paths: {
     postedLog: DEFAULT_LOG_PATH,
@@ -73,6 +52,7 @@ Options:
   --to <networks>     Optional comma-separated networks to report against.
                       Default: posting.default_networks from Posthaste TOML,
                       otherwise all supported networks not disabled in TOML.
+                      x and patreon are checked only when named here.
   --log-path <path>   Log file path. Default: ${DEFAULT_LOG_PATH}.
   --help               Show this help text.
 
@@ -81,12 +61,8 @@ Output:
 `);
 }
 
-function normaliseUrl(value: string): string {
-  return value.trim().replace(/\/+$/, "").toLowerCase();
-}
-
 function isNetwork(value: string): value is Network {
-  return (SUPPORTED_NETWORKS as readonly string[]).includes(value);
+  return [...SUPPORTED_NETWORKS, ...MANUAL_NETWORKS].includes(value as Network);
 }
 
 function parseNetworks(value: string): Network[] {
@@ -104,7 +80,7 @@ function parseNetworks(value: string): Network[] {
   for (const network of networks) {
     if (!isNetwork(network)) {
       throw new Error(
-        `Unknown network: ${network}. Supported networks here: ${SUPPORTED_NETWORKS.join(", ")}.`,
+        `Unknown network: ${network}. Supported networks here: ${[...SUPPORTED_NETWORKS, ...MANUAL_NETWORKS].join(", ")}.`,
       );
     }
 
@@ -158,41 +134,6 @@ function parseArgs(argv: string[]): CliConfig {
   return config;
 }
 
-async function readLog(logPath: string): Promise<PostedRecord[]> {
-  try {
-    await access(logPath, fsConstants.R_OK);
-  } catch {
-    return [];
-  }
-
-  const content = await readFile(logPath, "utf8");
-  const records: PostedRecord[] = [];
-
-  for (const line of content.split("\n")) {
-    const trimmed = line.trim();
-
-    if (trimmed.length === 0) {
-      continue;
-    }
-
-    try {
-      records.push(JSON.parse(trimmed) as PostedRecord);
-    } catch {
-      // Skip a malformed line rather than fail the whole check.
-    }
-  }
-
-  return records;
-}
-
-function hasPostedNetwork(record: PostedRecord, network: Network): boolean {
-  if (record.networks?.[network]) {
-    return true;
-  }
-
-  return network === "mastodon" && Boolean(record.mastodonUrl);
-}
-
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await loadPosthasteConfig({
@@ -208,18 +149,16 @@ async function main(): Promise<void> {
   });
   const logPath = resolve(expandHomePath(resolvedConfig.paths.postedLog));
   const records = await readLog(logPath);
-  const target = normaliseUrl(config.url as string);
-
-  const matches = records.filter(
-    (record) =>
-      normaliseUrl(record.url) === target ||
-      (record.canonicalUrl !== undefined &&
-        normaliseUrl(record.canonicalUrl) === target),
+  const matches = records.filter((record) =>
+    recordMatchesUrl(record, config.url as string),
   );
   const configuredDefaultNetworks =
     provenanceFor(resolvedConfig, "posting.default_networks") === "default"
       ? []
-      : resolvedConfig.posting.defaultNetworks.filter(isNetwork);
+      : resolvedConfig.posting.defaultNetworks.filter(
+          (network): network is (typeof SUPPORTED_NETWORKS)[number] =>
+            (SUPPORTED_NETWORKS as readonly string[]).includes(network),
+        );
   const networksToCheck =
     config.targetNetworks.length > 0
       ? config.targetNetworks
@@ -264,8 +203,9 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Error: ${message}`);
-  process.exitCode = 1;
-});
+if (import.meta.main)
+  main().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Error: ${message}`);
+    process.exitCode = 1;
+  });

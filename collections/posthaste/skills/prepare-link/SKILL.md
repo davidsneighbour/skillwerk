@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.11.0"
+  version: "1.12.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -111,7 +111,8 @@ link-based workaround, which only activates when the user explicitly names
 Twitter or X.
 
 Patreon is likewise never included in the default `post` command, the
-multi-network confirmation table, or the posted-log dedup checks. Patreon has
+multi-network confirmation table, or the default posted-log dedup checks;
+a published Patreon post is recorded afterwards with `record-manual-post.ts`. Patreon has
 no public post-creation API for third-party apps and no stable composer URL
 to navigate to directly, so this skill drives a real browser through
 Playwright instead: it clicks Patreon's own Post button to mint a new draft,
@@ -535,10 +536,11 @@ Crosspost child process only. `--dry-run` prints the name mapping, never the
 value.
 
 The TOML key `[paths].posted_log` controls the posted-log path used by
-`post-crosspost.ts` and `check-posted-log.ts`; explicit `--log-path` overrides
-it. Without `--to`, `check-posted-log.ts` reports against
-`[posting].default_networks` when it is configured, otherwise against all
-supported networks that TOML does not disable.
+`post-crosspost.ts`, `check-posted-log.ts`, and `record-manual-post.ts`;
+explicit `--log-path` overrides it. Without `--to`, `check-posted-log.ts`
+reports against `[posting].default_networks` when it is configured, otherwise
+against all supported networks that TOML does not disable. It checks the
+manual networks `x` and `patreon` only when `--to` names them.
 
 If `[posting].default_networks` names a network disabled with
 `[networks.<network>].enabled = false`, the runtime treats that as invalid
@@ -710,7 +712,9 @@ Reference [Meta's content publishing guide](https://developers.facebook.com/docu
 
 X's posting API requires a paid developer tier, so this skill never calls it
 and X/Twitter is not part of the `post` command, the network readiness table,
-or the posted-log dedup checks described above. Only start this flow when the
+or the default posted-log dedup checks described above. A post that the user
+published is recorded afterwards (step 5), and `check-posted-log.ts --to x`
+finds it. Only start this flow when the
 user explicitly names Twitter or X, for example "post this to twitter" or
 "post to x" — never offer it as part of the default network list.
 
@@ -779,16 +783,32 @@ npm install -D twitter-text
    Either way, the user still has to review the prefilled compose dialog and
    press "Post" themselves — nothing is published automatically.
 
-4. Do not record this in the posted log and do not tell the user the post was
+4. Do not record anything yet and do not tell the user the post was
    published. Report only that the intent link was generated (and opened, if
    requested); the actual publish happens outside this session.
+
+5. When the user sends the URL of the published post, record it so that the
+   duplicate check knows about it. Match it to the article by the source URL
+   of the most recent `.twitter.md` draft in this conversation; if that is not
+   clear, ask which article it belongs to. Then run:
+
+   ```bash
+   node "$POSTHASTE_RESOURCES/record-manual-post.ts" \
+     --url "<source URL>" --network x \
+     --post-url "https://x.com/<user>/status/<id>"
+   ```
+
+   The helper accepts `x.com` and `twitter.com` links, stores the post as
+   `https://x.com/<user>/status/<id>` with `manual: true`, and refuses a second
+   record for the same article unless `--force` is given. It never publishes.
 
 ## Patreon browser-assisted posting
 
 Patreon has no public API for creating posts on a third-party app's behalf,
 so this skill never calls a Patreon API and Patreon is not part of the `post`
-command, the network readiness table, or the posted-log dedup checks
-described above. Only start this flow when the user explicitly names
+command, the network readiness table, or the default posted-log dedup checks
+described above. A post that the user published is recorded afterwards
+(step 12), and `check-posted-log.ts --to patreon` finds it. Only start this flow when the user explicitly names
 Patreon, for example "post this to patreon" or "post to patreon" — never
 offer it as part of the default network list.
 
@@ -917,11 +937,19 @@ deploy, so a selector copied from one session will not survive to the next.
     the human makes themselves. Leave the browser tab open on the filled
     composer and tell the user it is ready for them to review and publish.
 
-11. **Do not log this as posted.** Since the skill never confirms the post
-    went live, do not write a Patreon record to the posted log described
-    under [Publishing](#publishing). Report only that the draft was filled
-    in and is ready for manual review and publishing, not that it was
-    published.
+11. **Do not log this as posted yet.** The skill never confirms that the
+    post went live, so do not write a Patreon record now. Report only that
+    the draft was filled in and is ready for manual review and publishing,
+    not that it was published.
+
+12. **Record it when the user sends the URL.** After the user publishes and
+    sends the post URL, record it:
+
+    ```bash
+    node "$POSTHASTE_RESOURCES/record-manual-post.ts" \
+      --url "<source URL>" --network patreon \
+      --post-url "https://www.patreon.com/posts/<slug>-<id>"
+    ```
 
 ## Final checks
 
