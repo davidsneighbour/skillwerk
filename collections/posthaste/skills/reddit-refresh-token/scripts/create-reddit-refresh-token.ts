@@ -34,7 +34,9 @@ interface CliConfig {
   redirectPort: number;
   callbackPath: string;
   explicitRedirectUri: boolean;
+  redirectSource: "option" | "saved" | "default";
   scope: string;
+  explicitScope: boolean;
   dotenvPath: string;
   explicitDotenvPath: boolean;
   userAgent?: string;
@@ -66,6 +68,9 @@ const DEFAULT_CALLBACK_PATH = "/callback";
 const DEFAULT_REDIRECT_URI = `http://${DEFAULT_REDIRECT_HOST}:${DEFAULT_REDIRECT_PORT}${DEFAULT_CALLBACK_PATH}`;
 const DEFAULT_DOTENV_PATH = "~/.env";
 const DEFAULT_SCOPE = "identity submit";
+// cspell:ignore modposts
+/** REDDIT_AUTO_APPROVE also reads and approves the new post. */
+const AUTO_APPROVE_SCOPE = "identity submit read modposts";
 const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const ENV_KEYS = [
   "REDDIT_CLIENT_ID",
@@ -73,6 +78,7 @@ const ENV_KEYS = [
   "REDDIT_REFRESH_TOKEN",
   "REDDIT_USER_AGENT",
   "REDDIT_SUBREDDIT",
+  "REDDIT_REDIRECT_URI",
 ] as const;
 const REDDIT_ENV_DEFAULTS = {
   client_id: "REDDIT_CLIENT_ID",
@@ -80,6 +86,8 @@ const REDDIT_ENV_DEFAULTS = {
   refresh_token: "REDDIT_REFRESH_TOKEN",
   user_agent: "REDDIT_USER_AGENT",
   subreddit: "REDDIT_SUBREDDIT",
+  redirect_uri: "REDDIT_REDIRECT_URI",
+  auto_approve: "REDDIT_AUTO_APPROVE",
 };
 
 function printHelp(): void {
@@ -97,9 +105,11 @@ Options:
   --callback-path <path>     Loopback callback path. Default: ${DEFAULT_CALLBACK_PATH}
   --redirect-uri <uri>       Loopback redirect URI registered on Reddit.
                              Overrides --host/--port/--callback-path.
-                             Default: ${DEFAULT_REDIRECT_URI}
+                             Default: REDDIT_REDIRECT_URI, else ${DEFAULT_REDIRECT_URI}
+                             The URI used is stored as REDDIT_REDIRECT_URI.
   --scope <scopes>           Space-separated Reddit OAuth scopes.
-                             Default: "${DEFAULT_SCOPE}"
+                             Default: "${DEFAULT_SCOPE}", or
+                             "${AUTO_APPROVE_SCOPE}" when REDDIT_AUTO_APPROVE=true
   --dotenv <path>            Dotenv file to update. Default: ${DEFAULT_DOTENV_PATH}
   --user-agent <value>       Reddit API user agent. Default: REDDIT_USER_AGENT.
   --subreddit <name>         Optional subreddit name to store as REDDIT_SUBREDDIT.
@@ -124,7 +134,9 @@ function parseArgs(argv: string[]): CliConfig {
     redirectPort: DEFAULT_REDIRECT_PORT,
     callbackPath: DEFAULT_CALLBACK_PATH,
     explicitRedirectUri: false,
+    redirectSource: "default",
     scope: DEFAULT_SCOPE,
+    explicitScope: false,
     dotenvPath: DEFAULT_DOTENV_PATH,
     explicitDotenvPath: false,
     writeEnv: false,
@@ -153,25 +165,30 @@ function parseArgs(argv: string[]): CliConfig {
 
       case "--host":
         config.redirectHost = argv[++index] ?? DEFAULT_REDIRECT_HOST;
+        config.redirectSource = "option";
         break;
 
       case "--port":
         config.redirectPort = Number(argv[++index] ?? DEFAULT_REDIRECT_PORT);
+        config.redirectSource = "option";
         break;
 
       case "--callback-path":
         config.callbackPath = normaliseCallbackPath(
           argv[++index] ?? DEFAULT_CALLBACK_PATH,
         );
+        config.redirectSource = "option";
         break;
 
       case "--redirect-uri":
         config.redirectUri = argv[++index] ?? DEFAULT_REDIRECT_URI;
         config.explicitRedirectUri = true;
+        config.redirectSource = "option";
         break;
 
       case "--scope":
         config.scope = argv[++index] ?? DEFAULT_SCOPE;
+        config.explicitScope = true;
         break;
 
       case "--dotenv":
@@ -280,6 +297,26 @@ async function loadRuntimeConfig(
     credentials[
       envNameFor(runtimeConfig, "reddit", "subreddit", "REDDIT_SUBREDDIT")
     ];
+  const savedRedirectUri =
+    credentials[
+      envNameFor(runtimeConfig, "reddit", "redirect_uri", "REDDIT_REDIRECT_URI")
+    ];
+  if (config.redirectSource === "default" && savedRedirectUri) {
+    config.redirectUri = savedRedirectUri;
+    config.redirectSource = "saved";
+  }
+  if (!config.explicitScope) {
+    config.scope = defaultScope(
+      credentials[
+        envNameFor(
+          runtimeConfig,
+          "reddit",
+          "auto_approve",
+          "REDDIT_AUTO_APPROVE",
+        )
+      ],
+    );
+  }
 
   if (!config.clientId) {
     throw new Error(
@@ -300,6 +337,33 @@ async function loadRuntimeConfig(
   }
 
   return runtimeConfig;
+}
+
+/** Default scopes: auto-approval also needs read and modposts. */
+export function defaultScope(autoApprove: string | undefined): string {
+  return autoApprove === "true" ? AUTO_APPROVE_SCOPE : DEFAULT_SCOPE;
+}
+
+/** Return the requested scopes that Reddit did not grant. */
+export function missingScopes(requested: string, granted: string): string[] {
+  const have = new Set(granted.split(/[\s,]+/u).filter(Boolean));
+  if (have.has("*")) return [];
+  return requested.split(/\s+/u).filter((scope) => scope && !have.has(scope));
+}
+
+/** Explain a callback server start failure without touching other programs. */
+export function explainListenError(error: unknown, redirectUri: string): Error {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  const url = new URL(redirectUri);
+  if (code === "EADDRINUSE")
+    return new Error(
+      `Port ${url.port} on ${url.hostname} is already in use by another program, so the callback server cannot start. Do not stop that program for this. Choose a free port, add the new redirect URI (for example http://${url.hostname}:<free-port>${url.pathname}) to the Reddit app at https://www.reddit.com/prefs/apps, then run again with --redirect-uri set to exactly that URI.`,
+    );
+  if (code === "EACCES")
+    return new Error(
+      `Not allowed to listen on port ${url.port}. Use a port above 1024 that is registered as a redirect URI on the Reddit app.`,
+    );
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 function normaliseCallbackPath(input: string): string {
@@ -494,8 +558,9 @@ function startAuthorizationServer(
     }
 
     server.once("error", (error) => {
-      rejectReady(error);
-      finish(error);
+      const explained = explainListenError(error, redirectUrl.href);
+      rejectReady(explained);
+      finish(explained);
     });
 
     server.listen(Number(redirectUrl.port), redirectUrl.hostname, () => {
@@ -683,6 +748,15 @@ async function main(): Promise<void> {
   const redirectUrl = assertLoopbackRedirect(config.redirectUri);
   const state = randomBytes(24).toString("base64url");
   const authorizationUrl = buildAuthorizationUrl(config, state);
+  const sourceLabel = {
+    option: "from the command-line options",
+    saved: "saved in REDDIT_REDIRECT_URI",
+    default: "the default",
+  }[config.redirectSource];
+  console.log(
+    `Redirect URI (${sourceLabel}): ${config.redirectUri}. It must match a redirect URI of the Reddit app exactly.`,
+  );
+  console.log(`Requested scopes: ${config.scope}.`);
   const authorizationServer = startAuthorizationServer(
     redirectUrl,
     state,
@@ -723,6 +797,7 @@ async function main(): Promise<void> {
     config.subreddit
       ? envNameFor(runtimeConfig, "reddit", "subreddit", "REDDIT_SUBREDDIT")
       : undefined,
+    envNameFor(runtimeConfig, "reddit", "redirect_uri", "REDDIT_REDIRECT_URI"),
   ].filter((key): key is string => typeof key === "string");
 
   await writeDotenvValues(
@@ -746,6 +821,12 @@ async function main(): Promise<void> {
         config.userAgent,
       [envNameFor(runtimeConfig, "reddit", "subreddit", "REDDIT_SUBREDDIT")]:
         config.subreddit,
+      [envNameFor(
+        runtimeConfig,
+        "reddit",
+        "redirect_uri",
+        "REDDIT_REDIRECT_URI",
+      )]: config.redirectUri,
     },
     config.fixPermissions,
     savedKeys,
@@ -758,11 +839,17 @@ async function main(): Promise<void> {
 
   if (token.scope) {
     console.log(`Granted scopes: ${token.scope}.`);
+    const missing = missingScopes(config.scope, token.scope);
+    if (missing.length > 0)
+      console.error(
+        `Warning: Reddit did not grant ${missing.join(", ")}. Run again and allow all requested permissions on the Reddit page.`,
+      );
   }
 }
 
-main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Error: ${message}`);
-  process.exitCode = 1;
-});
+if (import.meta.main)
+  main().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Error: ${message}`);
+    process.exitCode = 1;
+  });

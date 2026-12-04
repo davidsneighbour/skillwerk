@@ -2,7 +2,7 @@
 name: reddit-refresh-token
 description: Create a Reddit OAuth refresh token for the prepare-link direct Reddit poster using a local loopback callback server. Use when Reddit posting is missing REDDIT_REFRESH_TOKEN or REDDIT_ACCESS_TOKEN, when setting up Reddit OAuth for social posting, or when the user asks to generate Reddit credentials for prepare-link.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 Generate a Reddit OAuth refresh token for the `prepare-link` Reddit
@@ -55,23 +55,22 @@ The script enforces the core safety checks:
 
 ## Required reddit app setup
 
-The user needs a Reddit app at:
+<!-- cspell:words modposts -->
 
-```text
-https://www.reddit.com/prefs/apps
-```
+Give the user these steps. Screen names come from the Reddit app preferences page and are **unverified**; if the page looks different, follow what it shows.
 
-Use a confidential app type such as `script` and register this redirect URI
-unless the user chooses a different loopback URI:
+1. Sign in to Reddit with the account that will post, and open [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps).
+2. Click the button that creates an app. Its label is "create app" or starts with "are you a developer?".
+3. Enter a name, for example `posthaste`. Select the type **script**.
+4. In **redirect uri**, enter exactly `http://127.0.0.1:8765/callback`, unless port 8765 is already in use on this computer (see below).
+5. Click **create app**. Reddit may first ask you to accept its developer terms or to register for API access; do that if asked.
+6. Copy the client ID (the short string under the app name) into `REDDIT_CLIENT_ID` and the value labelled **secret** into `REDDIT_CLIENT_SECRET`. Type them into the dotenv file yourself; never paste them into the chat.
 
-```text
-http://127.0.0.1:8765/callback
-```
+Reddit requires the redirect URI in the authorization request to match the app registration exactly, including host, port, path, and trailing slash.
 
-Reddit requires the redirect URI in the authorization request to match the app
-registration exactly, including host, port, path, and trailing slash. If Reddit
-shows `invalid redirect_uri parameter`, ask the user for the registered redirect
-URI and rerun with `--host`, `--port`, `--callback-path`, or `--redirect-uri`.
+The helper prints the redirect URI and where it came from before it opens the browser: a command-line option, the saved `REDDIT_REDIRECT_URI`, or the default. After a successful run it saves the URI as `REDDIT_REDIRECT_URI`, so later runs use the same one. The helper never changes the URI by itself.
+
+If the port is already in use, the helper stops with a message that names the port. Do not stop the other program. Instead, choose a free port, add a second redirect URI with that port to the Reddit app (or change the registered one), and run again with `--redirect-uri` set to exactly that URI. If Reddit shows `invalid redirect_uri parameter`, ask the user for the registered redirect URI and rerun with `--redirect-uri`.
 
 Required values:
 
@@ -85,6 +84,12 @@ The user agent should be descriptive, for example:
 ```text
 prepare-link/1.0 by u/<reddit-username>
 ```
+
+### Scopes
+
+Posting needs the scopes `identity submit`. When `REDDIT_AUTO_APPROVE=true`, the publisher also reads and approves the new post, which needs `identity submit read modposts` and moderator posts permission in the subreddit. Without `--scope`, the helper requests the right set for the current `REDDIT_AUTO_APPROVE` value. It warns when Reddit grants fewer scopes than requested.
+
+A refresh never adds scopes. If you turn on auto-approval later, run the helper again. The `prepare-link` readiness check (`--ready`) reports a grant that lacks the needed scopes.
 
 ## Workflow
 
@@ -102,12 +107,12 @@ prepare-link/1.0 by u/<reddit-username>
 3. If the browser cannot open, rerun with `--no-open` and ask the user to open
    the printed authorization URL manually. The URL must not contain secrets.
 4. After Reddit redirects to the local callback page, report only the safe
-   summary printed by the script: dotenv path, updated key names, and granted
-   scopes.
-5. Verify the posting skill sees Reddit as configured:
+   summary printed by the script: redirect URI, dotenv path, updated key
+   names, granted scopes, and any warning about missing scopes.
+5. Verify that Reddit is ready, without publishing:
 
    ```bash
-   node skills/prepare-link/resources/post-crosspost.ts --info
+   node skills/prepare-link/resources/post-crosspost.ts --ready --to reddit
    ```
 
 Do not include the refresh token in the final answer. If setup succeeds, say
@@ -166,7 +171,7 @@ Use these when defaults do not match the Reddit app:
 --port 8080
 --callback-path "/callback"
 --redirect-uri "http://127.0.0.1:8765/callback"
---scope "identity submit"
+--scope "identity submit read modposts"
 --dotenv "~/.env"
 --fix-permissions
 --no-open

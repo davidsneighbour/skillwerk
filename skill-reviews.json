@@ -503,18 +503,18 @@
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "23203178612837e456d591cdb4bf8c2fa4911444",
-        "reviewed_content_hash": "337731ec810ddb4c9f1c60c1ed2965db1109100bfc4f7dec8c78001a0e6e88df",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #136."
+        "reviewed_commit": "89464742059154cce0d74e07e8d0b26cad877796",
+        "reviewed_content_hash": "f78f90cc9bcf65923b4d24ebd89aa09eb3f5ceb90d508175a0eda39be00341bd",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #138."
       }
     },
     "posthaste/reddit-refresh-token": {
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
-        "reviewed_content_hash": "736df18af05d17f03e8fd96177aa1dc5e32e4e3c9bb2e0a19ec8eedafe481a53",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
+        "reviewed_commit": "89464742059154cce0d74e07e8d0b26cad877796",
+        "reviewed_content_hash": "87e4e2eec1b5c85fcdd0938af0b7aace01e5d2c08f2339f7d554b7e5386350fb",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #138."
       }
     },
     "posthaste/structure": {
