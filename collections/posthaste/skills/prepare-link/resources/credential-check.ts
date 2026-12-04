@@ -1,5 +1,5 @@
 import { checkMetaAccount, graphBase } from "./meta-api.ts";
-// cspell:ignore EOSE modposts cacache ETARGET ENOVERSIONS
+// cspell:ignore EOSE modposts cacache ETARGET ENOVERSIONS mktemp
 
 /** Scopes a Reddit grant needs. Refreshing a grant never adds scopes. */
 export function requiredRedditScopes(
@@ -121,7 +121,7 @@ export function credentialRule(
  */
 export function localFailure(raw: string): string | undefined {
   if (/\bEROFS\b/u.test(raw))
-    return "Local problem, not the network: a read-only file system (EROFS), usually the npm cache, so npx could not start Crosspost. Set npm_config_cache to a writable directory, for example npm_config_cache=/tmp/posthaste-npm-cache.";
+    return "Local problem, not the network: a read-only file system (EROFS), usually the npm cache, so npx could not start Crosspost. Set npm_config_cache to a writable directory that only you can write to, for example npm_config_cache=$(mktemp -d).";
   if (/\bENOSPC\b/u.test(raw))
     return "Local problem, not the network: the disk is full (ENOSPC). Free some space and run again.";
   if (

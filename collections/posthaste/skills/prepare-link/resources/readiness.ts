@@ -54,7 +54,7 @@ export const EXPIRY_WARNING_MS: Record<string, number> = {
   tumblr: 15 * 60 * 1000,
 };
 
-// cspell:ignore modposts
+// cspell:ignore modposts mktemp
 const SETUP_ACTIONS: Record<string, string[]> = {
   mastodon: [
     "Follow the prepare-link guide resources/network-setup/mastodon.md: create an application with the write:statuses, write:media, and profile (or read:accounts) scopes, then set the token and the bare instance host.",
@@ -280,7 +280,7 @@ export async function checkNpmCache(
     return {
       name: "npm-cache",
       ok: false,
-      detail: `npm cache ${directory} is not writable (${code}). Crosspost networks will fail. Set npm_config_cache to a writable directory, for example npm_config_cache=/tmp/posthaste-npm-cache.`,
+      detail: `npm cache ${directory} is not writable (${code}). Crosspost networks will fail. Set npm_config_cache to a writable directory that only you can write to, for example npm_config_cache="$(mktemp -d)".`,
     };
   }
 }

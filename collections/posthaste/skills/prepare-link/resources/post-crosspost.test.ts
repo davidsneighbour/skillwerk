@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -1052,13 +1059,20 @@ test("an expiring Tumblr token is refreshed and stored before publishing", async
 
 test("an unwritable npm cache falls back to a temporary cache", async () => {
   const env: NodeJS.ProcessEnv = {};
-  const note = await ensureWritableNpmCache(env, async () => ({
+  const fallback = await ensureWritableNpmCache(env, async () => ({
     name: "npm-cache",
     ok: false,
     detail: "",
   }));
-  assert.match(note ?? "", /not writable/u);
-  assert.match(env.npm_config_cache ?? "", /posthaste-npm-cache$/u);
+  assert.match(fallback?.note ?? "", /private temporary cache/u);
+  const directory = env.npm_config_cache ?? "";
+  assert.match(directory, /posthaste-npm-cache-[^/]+$/u);
+  // A new private directory for each run: mode 0700, owned by this user.
+  const info = await stat(directory);
+  assert.equal(info.mode & 0o777, 0o700);
+  assert.equal(info.uid, process.getuid?.());
+  await fallback?.cleanup();
+  assert.ok(!existsSync(directory));
 
   const preset: NodeJS.ProcessEnv = { npm_config_cache: "/somewhere" };
   assert.equal(await ensureWritableNpmCache(preset), undefined);

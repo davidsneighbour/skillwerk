@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.10.0"
+  version: "1.10.1"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -16,7 +16,7 @@ not get reposted to the same place later.
 
 Resolve `POSTHASTE_RESOURCES` from this skill's actual base directory before running examples. For a Claude installation, this is commonly `POSTHASTE_RESOURCES="$HOME/.claude/skills/prepare-link/resources"`; other installers use a different skills directory. In this repository, use `POSTHASTE_RESOURCES="$PWD/collections/posthaste/skills/prepare-link/resources"`. Do not assume that a consuming project contains `skills/`.
 
-<!-- cspell:ignore getaddrinfo ENOTFOUND EACCES ENOSPC -->
+<!-- cspell:ignore getaddrinfo ENOTFOUND EACCES ENOSPC mktemp -->
 
 ## Credential values
 
@@ -40,7 +40,7 @@ Before a real publish to more than one remaining target, the coordinator runs pr
 
 Preflight cannot guarantee that a later publish will succeed: write permissions, service changes, or rate limits can still cause a failure. Networks are independent, so a failure on one network does not stop the others. The coordinator reports every failure at the end with a safe cause and exits with status 1. Before you retry, check the failed account, because an ambiguous failure can still have published. The posted log skips the networks that succeeded, so a rerun posts only to the missing ones.
 
-Failures on this computer are named as local problems before any network or credential cause: a read-only file system (`EROFS`), a full disk (`ENOSPC`), npm without write permission (`EACCES`), `npx` not found, or an npm registry or package-version error. When the npm cache is not writable and `npm_config_cache` is not set, the coordinator uses a temporary cache for that run and says so.
+Failures on this computer are named as local problems before any network or credential cause: a read-only file system (`EROFS`), a full disk (`ENOSPC`), npm without write permission (`EACCES`), `npx` not found, or an npm registry or package-version error. When the npm cache is not writable and `npm_config_cache` is not set, the coordinator creates a new private temporary cache (mode `0700`) for that run, says so, and deletes it afterwards. Never point `npm_config_cache` at a fixed shared path such as one directly in `/tmp`: another user could prepare it with poisoned packages that npx then runs.
 
 | Raw error | Likely cause | Fix |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" --ready
 
 The readiness check answers "can I post now, and if not, what is missing?" for the selected networks. It selects networks like this: `--to` first, then `[posting].default_networks`, then every enabled network that has at least one credential variable set. Partly configured networks are included, because they are the ones that need setup.
 
-It checks offline first: missing variables, credential formats, and stored expiry times (`THREADS_ACCESS_TOKEN_EXPIRES_AT` warns 7 days ahead, because an expired Threads token needs the browser flow; `TUMBLR_ACCESS_TOKEN_EXPIRES_AT` warns 15 minutes ahead). Then it runs the online `--check` for the networks that passed, unless `--offline` is given. It also checks the local workspace (exists, ignored by Git, no tracked files unless `[workspace].commit = true`) and, when a Crosspost network is selected, whether the npm cache is writable. A read-only npm cache (`EROFS`) makes every Crosspost network fail with a misleading network error; set `npm_config_cache` to a writable directory to fix it.
+It checks offline first: missing variables, credential formats, and stored expiry times (`THREADS_ACCESS_TOKEN_EXPIRES_AT` warns 7 days ahead, because an expired Threads token needs the browser flow; `TUMBLR_ACCESS_TOKEN_EXPIRES_AT` warns 15 minutes ahead). Then it runs the online `--check` for the networks that passed, unless `--offline` is given. It also checks the local workspace (exists, ignored by Git, no tracked files unless `[workspace].commit = true`) and, when a Crosspost network is selected, whether the npm cache is writable. A read-only npm cache (`EROFS`) makes every Crosspost network fail with a misleading network error; set `npm_config_cache` to a writable directory that only you can write to, for example `npm_config_cache="$(mktemp -d)"`, to fix it.
 
 The JSON result has a `summary` (`ready`, `needsSetup`, `needsReauth`, `checkFailed`, `disabled`, `allReady`), one entry for each network with `status`, `reasons`, `actions`, `warnings`, and `online` (`passed`, `failed`, or `skipped`), the `localChecks`, and the `workspace` state. It never contains credential values. The exit code is 0 when everything is ready and 3 when something needs attention.
 

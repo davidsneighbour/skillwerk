@@ -1505,17 +1505,22 @@ export async function refreshTumblrToken(
 
 /**
  * Use a temporary npm cache when the configured one is not writable, so
- * that npx can start Crosspost (a read-only cache gives EROFS).
+ * that npx can start Crosspost (a read-only cache gives EROFS). The cache is
+ * a new private directory (mkdtemp, mode 0700) for this run only: a fixed
+ * shared path could be prepared by another user with poisoned packages.
  */
 export async function ensureWritableNpmCache(
   env: NodeJS.ProcessEnv,
   check: typeof checkNpmCache = checkNpmCache,
-): Promise<string | undefined> {
+): Promise<{ note: string; cleanup: () => Promise<void> } | undefined> {
   if (env.npm_config_cache || env.NPM_CONFIG_CACHE) return undefined;
   if ((await check(env)).ok) return undefined;
-  const fallback = join(tmpdir(), "posthaste-npm-cache");
+  const fallback = await mkdtemp(join(tmpdir(), "posthaste-npm-cache-"));
   env.npm_config_cache = fallback;
-  return `The npm cache is not writable; using ${fallback} for this run. Set npm_config_cache to keep a fixed location.`;
+  return {
+    note: `The npm cache is not writable; using the private temporary cache ${fallback} for this run. Set npm_config_cache to a writable directory that only you can write to.`,
+    cleanup: () => rm(fallback, { recursive: true, force: true }),
+  };
 }
 
 /**
@@ -2194,14 +2199,18 @@ async function main(): Promise<void> {
     networksToPost,
     dotenvValues,
   );
+  let npmCacheCleanup: (() => Promise<void>) | undefined;
   if (
     !config.dryRun &&
     networksToPost.some(
       (network) => SUPPORTED_NETWORKS[network].transport === "crosspost",
     )
   ) {
-    const note = await ensureWritableNpmCache(env);
-    if (note) console.error(note);
+    const npmCache = await ensureWritableNpmCache(env);
+    if (npmCache) {
+      console.error(npmCache.note);
+      npmCacheCleanup = npmCache.cleanup;
+    }
   }
   const published: string[] = [];
   const failures: string[] = [];
@@ -2387,6 +2396,7 @@ async function main(): Promise<void> {
   } finally {
     await Promise.all(preparedMessages.map((prepared) => prepared.cleanup?.()));
     await imageCleanup?.();
+    await npmCacheCleanup?.();
   }
 
   if (config.dryRun) {
