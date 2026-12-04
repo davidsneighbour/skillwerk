@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.13.0"
+  version: "1.14.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -205,7 +205,10 @@ these files:
 .posthaste/prepare-link/<slug>.md
 .posthaste/prepare-link/<slug>.png
 .posthaste/prepare-link/<slug>.meta.json
+.posthaste/prepare-link/<slug>.approval.json
 ```
+
+The approval file exists only after the user approves the post. See [Approval manifest](#approval-manifest).
 
 The Markdown file is the source of truth for the exact post text after it
 exists. It must contain only the post text, including URL and hashtags; do not
@@ -489,6 +492,28 @@ those instructions with the command conditions for the rewrite, then overwrite
 the file with only the revised post.
 Never publish without explicit confirmation.
 
+### Approval manifest
+
+Directly after the user approves the post, record what they approved. Use the same draft, image, and alt-text options as the publish command, and `--to` with the networks the drafts are for. This can include networks that still need setup or that the user wants to post to later:
+
+```bash
+node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
+  --message-file .posthaste/prepare-link/<slug>.md \
+  --image-url "<ogImage>" \
+  --image-alt "<approved alt text>" \
+  --source-url "<canonicalUrl>" \
+  --to mastodon,bluesky,threads \
+  --record-approval .posthaste/prepare-link/<slug>.approval.json
+```
+
+This publishes nothing and needs no credentials. The manifest stores the canonical URL, the approved networks, the SHA-256 of the exact text for each network (after network files such as `<slug>.bluesky.md` are applied), the SHA-256 of the image each network gets (a local file, or the bytes downloaded from an image URL), and the alt text. It never contains credentials.
+
+Then publish with `--approval .posthaste/prepare-link/<slug>.approval.json`. Directly before the first network is published, the coordinator compares everything again. If a draft, an image, the alt text, or the canonical URL changed, nothing is published and the error names the network and the changed item. Show the user the current version. Record the approval again only after the user approves it again; never record it again only to get past the check.
+
+The approved networks and the networks of one run are separate lists. With `--approval`, `--to` names the networks for this run and must contain approved networks only. Without `--to`, the run uses all approved networks. Approved networks that are not in the run and not in the posted log are reported as pending; they do not block the run. A dry run does not download image URLs, so it compares their images only in a real run.
+
+Use the manifest whenever time passes between approval and publishing, for example when you prepare several articles first and publish them later, or when a network needs setup or reauthentication first. Never take a list of networks from one site as a default for another.
+
 ## Publishing
 
 The CLI session is expected to expose whichever environment variables are
@@ -619,8 +644,11 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
   --image-url "<ogImage>" \
   --image-alt "Concise description of the selected image" \
   --source-url "<canonicalUrl>" \
-  --canonical-url "<canonicalUrl>"
+  --canonical-url "<canonicalUrl>" \
+  --approval .posthaste/prepare-link/<slug>.approval.json
 ```
+
+Leave out `--approval` only when no approval was recorded, and then publish only directly after the user's confirmation. See [Approval manifest](#approval-manifest).
 
 Use `--to mastodon`, `--to bluesky,linkedin`, `--to nostr`, `--to
 reddit,threads,tumblr`, or similar when the user names specific networks. If

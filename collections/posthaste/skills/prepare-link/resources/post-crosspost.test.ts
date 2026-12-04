@@ -1175,3 +1175,172 @@ test("--verify reads logged posts back, records results, and never changes dupli
   assert.equal(noVerify.status, 1);
   assert.match(noVerify.stderr, /--record works only with --verify/u);
 });
+
+test("--record-approval and --approval stop a changed post before publishing", async () => {
+  const box = await sandbox();
+  const draftDir = join(box.cwd, ".posthaste", "prepare-link");
+  await mkdir(draftDir, { recursive: true });
+  const draft = join(draftDir, "post.md");
+  const blueskyDraft = join(draftDir, "post.bluesky.md");
+  const image = join(draftDir, "post.png");
+  const manifest = join(draftDir, "post.approval.json");
+  await writeFile(draft, "Long text https://example.com/post\n", "utf8");
+  await writeFile(blueskyDraft, "Short https://example.com/post\n", "utf8");
+  // A minimal PNG signature is enough for the format check.
+  await writeFile(
+    image,
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]),
+  );
+  const common = [
+    "--message-file",
+    draft,
+    "--image",
+    image,
+    "--image-alt",
+    "A title card.",
+    "--source-url",
+    "https://example.com/post",
+  ];
+
+  // Recording needs no credentials: drafts can wait for network setup.
+  const recorded = run(POST_CROSSPOST, box, [
+    ...common,
+    "--to",
+    "mastodon,bluesky,nostr",
+    "--record-approval",
+    manifest,
+  ]);
+  assert.equal(recorded.status, 0, recorded.stderr);
+  assert.match(recorded.stdout, /Nothing was published\./u);
+  const saved = JSON.parse(await readFile(manifest, "utf8")) as {
+    networks: string[];
+    drafts: Record<string, { file?: string }>;
+    images: Record<string, unknown>;
+  };
+  assert.deepEqual(saved.networks, ["mastodon", "bluesky", "nostr"]);
+  assert.equal(
+    saved.drafts.bluesky?.file,
+    join(".posthaste", "prepare-link", "post.bluesky.md"),
+  );
+  assert.deepEqual(Object.keys(saved.images), ["mastodon", "bluesky"]);
+
+  const env = {
+    MASTODON_ACCESS_TOKEN: SECRET,
+    MASTODON_HOST: "mastodon.example",
+  };
+  const approvalRun = (extra: string[]) =>
+    run(
+      POST_CROSSPOST,
+      box,
+      [...common, "--approval", manifest, "--dry-run", ...extra],
+      env,
+    );
+
+  const matching = approvalRun(["--to", "mastodon"]);
+  assert.equal(matching.status, 0, matching.stderr);
+  assert.match(
+    matching.stdout,
+    /Approved but not in this run \(pending\): bluesky, nostr/u,
+  );
+  assert.match(
+    matching.stdout,
+    /Approval checked: text, images, and alt text/u,
+  );
+  assert.match(matching.stdout, /Dry run for mastodon\./u);
+
+  const notApproved = approvalRun(["--to", "mastodon,linkedin"]);
+  assert.equal(notApproved.status, 1);
+  assert.match(notApproved.stderr, /No approved draft for: linkedin\./u);
+
+  const otherArticle = run(
+    POST_CROSSPOST,
+    box,
+    [
+      ...common,
+      "--canonical-url",
+      "https://example.com/other",
+      "--approval",
+      manifest,
+      "--dry-run",
+      "--to",
+      "mastodon",
+    ],
+    env,
+  );
+  assert.equal(otherArticle.status, 1);
+  assert.match(
+    otherArticle.stderr,
+    /The approval is for https:\/\/example\.com\/post/u,
+  );
+
+  const otherAlt = run(
+    POST_CROSSPOST,
+    box,
+    [
+      ...common.slice(0, 5),
+      "Another description.",
+      ...common.slice(6),
+      "--approval",
+      manifest,
+      "--dry-run",
+      "--to",
+      "mastodon",
+    ],
+    env,
+  );
+  assert.equal(otherAlt.status, 1);
+  assert.match(otherAlt.stderr, /The alt text changed after approval\./u);
+
+  await writeFile(draft, "Edited text https://example.com/post\n", "utf8");
+  await writeFile(
+    image,
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 9]),
+  );
+  const changed = approvalRun(["--to", "mastodon"]);
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /Nothing was published\./u);
+  assert.match(
+    changed.stderr,
+    /mastodon: the text changed after approval \(\.posthaste\/prepare-link\/post\.md\)\./u,
+  );
+  assert.match(changed.stderr, /mastodon: the image changed after approval\./u);
+  assert.doesNotMatch(changed.stdout, /Dry run for mastodon/u);
+  assert.ok(!`${changed.stdout}${changed.stderr}`.includes(SECRET));
+});
+
+test("--record-approval and --approval reject unsafe combinations", async () => {
+  const box = await sandbox();
+  const both = run(POST_CROSSPOST, box, [
+    "--message",
+    "x",
+    "--source-url",
+    "https://example.com/post",
+    "--record-approval",
+    "a.json",
+    "--approval",
+    "a.json",
+  ]);
+  assert.equal(both.status, 1);
+  assert.match(both.stderr, /not both/u);
+
+  const noUrl = run(POST_CROSSPOST, box, [
+    "--message",
+    "x",
+    "--record-approval",
+    "a.json",
+  ]);
+  assert.equal(noUrl.status, 1);
+  assert.match(noUrl.stderr, /needs --source-url/u);
+
+  const dryRun = run(POST_CROSSPOST, box, [
+    "--message",
+    "x",
+    "--source-url",
+    "https://example.com/post",
+    "--record-approval",
+    "a.json",
+    "--dry-run",
+  ]);
+  assert.equal(dryRun.status, 1);
+  assert.match(dryRun.stderr, /never publishes/u);
+});

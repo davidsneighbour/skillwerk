@@ -117,6 +117,10 @@ node skills/prepare-link/resources/post-crosspost.ts --ready
 
 It reports each selected network as ready, needing setup, needing reauthentication, or failing its check, with the next step for each. It also reports local problems, such as a workspace that Git does not ignore or an npm cache that is not writable. When several networks need attention, Posthaste asks which one to start with, finishes that network, and then asks about the rest. Questions and browser steps always appear in the main conversation, not inside a subagent.
 
+## Approval before publishing
+
+When you approve a post, `prepare-link` records what you approved in `.posthaste/prepare-link/<slug>.approval.json`: the text and image for each network as SHA-256 hashes, the alt text, and the article URL. When it publishes later, it checks these again first. If a draft or image changed in the meantime, nothing is published until you approve the new version. You can approve drafts for more networks than you publish to in one run; the others stay pending.
+
 ## Networks
 
 Posthaste separates networks by how much setup and automation they can safely support. Configure the easy Crosspost-backed networks first, keep X/Twitter manual, then add the direct API networks that need a token helper flow.

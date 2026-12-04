@@ -12,6 +12,10 @@ Run `node resources/post-crosspost.ts --ready` to see, for each selected network
 
 The page's own article image is the default. `resources/prepare-image.ts` (needs `sharp` in the project) checks an image against each network's limits and writes approved versions for networks that need them; pass them with `--image-for <network>=<path>`. Limits and sources are in `resources/image-requirements.md`.
 
+## Approval
+
+After the user approves a post, `node resources/post-crosspost.ts --record-approval <slug>.approval.json` (with the same draft and image options) stores the SHA-256 of the text and image for each network, the alt text, and the canonical URL. A publish with `--approval <slug>.approval.json` checks all of it again directly before the first network and publishes nothing when something changed. `--to` then names the networks for this run; it must be a subset of the approved networks.
+
 ## Working networks
 
 * Mastodon through Crosspost

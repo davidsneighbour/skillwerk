@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync, constants as fsConstants } from "node:fs";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   expandHomePath,
@@ -16,6 +16,18 @@ import {
 } from "../../posthaste-config/resources/config.ts";
 import { readDotenvWithSources } from "../../posthaste-config/resources/dotenv.ts";
 import { inspectWorkspace } from "../../posthaste-config/resources/workspace.ts";
+import {
+  type ApprovalManifest,
+  approvedRunNetworks,
+  buildApprovalManifest,
+  compareWithApproval,
+  type ImageContent,
+  type NetworkContent,
+  parseApprovalManifest,
+  pendingNetworks,
+  sameArticle,
+  sha256Hex,
+} from "./approval-manifest.ts";
 import {
   checkTargetsDetailed,
   credentialRule,
@@ -103,6 +115,10 @@ interface CliConfig {
   verify: boolean;
   /** With --verify, append the results to the posted log. */
   recordVerification: boolean;
+  /** Write an approval manifest to this path instead of publishing. */
+  recordApproval?: string;
+  /** Publish only when the content matches this approval manifest. */
+  approval?: string;
   targetNetworks: Network[];
 }
 
@@ -308,6 +324,16 @@ Options:
                                      ambiguous or unverified. Use --to to limit networks.
   --record                           With --verify, append the results to the log. They
                                      do not count as posts for the duplicate check.
+  --record-approval <path>           After the user approves the post, write an approval
+                                     manifest (SHA-256 of the text and image for each
+                                     network, alt text, canonical URL) for the selected
+                                     networks. Never publishes. Needs --source-url.
+  --approval <path>                  Publish only if the text, images, alt text, and
+                                     canonical URL still match this approval manifest.
+                                     --to must name approved networks only; without --to,
+                                     the run uses all approved networks. Approved networks
+                                     outside this run that are not posted yet are listed
+                                     as pending.
   --info                             Print configuration info and exit.
   --message <text>                   Message text to publish.
   --message-file <path>              File containing the default message text.
@@ -648,6 +674,14 @@ function parseArgs(argv: string[]): CliConfig {
         config.recordVerification = true;
         break;
 
+      case "--record-approval":
+        config.recordApproval = nextValue(arg);
+        break;
+
+      case "--approval":
+        config.approval = nextValue(arg);
+        break;
+
       case "--offline":
         config.offline = true;
         break;
@@ -807,6 +841,26 @@ function parseArgs(argv: string[]): CliConfig {
     throw new Error(
       "--verify needs --source-url (and --canonical-url, if any).",
     );
+  }
+
+  if (config.recordApproval || config.approval) {
+    const flag = config.recordApproval ? "--record-approval" : "--approval";
+    if (config.recordApproval && config.approval) {
+      throw new Error("Use either --record-approval or --approval, not both.");
+    }
+    if (config.info || config.check || config.ready || config.verify) {
+      throw new Error(
+        `${flag} cannot be combined with --info, --check, --ready, or --verify.`,
+      );
+    }
+    if (config.recordApproval && config.dryRun) {
+      throw new Error("--record-approval never publishes; remove --dry-run.");
+    }
+    if (!config.sourceUrl && !config.canonicalUrl) {
+      throw new Error(
+        `${flag} needs --source-url (and --canonical-url, if any).`,
+      );
+    }
   }
 
   if (config.info || config.check || config.ready || config.verify) {
@@ -2017,6 +2071,216 @@ async function runVerify(
   if (count("ambiguous") + count("unverified") > 0) process.exitCode = 3;
 }
 
+/**
+ * The image a network receives, as the publish path chooses it. Instagram
+ * gets the local file (its adapter checks that the public URL has the same
+ * bytes); Threads gets only a public URL.
+ */
+function approvalImageSource(
+  config: CliConfig,
+  network: Network,
+): Omit<ImageContent, "data"> | undefined {
+  if (!SUPPORTED_NETWORKS[network].supportsImages) return undefined;
+  if (network === "threads") {
+    const url = threadsImageUrl(config);
+    return url ? { source: "url", location: url } : undefined;
+  }
+  const file =
+    network === "instagram"
+      ? (config.networkImages.instagram ?? config.image)
+      : (config.networkImages[network] ?? config.image);
+  if (file) return { source: "file", location: file };
+  const url =
+    network === "instagram"
+      ? (config.instagramImageUrl ?? config.imageUrl)
+      : config.imageUrl;
+  return url ? { source: "url", location: url } : undefined;
+}
+
+/** Read image bytes once per file or URL. A URL is not downloaded in a dry run. */
+async function readApprovalImage(
+  source: Omit<ImageContent, "data">,
+  cache: Map<string, Uint8Array>,
+  dryRun: boolean,
+): Promise<Uint8Array | undefined> {
+  const key = `${source.source}:${source.location}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  let data: Uint8Array;
+  if (source.source === "file") {
+    data = await readFile(resolve(expandHomePath(source.location)));
+  } else {
+    if (dryRun) return undefined;
+    const downloaded = await downloadImageUrl(source.location);
+    try {
+      data = await readFile(downloaded.path);
+    } finally {
+      await downloaded.cleanup();
+    }
+  }
+  cache.set(key, data);
+  return data;
+}
+
+function displayPath(prepared: PreparedMessage): string | undefined {
+  // A temporary file holds an inline --message and means nothing later.
+  return prepared.cleanup
+    ? undefined
+    : relative(process.cwd(), prepared.filePath);
+}
+
+async function runRecordApproval(
+  config: CliConfig,
+  resolvedConfig: ResolvedPosthasteConfig,
+  dotenvValues: Record<string, string>,
+): Promise<void> {
+  const manifestPath = resolve(expandHomePath(config.recordApproval ?? ""));
+  const canonicalUrl = config.canonicalUrl ?? config.sourceUrl ?? "";
+  const networks = selectNetworks(config, resolvedConfig, dotenvValues);
+  if (networks.length === 0) {
+    throw new Error(
+      "No networks selected. Pass --to with the networks the user approved.",
+    );
+  }
+  // Drafts can be approved for networks that still need setup, so only
+  // disabled networks are refused here, not missing credentials.
+  const disabled = networks.filter(
+    (network) => resolvedConfig.networks[network]?.enabled === false,
+  );
+  if (disabled.length > 0) {
+    throw new Error(
+      `Requested network is disabled by Posthaste config: ${disabled.join(", ")}`,
+    );
+  }
+  await validateImage(config);
+  const prepared = await prepareMessages(config, networks);
+  try {
+    validateMessageLengths(prepared);
+    const cache = new Map<string, Uint8Array>();
+    const content: Record<string, NetworkContent> = {};
+    for (const message of prepared) {
+      const source = approvalImageSource(config, message.network);
+      const data = source
+        ? await readApprovalImage(source, cache, false)
+        : undefined;
+      const file = displayPath(message);
+      content[message.network] = {
+        ...(file ? { file } : {}),
+        text: message.message,
+        ...(source && data ? { image: { ...source, data } } : {}),
+      };
+    }
+    const manifest = buildApprovalManifest({
+      canonicalUrl,
+      content,
+      imageAlt: config.imageAlt,
+    });
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    const withImage = Object.keys(manifest.images);
+    console.log(
+      `Recorded the approval for ${networks.join(", ")} in ${relative(process.cwd(), manifestPath)}${
+        withImage.length > 0 ? ` (with image: ${withImage.join(", ")})` : ""
+      }. Nothing was published.`,
+    );
+  } finally {
+    await Promise.all(prepared.map((message) => message.cleanup?.()));
+  }
+}
+
+/**
+ * Load the approval manifest, check that it is for this article, and set the
+ * run's networks: the approved networks, or the requested subset of them.
+ */
+async function loadApproval(config: CliConfig): Promise<ApprovalManifest> {
+  const manifestPath = resolve(expandHomePath(config.approval ?? ""));
+  const content = await readOptionalFile(manifestPath);
+  if (content === undefined) {
+    throw new Error(
+      `Approval manifest not found: ${config.approval}. Nothing was published.`,
+    );
+  }
+  const approval = parseApprovalManifest(content, config.approval ?? "");
+  const article = config.canonicalUrl ?? config.sourceUrl ?? "";
+  if (!sameArticle(approval.canonicalUrl, article)) {
+    throw new Error(
+      `The approval is for ${approval.canonicalUrl}, not for ${article}. Nothing was published.`,
+    );
+  }
+  const unknown = approval.networks.filter((network) => !isNetwork(network));
+  if (unknown.length > 0) {
+    throw new Error(
+      `The approval names unsupported networks: ${unknown.join(", ")}. Nothing was published.`,
+    );
+  }
+  const { networks, notApproved } = approvedRunNetworks(
+    approval,
+    config.targetNetworks,
+  );
+  if (notApproved.length > 0) {
+    throw new Error(
+      `No approved draft for: ${notApproved.join(", ")}. Nothing was published. Approved networks: ${approval.networks.join(", ")}. Show the drafts for the other networks to the user and record the approval again after they approve them.`,
+    );
+  }
+  config.targetNetworks = networks.filter(isNetwork);
+  return approval;
+}
+
+/**
+ * Compare the exact text and image each network will receive with the
+ * approval. Any difference stops the run before the first network.
+ */
+async function assertApprovalUnchanged(
+  approval: ApprovalManifest,
+  config: CliConfig,
+  prepared: PreparedMessage[],
+  downloadedImageUrlPath: string | undefined,
+): Promise<void> {
+  const cache = new Map<string, Uint8Array>();
+  if (config.imageUrl && downloadedImageUrlPath) {
+    cache.set(`url:${config.imageUrl}`, await readFile(downloadedImageUrlPath));
+  }
+  const current: Parameters<typeof compareWithApproval>[1] = {};
+  for (const message of prepared) {
+    const source = approvalImageSource(config, message.network);
+    let imageSha256: string | null | undefined = null;
+    if (source) {
+      const data = await readApprovalImage(source, cache, config.dryRun);
+      imageSha256 = data ? sha256Hex(data) : undefined;
+    }
+    const file = displayPath(message);
+    current[message.network] = {
+      ...(file ? { file } : {}),
+      text: message.message,
+      imageSha256,
+    };
+  }
+  const { problems, unchecked } = compareWithApproval(
+    approval,
+    current,
+    config.imageAlt,
+  );
+  if (unchecked.length > 0) {
+    console.error(
+      `Dry run: the image URL for ${unchecked.join(", ")} was not downloaded, so it was not compared with the approval.`,
+    );
+  }
+  if (problems.length > 0) {
+    throw new Error(
+      `The post differs from the approved version. Nothing was published.\n${problems
+        .map((problem) => `- ${problem}`)
+        .join(
+          "\n",
+        )}\nShow the user the current version. Record the approval again only after the user approves it.`,
+    );
+  }
+  console.log(
+    `Approval checked: text${Object.keys(approval.images).length > 0 ? ", images, and alt text" : ""} unchanged for ${prepared.map((message) => message.network).join(", ")}.`,
+  );
+}
+
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await resolveRuntimeConfig(config);
@@ -2040,6 +2304,13 @@ async function main(): Promise<void> {
     await runVerify(config, resolvedConfig, credentials);
     return;
   }
+
+  if (config.recordApproval) {
+    await runRecordApproval(config, resolvedConfig, dotenvValues);
+    return;
+  }
+
+  const approval = config.approval ? await loadApproval(config) : undefined;
 
   const selected = selectNetworks(config, resolvedConfig, dotenvValues);
   const diagnostics: string[] = [];
@@ -2145,6 +2416,23 @@ async function main(): Promise<void> {
   let networksToPost = selectedNetworks.filter(
     (network) => !loggedNetworks.includes(network),
   );
+
+  if (approval) {
+    const pending = pendingNetworks(
+      approval,
+      selectedNetworks,
+      alreadyPostedNetworks(
+        records,
+        config.canonicalUrl ?? config.sourceUrl,
+        approval.networks.filter(isNetwork),
+      ),
+    );
+    if (pending.length > 0) {
+      console.log(
+        `Approved but not in this run (pending): ${pending.join(", ")}`,
+      );
+    }
+  }
 
   if (networksToPost.length === 0) {
     console.log(
@@ -2306,6 +2594,15 @@ async function main(): Promise<void> {
     };
 
     await assertNetworkImagesFit(networksToPost, imageFor);
+
+    if (approval) {
+      await assertApprovalUnchanged(
+        approval,
+        config,
+        preparedMessages,
+        imageCleanup ? localImagePath : undefined,
+      );
+    }
 
     if (loggedNetworks.length > 0) {
       console.log(
