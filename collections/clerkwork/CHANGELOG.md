@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.10.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv2.9.0...clerkwork%2Fv2.10.0) (2026-12-04)
+
+### Feat
+
+* **prepare-link:** use the article image by default ([43c6483](https://github.com/davidsneighbour/skillwerk/commit/43c6483687c83cbb5d611191a9088197f2eec2f5)), closes [#134](https://github.com/davidsneighbour/skillwerk/issues/134), references [#133](https://github.com/davidsneighbour/skillwerk/issues/133)
+
 ## [2.9.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv2.8.0...clerkwork%2Fv2.9.0) (2026-11-11)
 
 ### Feat
