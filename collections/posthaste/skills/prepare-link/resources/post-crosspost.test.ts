@@ -1078,3 +1078,100 @@ test("an unwritable npm cache falls back to a temporary cache", async () => {
   assert.equal(await ensureWritableNpmCache(preset), undefined);
   assert.equal(preset.npm_config_cache, "/somewhere");
 });
+
+test("--verify reads logged posts back, records results, and never changes duplicates", async () => {
+  const box = await sandbox(
+    undefined,
+    undefined,
+    `MASTODON_HOST=mas.to\nMASTODON_ACCESS_TOKEN=${SECRET}`,
+  );
+  const log = join(box.cwd, "posted.jsonl");
+  await writeFile(
+    log,
+    [
+      {
+        url: "https://example.com/article",
+        networks: {
+          mastodon: {
+            url: "https://mas.to/@me/111",
+            id: "111",
+            postedAt: "2026-12-04T00:00:00Z",
+          },
+          x: {
+            url: "https://x.com/me/status/1",
+            id: "1",
+            postedAt: "2026-12-04T00:00:00Z",
+            manual: true,
+          },
+        },
+      },
+    ]
+      .map((line) => JSON.stringify(line))
+      .join("\n"),
+  );
+  const mock = join(box.cwd, "mock.mjs");
+  await writeFile(
+    mock,
+    `globalThis.fetch = async (url) => {
+      if (String(url).includes("verify_credentials"))
+        return new Response(JSON.stringify({ id: "7" }));
+      return new Response(JSON.stringify({
+        url: "https://mas.to/@me/111",
+        account: { id: "7" },
+        content: "<a href='https://example.com/article'>x</a>",
+        media_attachments: [{ type: "image", description: null }],
+      }));
+    };`,
+  );
+  const args = [
+    "--import",
+    mock,
+    POST_CROSSPOST,
+    "--verify",
+    "--record",
+    "--source-url",
+    "https://example.com/article/",
+    "--log-path",
+    log,
+  ];
+  const result = spawnSync(process.execPath, args, {
+    cwd: box.cwd,
+    encoding: "utf8",
+    env: { HOME: box.home, PATH: process.env.PATH ?? "" },
+  });
+  assert.equal(result.status, 3, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.summary, {
+    verified: 0,
+    submitted: 1,
+    ambiguous: 1,
+    unverified: 0,
+  });
+  assert.match(
+    report.results.find((r: { network: string }) => r.network === "mastodon")
+      .reasons[0],
+    /no alt text/u,
+  );
+  assert.equal(report.recorded, true);
+  assert.ok(!result.stdout.includes(SECRET));
+
+  const lines = (await readFile(log, "utf8")).trim().split("\n");
+  assert.equal(lines.length, 2);
+  const verification = JSON.parse(lines[1] ?? "{}");
+  assert.equal(verification.networks, undefined);
+  assert.equal(verification.verification.mastodon.status, "ambiguous");
+
+  const checked = run(CHECK_POSTED_LOG, box, [
+    "--url",
+    "https://example.com/article",
+    "--to",
+    "mastodon,bluesky",
+    "--log-path",
+    log,
+  ]);
+  assert.deepEqual(JSON.parse(checked.stdout).postedNetworks, ["mastodon"]);
+
+  const noVerify = run(POST_CROSSPOST, box, ["--record"]);
+  assert.equal(noVerify.status, 1);
+  assert.match(noVerify.stderr, /--record works only with --verify/u);
+});

@@ -43,6 +43,7 @@ import {
   summariseReadiness,
 } from "./readiness.ts";
 import { validateThreadsImage } from "./threads-api.ts";
+import { latestPosts, verificationRecord, verifyPost } from "./verify-posts.ts";
 
 type Network =
   | "mastodon"
@@ -98,6 +99,10 @@ interface CliConfig {
   check: boolean;
   ready: boolean;
   offline: boolean;
+  /** Read logged posts back instead of publishing. */
+  verify: boolean;
+  /** With --verify, append the results to the posted log. */
+  recordVerification: boolean;
   targetNetworks: Network[];
 }
 
@@ -296,6 +301,13 @@ Options:
                                      (setup, reauthentication, local problems) as JSON.
                                      Exit code 0 when everything is ready, 3 when not.
   --offline                          With --ready, skip the online credential checks.
+  --verify                           Read back the latest logged post per network for
+                                     --source-url (and --canonical-url) and report
+                                     verified, submitted, ambiguous, or unverified as
+                                     JSON. Never publishes. Exit code 3 when a post is
+                                     ambiguous or unverified. Use --to to limit networks.
+  --record                           With --verify, append the results to the log. They
+                                     do not count as posts for the duplicate check.
   --info                             Print configuration info and exit.
   --message <text>                   Message text to publish.
   --message-file <path>              File containing the default message text.
@@ -595,6 +607,8 @@ function parseArgs(argv: string[]): CliConfig {
     check: false,
     ready: false,
     offline: false,
+    verify: false,
+    recordVerification: false,
   };
   let index = 0;
   const nextValue = (flag: string): string => {
@@ -624,6 +638,14 @@ function parseArgs(argv: string[]): CliConfig {
       case "--ready":
       case "--readiness":
         config.ready = true;
+        break;
+
+      case "--verify":
+        config.verify = true;
+        break;
+
+      case "--record":
+        config.recordVerification = true;
         break;
 
       case "--offline":
@@ -777,7 +799,17 @@ function parseArgs(argv: string[]): CliConfig {
     throw new Error("--offline works only with --ready.");
   }
 
-  if (config.info || config.check || config.ready) {
+  if (config.recordVerification && !config.verify) {
+    throw new Error("--record works only with --verify.");
+  }
+
+  if (config.verify && !config.sourceUrl) {
+    throw new Error(
+      "--verify needs --source-url (and --canonical-url, if any).",
+    );
+  }
+
+  if (config.info || config.check || config.ready || config.verify) {
     return config;
   }
 
@@ -1543,9 +1575,19 @@ export async function canonicalMastodonUrl(
   }
 }
 
-function extractFirstUrl(output: string): string | undefined {
-  const urlMatch = output.match(/https?:\/\/[^\s"'<>]+/u);
-  return urlMatch?.[0];
+/**
+ * The post URL in Crosspost output. Crosspost reports a Nostr post as
+ * `nostr:note1...`, not as an http URL.
+ */
+export function extractPostUrl(
+  network: string,
+  output: string,
+): string | undefined {
+  if (network === "nostr") {
+    const note = output.match(/nostr:note1[0-9a-z]+/u)?.[0];
+    if (note) return note;
+  }
+  return output.match(/https?:\/\/[^\s"'<>]+/u)?.[0];
 }
 
 function messagePreview(message: string): string {
@@ -1912,6 +1954,69 @@ async function runReadiness(
   }
 }
 
+/**
+ * Read back the latest logged post per network for the article. It never
+ * publishes, retries, or removes a record. Exit code 3 when a post is
+ * ambiguous or could not be read back.
+ */
+async function runVerify(
+  cliConfig: CliConfig,
+  config: ResolvedPosthasteConfig,
+  credentials: (network: Network) => Record<string, string>,
+): Promise<void> {
+  const logPath = resolve(expandHomePath(config.paths.postedLog));
+  const articleUrls = [cliConfig.sourceUrl, cliConfig.canonicalUrl].filter(
+    (url): url is string => Boolean(url),
+  );
+  const posts = latestPosts(
+    await readLog(logPath),
+    articleUrls,
+    cliConfig.targetNetworks.length > 0 ? cliConfig.targetNetworks : undefined,
+  );
+  const results = await Promise.all(
+    posts.map(({ network, record }) =>
+      verifyPost(network, {
+        record,
+        articleUrls,
+        credentials: isNetwork(network) ? credentials(network) : {},
+        request: fetch,
+      }),
+    ),
+  );
+
+  if (cliConfig.recordVerification && results.length > 0)
+    await appendRecord(
+      logPath,
+      verificationRecord(
+        cliConfig.sourceUrl as string,
+        cliConfig.canonicalUrl,
+        results,
+      ),
+    );
+
+  const count = (status: string) =>
+    results.filter((result) => result.status === status).length;
+  console.log(
+    JSON.stringify(
+      {
+        summary: {
+          verified: count("verified"),
+          submitted: count("submitted"),
+          ambiguous: count("ambiguous"),
+          unverified: count("unverified"),
+        },
+        results,
+        recorded: cliConfig.recordVerification && results.length > 0,
+        logPath,
+      },
+      null,
+      2,
+    ),
+  );
+
+  if (count("ambiguous") + count("unverified") > 0) process.exitCode = 3;
+}
+
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await resolveRuntimeConfig(config);
@@ -1928,6 +2033,11 @@ async function main(): Promise<void> {
 
   if (config.ready) {
     await runReadiness(config, resolvedConfig, dotenvValues, credentials);
+    return;
+  }
+
+  if (config.verify) {
+    await runVerify(config, resolvedConfig, credentials);
     return;
   }
 
@@ -2259,7 +2369,7 @@ async function main(): Promise<void> {
             );
           }
 
-          url = extractFirstUrl(combinedOutput) ?? "unknown";
+          url = extractPostUrl(prepared.network, combinedOutput) ?? "unknown";
           if (prepared.network === "mastodon" && url !== "unknown") {
             const canonical = await canonicalMastodonUrl(
               url,

@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.12.0"
+  version: "1.13.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -394,6 +394,12 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    <network...>` publishes only to the named network or networks. `rephrase`
    and `rewrite` are aliases for the same revision flow.
 
+7. **Read the posts back.** After publishing, run `post-crosspost.ts --verify
+   --record` for the article and report each network's status apart from the
+   publish result. See [Read posts back](#read-posts-back). Do not post again
+   because a post is `ambiguous` or `unverified`; ask the user to check the
+   account.
+
 ## Image handling
 
 The page's own article image is the default attachment. `fetch-link-metadata.ts` returns it as `ogImage`, an absolute `http(s)` URL taken from `og:image:secure_url`, `og:image`, `og:image:url`, `twitter:image`, or `twitter:image:src`, in that order. `ogImageSource` names the tag it came from. A screenshot often shows only navigation and a cover image, so use it only as the fallback described in step 3.
@@ -653,8 +659,10 @@ one JSON object per line. New records include a `networks` object keyed by
 network name, with the public `url` and, when known, the platform post `id`.
 For Mastodon, the URL comes from a read of the new status (Crosspost can report
 a URL with a numeric account ID); if that read fails, the Crosspost URL is kept
-with a warning. older Mastodon-only records with `mastodonUrl` are still treated
-as Mastodon posts. Pass `--log-path` to both the check and publish scripts
+with a warning. For Nostr, the URL is the `nostr:note1...` ID that Crosspost
+reports. Older Mastodon-only records with `mastodonUrl` are still treated
+as Mastodon posts. If the log file has no final newline, the next record
+starts on a new line. Pass `--log-path` to both the check and publish scripts
 together if the user wants a non-default log location.
 
 To change the log location permanently, set `[paths].posted_log` with `posthaste-config`. Project setup can store the log in the project workspace, for example in `.posthaste/posted.jsonl`. A relative path resolves against the current working directory, which is the project root when you run from there. Deleting the log deletes the duplicate-tracking history.
@@ -991,6 +999,60 @@ Published:
 
 If no URL can be extracted for a network, report `unknown`; the post is still
 logged for that network, so a duplicate check will still work.
+
+### Read posts back
+
+A successful publish call means only that the network accepted the request.
+After publishing, read the posts back and report the result for each network
+separately from the publish result:
+
+```bash
+node "$POSTHASTE_RESOURCES/post-crosspost.ts" --verify \
+  --source-url "<source URL>" --canonical-url "<canonical URL>"
+```
+
+`--verify` takes the latest logged post per network for the article (limit it
+with `--to`), reads it through the network's API, and prints JSON. It never
+publishes, retries, or removes a record. Each network gets one status:
+
+* `verified`: the post exists, belongs to the configured account, contains the
+  article link, and every image has alt text.
+* `ambiguous`: the post was not found (deleted, not public, or a wrong ID), or
+  it belongs to another account, has no article link, or has an image without
+  alt text. Check the account before you do anything; never post again only
+  because of this status.
+* `unverified`: the read failed, for example because of a network error or an
+  expired token. The post can still exist.
+* `submitted`: the network has no read-back. LinkedIn allows reading member
+  posts only to approved partners; X and Patreon posts are recorded by hand.
+  Records with the URL `unknown` are also `submitted`.
+
+What each network reads:
+
+| Network | Read | Account check |
+| --- | --- | --- |
+| Mastodon | `GET /api/v1/statuses/:id` | status account equals `verify_credentials` |
+| Bluesky | `getPosts` on `public.api.bsky.app`, by DID | author DID equals the resolved `BLUESKY_IDENTIFIER` |
+| Threads | media fields `owner`, `text`, `link_attachment_url`, `alt_text`, `permalink` | owner equals `THREADS_USER_ID` |
+| Tumblr | `GET /v2/blog/{blog}/posts/{id}` (NPF blocks) | read from the configured blog |
+| Reddit | `GET /api/info` (needs the `read` scope) | author equals `/api/v1/me`, subreddit equals `REDDIT_SUBREDDIT` |
+| Facebook | post fields `permalink_url`, `message`, `from`, and `/attachments` | `from` equals `FACEBOOK_PAGE_ID` |
+| Instagram | media fields `media_type`, `permalink`, `owner`, `alt_text` | owner equals `INSTAGRAM_USER_ID`; captions have no links, so the link is not checked |
+| Nostr | `REQ` by event ID on each relay in `NOSTR_RELAYS` | event `pubkey` equals the public key of `NOSTR_PRIVATE_KEY` |
+
+Reddit refuses the read with HTTP 403 when the grant has no `read` scope; the
+result then names the `reddit-refresh-token` command with the right scopes.
+
+`--record` appends one line with the results to the posted log. That line has a
+`verification` object and no `networks` object, so the duplicate check ignores
+it. The exit code is 3 when a network is `ambiguous` or `unverified`. Report:
+
+```text
+Read back:
+- mastodon: verified <public URL>
+- reddit: unverified (<reason>)
+- linkedin: submitted
+```
 
 ## Cleanup
 

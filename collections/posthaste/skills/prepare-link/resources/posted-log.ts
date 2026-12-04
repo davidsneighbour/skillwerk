@@ -3,7 +3,7 @@
  * publisher, the duplicate check, and the manual-post recorder, so that all
  * three read and write the same format.
  */
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 export interface NetworkPostRecord {
@@ -23,6 +23,17 @@ export interface PostedRecord {
   message?: string;
   networks?: Record<string, NetworkPostRecord>;
   messages?: Record<string, string>;
+  /** Read-back results from `--verify --record`; never used for deduplication. */
+  verifiedAt?: string;
+  verification?: Record<string, NetworkVerification>;
+}
+
+export interface NetworkVerification {
+  status: "verified" | "ambiguous" | "unverified" | "submitted";
+  postUrl: string;
+  publicUrl?: string;
+  checkedAt: string;
+  reasons: string[];
 }
 
 export function normaliseUrl(value: string): string {
@@ -84,10 +95,32 @@ export function alreadyPostedNetworks<T extends string>(
   );
 }
 
+/** True for a missing or empty file, or one whose last byte is a newline. */
+async function endsWithNewline(logPath: string): Promise<boolean> {
+  let file: Awaited<ReturnType<typeof open>>;
+  try {
+    file = await open(logPath, "r");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+    throw error;
+  }
+  try {
+    const { size } = await file.stat();
+    if (size === 0) return true;
+    const last = Buffer.alloc(1);
+    await file.read(last, 0, 1, size - 1);
+    return last[0] === 0x0a;
+  } finally {
+    await file.close();
+  }
+}
+
 export async function appendRecord(
   logPath: string,
   record: PostedRecord,
 ): Promise<void> {
   await mkdir(dirname(logPath), { recursive: true });
-  await appendFile(logPath, `${JSON.stringify(record)}\n`, "utf8");
+  // A log edited by hand can lack the final newline; do not join two records.
+  const separator = (await endsWithNewline(logPath)) ? "" : "\n";
+  await appendFile(logPath, `${separator}${JSON.stringify(record)}\n`, "utf8");
 }
