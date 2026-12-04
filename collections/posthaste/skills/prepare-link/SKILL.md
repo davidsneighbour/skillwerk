@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags, screenshot the page, and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the screenshot on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -61,6 +61,8 @@ It publishes through direct platform APIs, not Crosspost, to:
 * `reddit`
 * `threads`
 * `tumblr`
+* `facebook` (Facebook Page)
+* `instagram` (professional account linked to that Page)
 
 Nostr support uses short text notes only. Crosspost requires Node.js v22 or
 newer, `NOSTR_PRIVATE_KEY`, and `NOSTR_RELAYS`; this repository already targets
@@ -99,6 +101,9 @@ API platform details live in:
 * `resources/post-reddit.ts`
 * `resources/post-threads.ts`
 * `resources/post-tumblr.ts`
+* `resources/post-facebook.ts`
+* `resources/post-instagram.ts`
+* `resources/meta-api.ts` (shared Meta requests, identity checks, and image validation)
 
 When a direct network breaks, patch and test the matching platform script
 first. The coordinator should only pass CLI arguments, run the script, parse
@@ -428,6 +433,10 @@ TUMBLR_ACCESS_TOKEN
 TUMBLR_REFRESH_TOKEN
 TUMBLR_ACCESS_TOKEN_EXPIRES_AT
 TUMBLR_BLOG_IDENTIFIER
+FACEBOOK_PAGE_ACCESS_TOKEN
+FACEBOOK_PAGE_ID
+INSTAGRAM_USER_ID
+META_GRAPH_API_VERSION
 ```
 
 The default dotenv path is `~/.env`. The TOML key `[paths].dotenv` overrides
@@ -583,6 +592,8 @@ Use these default limits when preparing and checking drafts:
 | `reddit` | 40000 body, 300 title | `<slug>.reddit.md` when needed |
 | `threads` | 500 | `<slug>.threads.md` when needed |
 | `tumblr` | 4096 conservative helper limit | `<slug>.tumblr.md` when needed |
+| `facebook` | 3000 conservative helper limit | `<slug>.facebook.md` when needed |
+| `instagram` | 2200 | `<slug>.instagram.md` when needed |
 
 The helper enforces these limits before publishing. If the main draft is too
 long for Bluesky, Nostr, Threads, or Tumblr, create or ask the user to edit the
@@ -596,6 +607,20 @@ when no explicit `--title` is passed. Pass `--title` explicitly to override it
 user asks for something else — or when publishing straight to
 `resources/post-reddit.ts` without going through `post-crosspost.ts` and
 therefore without sidecar lookup.
+
+## Meta publishing
+
+Use the direct Meta adapters through the coordinator, with network-specific draft files and the existing per-network posted log. Facebook supports Page text/link and single-photo posts. Instagram supports a single JPEG for a professional account linked to the configured Facebook Page. Neither adapter is an OAuth setup helper, and neither changes credentials.
+
+Set `FACEBOOK_PAGE_ACCESS_TOKEN` and `FACEBOOK_PAGE_ID`; Instagram also needs `INSTAGRAM_USER_ID`. These names can be mapped through TOML like the other networks. Use a Page token, not the Facebook user token from an initial login. The optional `META_GRAPH_API_VERSION` overrides the validated default `v27.0`. Keep all actual values in the caller's configured dotenv file. Run `--check --to facebook,instagram` to verify the Page token identity and the linked professional Instagram account without publishing. This does not prove publish permissions.
+
+Use `--image` for an approved local Facebook photo, or `--image-url` for public HTTPS media. Both need approved alt text. Facebook local images are limited conservatively to 4 MB and JPEG, PNG, or GIF. Instagram requires public HTTPS JPEG media, at most 8 MB, with an aspect ratio from 4:5 to 1.91:1. Do not crop, resize, convert, or substitute the approved image automatically.
+
+For Instagram, use the common `--image-url` when all selected networks can share that hosted image. If other networks use `--image`, supply its public counterpart with `--instagram-image-url`. The helper checks local JPEG dimensions before publishing and, for a real publication, downloads and validates the public JPEG and requires its bytes to match the approved local file. A local screenshot is not uploaded or hosted automatically. A dry run makes no network requests and cannot verify the public asset's availability; real publication checks it before any selected network is published.
+
+The adapters use bounded requests, verify account identity, and do not retry a failed publish automatically. Instagram creates a media container, waits a bounded time for processing, then publishes once and looks up the permalink. If a publication response is ambiguous, inspect the target account before retrying. If publication succeeds but a permalink lookup fails, retain the returned ID and result instead of reposting to obtain a link. Facebook returns a stable fallback URL; Instagram records an unknown URL when necessary.
+
+Reference [Meta's content publishing guide](https://developers.facebook.com/documentation/instagram-platform/content-publishing), [Instagram image requirements](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media), and [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos). Obtain fresh owner approval for the final text, target, image, and alt text before using any real publishing command.
 
 ## X (twitter) manual posting
 

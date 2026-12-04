@@ -1,3 +1,4 @@
+import { checkMetaAccount, graphBase } from "./meta-api.ts";
 // cspell:ignore EOSE
 /** Diagnostics contain rules and fixes only; never interpolate credential values. */
 export function credentialRule(
@@ -72,6 +73,19 @@ export function credentialRule(
       error:
         "Use a blog name or host without a scheme, path, or trailing slash.",
     };
+  if (
+    ["facebook", "instagram"].includes(network) &&
+    ["page_id", "user_id"].includes(key) &&
+    !/^\d+$/u.test(value)
+  )
+    return { error: "Use a numeric Meta account ID." };
+  if (["facebook", "instagram"].includes(network) && key === "api_version") {
+    try {
+      graphBase(value);
+    } catch {
+      return { error: "Use a version such as v27.0." };
+    }
+  }
   return {};
 }
 
@@ -80,6 +94,13 @@ export function explainFailure(network: string, error: unknown): string {
     error instanceof Error
       ? `${error.message} ${String(error.cause ?? "")}`
       : String(error);
+  if (
+    ["facebook", "instagram"].includes(network) &&
+    /code 190|HTTP 401/.test(raw)
+  )
+    return "Meta Page access token expired or invalid. Renew Page authorisation, then run --check.";
+  if (network === "instagram" && /aspect ratio/.test(raw))
+    return "Instagram requires a JPEG with an aspect ratio between 4:5 and 1.91:1; prepare and approve a suitable image.";
   if (/(?:EAI_AGAIN|ENOTFOUND)\s+https\b/i.test(raw))
     return "Host includes a scheme. Remove https:// from the host variable.";
   if (/ENOTFOUND|EAI_AGAIN|fetch failed/i.test(raw))
@@ -131,6 +152,19 @@ export async function preflight(
   };
   const auth = { Authorization: `Bearer ${env.access_token}` };
   switch (network) {
+    case "facebook":
+    case "instagram":
+      await checkMetaAccount(
+        network,
+        {
+          access_token: env.access_token ?? "",
+          page_id: env.page_id ?? "",
+          user_id: env.user_id,
+          api_version: env.api_version,
+        },
+        request,
+      );
+      return;
     case "bluesky": {
       await json(`https://${env.host}/xrpc/com.atproto.server.describeServer`);
       const session = await json(

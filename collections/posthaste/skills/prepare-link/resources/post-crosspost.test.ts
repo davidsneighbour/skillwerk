@@ -606,3 +606,60 @@ test("--image-url in WebP format stops Crosspost networks before publishing", as
   assert.ok(!result.stderr.includes("PUBLISH_ATTEMPT"));
   assert.ok(!result.stderr.includes(SECRET));
 });
+
+test("Meta dry runs route network-specific files without exposing credentials", async () => {
+  const box = await sandbox(
+    undefined,
+    undefined,
+    `FACEBOOK_PAGE_ACCESS_TOKEN=${SECRET}\nFACEBOOK_PAGE_ID=123\nINSTAGRAM_USER_ID=456\n`,
+  );
+  await writeFile(join(box.cwd, "draft.txt"), "Default");
+  await writeFile(join(box.cwd, "draft.facebook.txt"), "Facebook caption");
+  await writeFile(join(box.cwd, "draft.instagram.txt"), "Instagram caption");
+  const result = run(POST_CROSSPOST, box, [
+    "--dry-run",
+    "--to",
+    "facebook,instagram",
+    "--message-file",
+    "draft.txt",
+    "--image-url",
+    "https://cdn.example/image.jpg",
+    "--image-alt",
+    "Image description",
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /post-facebook\.ts/u);
+  assert.match(result.stdout, /draft\.facebook\.txt/u);
+  assert.match(result.stdout, /post-instagram\.ts/u);
+  assert.match(result.stdout, /draft\.instagram\.txt/u);
+  assert.doesNotMatch(result.stdout + result.stderr, new RegExp(SECRET, "u"));
+});
+
+test("Meta networks use the existing per-network duplicate history", async () => {
+  const box = await sandbox(
+    undefined,
+    '[paths]\nposted_log = "posted.jsonl"\n',
+  );
+  await writeFile(
+    join(box.cwd, "posted.jsonl"),
+    `${JSON.stringify({
+      url: "https://example.com/article",
+      networks: {
+        facebook: {
+          url: "https://www.facebook.com/123_456",
+          postedAt: "2026-12-04T00:00:00Z",
+        },
+      },
+    })}\n`,
+  );
+  const result = run(CHECK_POSTED_LOG, box, [
+    "--url",
+    "https://example.com/article",
+    "--to",
+    "facebook,instagram",
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  const value = JSON.parse(result.stdout);
+  assert.deepEqual(value.postedNetworks, ["facebook"]);
+  assert.deepEqual(value.missingNetworks, ["instagram"]);
+});

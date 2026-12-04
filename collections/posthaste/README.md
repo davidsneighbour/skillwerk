@@ -130,13 +130,15 @@ Review the opened X/Twitter compose window, attach the screenshot manually if ne
 
 ### Token-authenticated networks
 
-Reddit, Threads, and Tumblr use direct API integrations instead of Crosspost. Each one has a companion refresh-token skill with a small callback server or hosted callback page so OAuth tokens can be generated without printing secrets in chat.
+Reddit, Threads, Tumblr, Facebook Pages, and Instagram professional accounts use direct API integrations instead of Crosspost. Reddit, Threads, and Tumblr have companion refresh-token skills. Meta app authorisation and a Page access token are separate setup steps.
 
 * Reddit uses `reddit-refresh-token` to create a refresh token through a local loopback server. Posting needs either `REDDIT_ACCESS_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`, or `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REFRESH_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`.
 * Threads uses `threads-refresh-token` to create or refresh a long-lived access token. Posting needs `THREADS_ACCESS_TOKEN` and `THREADS_USER_ID`; app setup also uses `THREADS_APP_ID` and `THREADS_APP_SECRET`.
 * Tumblr uses `tumblr-refresh-token` to create or refresh OAuth2 credentials. Posting needs `TUMBLR_ACCESS_TOKEN` and `TUMBLR_BLOG_IDENTIFIER`; app setup also uses `TUMBLR_CONSUMER_KEY`, `TUMBLR_CONSUMER_SECRET`, and often `TUMBLR_REFRESH_TOKEN`.
 
 After setting up any of these networks, verify what Posthaste can see:
+
+Facebook needs `FACEBOOK_PAGE_ACCESS_TOKEN` and `FACEBOOK_PAGE_ID`; Instagram also needs `INSTAGRAM_USER_ID`. The shared Meta adapters verify the Page and linked professional account, support non-publishing checks and offline dry runs, and use the existing duplicate log. Instagram requires a publicly hosted JPEG within its image limits. When other networks use a local approved image, pass its hosted counterpart with `--instagram-image-url`; the bytes must match before real publication. See the `prepare-link` skill for the complete workflow.
 
 ```bash
 node skills/prepare-link/resources/post-crosspost.ts --info

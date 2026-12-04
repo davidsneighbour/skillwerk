@@ -33,11 +33,11 @@
     },
     "posthaste/posthaste-config": {
       "review": {
-        "reviewed_on": "2026-11-19",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "b678c5a31a55afd9bb63ecbdd95cf00449c55d0e",
-        "reviewed_content_hash": "033ef3c28d342dbfc9b9030cbedfe05b93dc6b1b0ad32ca8836a063c328e9587",
-        "evidence": "Manual review accepted by Patrick Kollitsch via validate:set for the staged skill content."
+        "reviewed_commit": "47ad15342a00a71e25b44b3cdd197a21667a6b6d",
+        "reviewed_content_hash": "003e4f6bcc0e602d49c9dcccc379a27284c66923bf6ffbce86a3692348410c13",
+        "evidence": "Accepted in chat by Patrick on 2026-12-04; Meta network configuration support reviewed with passing scoped checks; see https://github.com/davidsneighbour/skillwerk/issues/131."
       }
     },
     "patternbook/accessible-design": {
@@ -501,11 +501,11 @@
     },
     "posthaste/prepare-link": {
       "review": {
-        "reviewed_on": "2026-11-24",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "f507819fb2b2d49c5a6c4120c9afbf1c4085ef06",
-        "reviewed_content_hash": "0d8b00aa4b167e605ea163300d3581ec2827e8a50ff7181b6ebd5c91168bc50e",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-11-25; see #120."
+        "reviewed_commit": "47ad15342a00a71e25b44b3cdd197a21667a6b6d",
+        "reviewed_content_hash": "b99bb2fbdd88add3503e94254261dbb291588e79adf5e8225f221ccea307890f",
+        "evidence": "Accepted in chat by Patrick on 2026-12-04; Facebook and Instagram adapters reviewed with 100 passing scoped tests; see https://github.com/davidsneighbour/skillwerk/issues/131."
       }
     },
     "posthaste/reddit-refresh-token": {

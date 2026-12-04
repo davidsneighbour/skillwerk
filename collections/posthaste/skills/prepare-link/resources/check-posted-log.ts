@@ -24,7 +24,9 @@ type Network =
   | "nostr"
   | "reddit"
   | "threads"
-  | "tumblr";
+  | "tumblr"
+  | "facebook"
+  | "instagram";
 
 interface NetworkPostRecord {
   url: string;
@@ -50,6 +52,8 @@ const SUPPORTED_NETWORKS = [
   "reddit",
   "threads",
   "tumblr",
+  "facebook",
+  "instagram",
 ] as const;
 const CHECK_POSTED_LOG_DEFAULTS: PosthasteConfigDefaults = {
   paths: {

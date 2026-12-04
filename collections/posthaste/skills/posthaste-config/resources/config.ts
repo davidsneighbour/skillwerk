@@ -19,6 +19,8 @@ export const POSTHASTE_SHARED_NETWORKS = [
   "reddit",
   "threads",
   "tumblr",
+  "facebook",
+  "instagram",
   "patreon",
 ] as const;
 

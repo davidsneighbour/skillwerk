@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 Manage persistent, non-secret configuration shared by Posthaste skills.
@@ -122,6 +122,8 @@ skills/posthaste-config/resources/config.ts
 Executable TypeScript scripts should import that module rather than duplicating
 TOML parsing, config discovery, merge logic, provenance handling, or shared
 validation.
+
+The shared network catalogue includes Facebook Pages and Instagram professional accounts. Their publishing transport and account requirements belong to `prepare-link`; environment-name mappings use the existing `[networks.<network>.env]` tables.
 
 The current runtime supports these shared keys:
 

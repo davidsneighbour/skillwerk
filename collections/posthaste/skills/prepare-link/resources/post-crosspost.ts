@@ -29,6 +29,11 @@ import {
   explainFailure,
 } from "./credential-check.ts";
 import { getEnvValue, readOptionalFile } from "./direct-api-utils.ts";
+import {
+  META_ENV,
+  validateFacebookImage,
+  validateInstagramImage,
+} from "./meta-api.ts";
 
 type Network =
   | "mastodon"
@@ -37,7 +42,9 @@ type Network =
   | "nostr"
   | "reddit"
   | "threads"
-  | "tumblr";
+  | "tumblr"
+  | "facebook"
+  | "instagram";
 type NetworkTransport = "crosspost" | "direct";
 type RedditPostType = "link" | "self";
 
@@ -62,6 +69,7 @@ interface CliConfig {
   redditNoComment: boolean;
   image?: string;
   imageUrl?: string;
+  instagramImageUrl?: string;
   imageAlt?: string;
   dotenvPath: string;
   explicitDotenvPath: boolean;
@@ -106,6 +114,24 @@ interface PreparedMessage {
 }
 
 const SUPPORTED_NETWORKS: Record<Network, NetworkConfig> = {
+  facebook: {
+    transport: "direct",
+    directScript: "post-facebook.ts",
+    requiredEnv: ["access_token", "page_id"],
+    maxChars: 3000,
+    supportsImages: true,
+    description:
+      "Direct Facebook Page text/link or photo publishing with alt text.",
+  },
+  instagram: {
+    transport: "direct",
+    directScript: "post-instagram.ts",
+    requiredEnv: ["access_token", "page_id", "user_id"],
+    maxChars: 2200,
+    supportsImages: true,
+    description:
+      "Direct Instagram professional-account JPEG publishing through its linked Facebook Page.",
+  },
   mastodon: {
     transport: "crosspost",
     flag: "--mastodon",
@@ -194,6 +220,8 @@ const DIRECT_NETWORKS = (Object.keys(SUPPORTED_NETWORKS) as Network[]).filter(
   (network) => SUPPORTED_NETWORKS[network].transport === "direct",
 );
 const DEFAULT_NETWORK_ENV: Record<Network, Record<string, string>> = {
+  facebook: META_ENV.facebook,
+  instagram: META_ENV.instagram,
   mastodon: {
     access_token: "MASTODON_ACCESS_TOKEN",
     host: "MASTODON_HOST",
@@ -269,6 +297,8 @@ Options:
   --message-file-reddit <path>       Reddit-specific message text.
   --message-file-threads <path>      Threads-specific message text.
   --message-file-tumblr <path>       Tumblr-specific message text.
+  --message-file-facebook <path>     Facebook-specific message text.
+  --message-file-instagram <path>    Instagram-specific caption.
   --title <text>                     Optional post title for networks that require one, currently Reddit.
   --reddit-post-type <link|self>     Reddit post type. Default: link when a URL is available, otherwise self.
   --reddit-link-url <url>            Reddit link-post URL. Default: canonical/source URL.
@@ -278,6 +308,7 @@ Options:
                                      otherwise all enabled networks with credentials.
   --image <path>                     Optional local image path.
   --image-url <url>                  Optional public http(s) image URL. Cannot be combined with --image.
+  --instagram-image-url <url>        Public HTTPS JPEG counterpart when --image is a local file.
   --image-alt <text>                 Required when --image or --image-url is used.
   --dotenv <path>                    Dotenv path for posting credentials. Default: paths.dotenv, else ${DEFAULT_DOTENV_PATH}.
   --source-url <url>                 Original link this post is about. Enables log tracking.
@@ -304,6 +335,8 @@ Required environment by network (default names; rename them with
     or REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_REFRESH_TOKEN, REDDIT_USER_AGENT, REDDIT_SUBREDDIT
   Threads: THREADS_ACCESS_TOKEN, THREADS_USER_ID
   Tumblr: TUMBLR_ACCESS_TOKEN, TUMBLR_BLOG_IDENTIFIER
+  Facebook: FACEBOOK_PAGE_ACCESS_TOKEN, FACEBOOK_PAGE_ID
+  Instagram: FACEBOOK_PAGE_ACCESS_TOKEN, FACEBOOK_PAGE_ID, INSTAGRAM_USER_ID
 
 Configuration:
   Built-in defaults < ~/.config/posthaste/config.toml < <cwd>/.posthaste.toml
@@ -574,6 +607,18 @@ function parseArgs(argv: string[]): CliConfig {
 
       case "--message-file-threads":
         config.networkMessageFiles.threads = nextValue(arg);
+        break;
+
+      case "--message-file-facebook":
+        config.networkMessageFiles.facebook = nextValue(arg);
+        break;
+
+      case "--message-file-instagram":
+        config.networkMessageFiles.instagram = nextValue(arg);
+        break;
+
+      case "--instagram-image-url":
+        config.instagramImageUrl = nextValue(arg);
         break;
 
       case "--message-file-tumblr":
@@ -1426,6 +1471,28 @@ function commandForDirectNetwork(
       );
       break;
 
+    case "facebook":
+      addOptionalArg(
+        args,
+        "--source-url",
+        config.canonicalUrl ?? config.sourceUrl,
+      );
+      if (localImagePath) addOptionalArg(args, "--image", localImagePath);
+      else addOptionalArg(args, "--image-url", config.imageUrl);
+      if (localImagePath || config.imageUrl)
+        addOptionalArg(args, "--image-alt", config.imageAlt);
+      break;
+
+    case "instagram":
+      addOptionalArg(
+        args,
+        "--image-url",
+        config.instagramImageUrl ?? config.imageUrl,
+      );
+      if (config.image) addOptionalArg(args, "--image", config.image);
+      addOptionalArg(args, "--image-alt", config.imageAlt);
+      break;
+
     case "tumblr":
       if (localImagePath) {
         addOptionalArg(args, "--image", localImagePath);
@@ -1595,6 +1662,24 @@ async function main(): Promise<void> {
       `Already posted to all requested networks: ${selectedNetworks.join(", ")}`,
     );
     return;
+  }
+
+  if (networksToPost.includes("facebook")) {
+    await validateFacebookImage({
+      image: config.image,
+      imageUrl: config.imageUrl,
+      imageAlt: config.imageAlt,
+    });
+  }
+  if (networksToPost.includes("instagram")) {
+    await validateInstagramImage(
+      {
+        image: config.image,
+        imageUrl: config.instagramImageUrl ?? config.imageUrl,
+        imageAlt: config.imageAlt,
+      },
+      config.dryRun,
+    );
   }
 
   if (!config.dryRun && networksToPost.length > 1) {

@@ -271,3 +271,29 @@ test("dotenv sources preserve layer order and process precedence", async () => {
   assert.equal(result.sources.PASSWORD, "process environment");
   assert.equal(result.values.PASSWORD, "process");
 });
+
+test("Meta preflight uses read-only Page and linked-account checks", async () => {
+  for (const network of ["facebook", "instagram"]) {
+    const request: typeof fetch = async (url, init) => {
+      assert.notEqual(init?.method, "POST");
+      const body = String(url).includes("/me?")
+        ? { id: "123", instagram_business_account: { id: "456" } }
+        : { id: "456", account_type: "BUSINESS", username: "fixture" };
+      return new Response(JSON.stringify(body), {
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+    await preflight(
+      network,
+      { access_token: "fixture", page_id: "123", user_id: "456" },
+      request,
+    );
+  }
+  assert.match(
+    explainFailure(
+      "facebook",
+      new Error("Meta request failed (HTTP 400, code 190)."),
+    ),
+    /Renew Page authorisation/,
+  );
+});

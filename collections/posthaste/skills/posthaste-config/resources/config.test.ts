@@ -374,3 +374,15 @@ posted_log = "scratch/posthaste/posted.jsonl"
 
   assert.deepEqual(config.warnings, []);
 });
+
+test("shared configuration recognises Facebook and Instagram", async () => {
+  const paths = await tempConfigPaths();
+  await writeToml(
+    paths.projectConfigPath,
+    '[posting]\ndefault_networks = ["facebook", "instagram"]\n[networks.instagram.env]\nuser_id = "PROJECT_INSTAGRAM_ID"\n',
+  );
+  const config = await loadPosthasteConfig(paths);
+  assert.deepEqual(config.posting.defaultNetworks, ["facebook", "instagram"]);
+  assert.equal(config.networks.instagram?.env.user_id, "PROJECT_INSTAGRAM_ID");
+  assert.deepEqual(config.warnings, []);
+});
