@@ -34,6 +34,8 @@ export interface NetworkReadinessInput {
   onlineFailure?: string;
   /** True when the online check ran and passed. */
   onlinePassed?: boolean;
+  /** Safe warnings from a passed online check, such as an unreadable relay. */
+  onlineWarnings?: string[];
 }
 
 export interface NetworkReadiness {
@@ -54,7 +56,7 @@ export const EXPIRY_WARNING_MS: Record<string, number> = {
   tumblr: 15 * 60 * 1000,
 };
 
-// cspell:ignore modposts mktemp
+// cspell:ignore modposts mktemp nsec
 const SETUP_ACTIONS: Record<string, string[]> = {
   mastodon: [
     "Follow the prepare-link guide resources/network-setup/mastodon.md: create an application with the write:statuses, write:media, and profile (or read:accounts) scopes, then set the token and the bare instance host.",
@@ -66,7 +68,7 @@ const SETUP_ACTIONS: Record<string, string[]> = {
     "Follow the prepare-link guide resources/network-setup/linkedin.md: create the app with the two products, then create a token with the openid, profile, and w_member_social scopes.",
   ],
   nostr: [
-    "Follow the prepare-link guide resources/network-setup/nostr.md: set the signing key as 64-character hex and the relays as comma-separated wss:// URLs without quotes around each relay.",
+    "Follow the prepare-link guide resources/network-setup/nostr.md: set the private key (64 hex characters or nsec1) and the relays as comma-separated wss:// URLs without quotes around each relay.",
   ],
   reddit: [
     'Follow "Required reddit app setup" in the reddit-refresh-token skill, then use that skill to create the refresh token; set the client ID, client secret, user agent, and subreddit first.',
@@ -161,7 +163,7 @@ export function classifyNetwork(
     status: "ready",
     reasons: [],
     actions: [],
-    warnings: [],
+    warnings: [...(input.onlineWarnings ?? [])],
     online:
       input.onlineFailure !== undefined
         ? "failed"

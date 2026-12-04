@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.10.1"
+  version: "1.11.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -16,7 +16,7 @@ not get reposted to the same place later.
 
 Resolve `POSTHASTE_RESOURCES` from this skill's actual base directory before running examples. For a Claude installation, this is commonly `POSTHASTE_RESOURCES="$HOME/.claude/skills/prepare-link/resources"`; other installers use a different skills directory. In this repository, use `POSTHASTE_RESOURCES="$PWD/collections/posthaste/skills/prepare-link/resources"`. Do not assume that a consuming project contains `skills/`.
 
-<!-- cspell:ignore getaddrinfo ENOTFOUND EACCES ENOSPC mktemp -->
+<!-- cspell:ignore getaddrinfo ENOTFOUND EACCES ENOSPC mktemp nsec npub -->
 
 ## Credential values
 
@@ -28,11 +28,12 @@ The coordinator validates every selected target before publishing, including dur
 | `BLUESKY_HOST` | Bare PDS/API host, such as `bsky.social`; never `bsky.app`. | Use `bsky.social` or your account's PDS host. |
 | `BLUESKY_IDENTIFIER` | Current full handle with a dot, a `did:plc:` or `did:web:` DID, or an email address; no leading `@`. | Use the current profile handle. A custom domain replaces the old handle. |
 | `BLUESKY_PASSWORD` | App password `xxxx-xxxx-xxxx-xxxx` (warning only). | Create one at [Bluesky app-password settings](https://bsky.app/settings/app-passwords). |
-| `NOSTR_RELAYS` | Comma-separated `wss://` relay URLs. | Check every relay scheme. |
+| `NOSTR_PRIVATE_KEY` | Private key as 64 hex characters or as an `nsec1` key. Never the public `npub1` key. | Copy the private key again from your Nostr client. |
+| `NOSTR_RELAYS` | Comma-separated `wss://` relay URLs, no quotes around each relay. | Write `wss://a.example,wss://b.example`, not `"wss://a.example","wss://b.example"`. |
 | `REDDIT_SUBREDDIT` | Name without `r/` or `/r/`. | Remove the prefix. |
 | `TUMBLR_BLOG_IDENTIFIER` | Blog name or host without a scheme or path. | Remove `https://` and any path. |
 
-Run `node "$POSTHASTE_RESOURCES/post-crosspost.ts" --check --to mastodon,bluesky` to test access without posting; `--preflight` is an alias. No message is required. This performs Bluesky server discovery and session authentication, Mastodon credential verification, LinkedIn person lookup, Reddit account lookup (refreshing a token in memory when needed), Threads account lookup, and Tumblr owned-blog access checks. HTTP requests have a 15-second timeout and refuse redirects. All selected checks are attempted, and failures are reported together. Nostr checks the signing-key format and reads from each relay without signing; it cannot prove that a relay will accept a signed event or authenticated write.
+Run `node "$POSTHASTE_RESOURCES/post-crosspost.ts" --check --to mastodon,bluesky` to test access without posting; `--preflight` is an alias. No message is required. This performs Bluesky server discovery and session authentication, Mastodon credential verification, LinkedIn person lookup, Reddit account lookup (refreshing a token in memory when needed), Threads account lookup, and Tumblr owned-blog access checks. HTTP requests have a 15-second timeout and refuse redirects. All selected checks are attempted, and failures are reported together. Nostr checks the signing key offline (hex or `nsec1`, with checksum and range) and reads one event from each relay without signing. It passes when at least one relay can be read, because Crosspost succeeds when at least one relay accepts the post, and it warns about each other relay by host name: connection failed, no answer, refused, or "requires authentication" (NIP-42). It fails only when no relay can be read, and then names the cause for each relay. It cannot prove that a relay will accept a signed event.
 
 Before a publishing run, and when the user asks whether everything is ready to post, run the readiness check described in [Readiness check](#readiness-check). It covers more than `--check`: setup, token expiry, and local problems.
 

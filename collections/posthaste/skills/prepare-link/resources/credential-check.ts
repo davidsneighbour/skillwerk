@@ -1,4 +1,9 @@
 import { checkMetaAccount, graphBase } from "./meta-api.ts";
+import {
+  checkNostrPrivateKey,
+  relayHost,
+  relayListError,
+} from "./nostr-key.ts";
 // cspell:ignore EOSE modposts cacache ETARGET ENOVERSIONS mktemp
 
 /** Scopes a Reddit grant needs. Refreshing a grant never adds scopes. */
@@ -64,23 +69,12 @@ export function credentialRule(
         "Expected app-password format xxxx-xxxx-xxxx-xxxx. Create one at https://bsky.app/settings/app-passwords.",
     };
   if (network === "nostr" && key === "relays") {
-    const relays = value.split(",").map((relay) => relay.trim());
-    if (
-      !relays.every((relay) => {
-        try {
-          const url = new URL(relay);
-          return (
-            url.protocol === "wss:" &&
-            Boolean(url.hostname) &&
-            !url.username &&
-            !url.password
-          );
-        } catch {
-          return false;
-        }
-      })
-    )
-      return { error: "Each comma-separated relay must be a wss:// URL." };
+    const error = relayListError(value);
+    if (error) return { error };
+  }
+  if (network === "nostr" && key === "private_key") {
+    const result = checkNostrPrivateKey(value);
+    if (!result.ok) return { error: result.error };
   }
   if (
     network === "reddit" &&
@@ -144,6 +138,15 @@ export function localFailure(raw: string): string | undefined {
 
 export function explainFailure(network: string, error: unknown): string {
   const base = baseExplanation(network, error);
+  if (network === "nostr") {
+    // The Nostr check builds these lines itself: no key material, hosts only.
+    const raw =
+      error instanceof Error
+        ? `${error.message} ${String(error.cause ?? "")}`
+        : String(error);
+    const detail = /(Nostr(?: signing key)?: [^\n]+)/u.exec(raw)?.[1];
+    if (detail) return detail;
+  }
   if (network !== "threads") return base;
   // The Threads helper builds these lines itself from safe, redacted parts.
   const raw =
@@ -208,10 +211,106 @@ function baseExplanation(network: string, error: unknown): string {
 }
 
 export type Credentials = Record<string, string>;
+export type RelayConnect = (url: string) => WebSocket;
+
+export interface RelayResult {
+  relay: string;
+  state: "readable" | "auth-required" | "failed";
+  detail: string;
+}
+
+/** Text from a relay, made safe for diagnostics. */
+function relayText(value: unknown): string {
+  return String(value ?? "")
+    .replace(/[^\x20-\x7e]/gu, "")
+    .slice(0, 120);
+}
+
+/**
+ * Ask one relay for one event. EVENT or EOSE means readable. An AUTH
+ * challenge alone is not a failure: some relays send it on connect and still
+ * answer. A CLOSED reply starting with "auth-required:" means the relay is
+ * reachable but wants NIP-42 authentication.
+ */
+export function readRelay(
+  relay: string,
+  connect: RelayConnect = (url) => new WebSocket(url),
+  timeoutMs = 15_000,
+): Promise<RelayResult> {
+  return new Promise((resolveResult) => {
+    let authChallenge = false;
+    let finished = false;
+    let socket: WebSocket | undefined;
+    const finish = (state: RelayResult["state"], detail: string) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      try {
+        socket?.close();
+      } catch {
+        // Closing a socket that never opened is harmless.
+      }
+      resolveResult({ relay, state, detail });
+    };
+    const timer = setTimeout(
+      () =>
+        authChallenge
+          ? finish(
+              "auth-required",
+              "reachable, but it asked for authentication and did not answer the read",
+            )
+          : finish("failed", "no answer within 15 seconds"),
+      timeoutMs,
+    );
+    try {
+      socket = connect(relay);
+    } catch {
+      finish("failed", "the relay URL could not be opened");
+      return;
+    }
+    socket.onopen = () =>
+      socket?.send(JSON.stringify(["REQ", "posthaste-check", { limit: 1 }]));
+    socket.onerror = () => finish("failed", "connection failed");
+    socket.onclose = () =>
+      finish("failed", "closed the connection before answering");
+    socket.onmessage = (event) => {
+      let data: unknown[];
+      try {
+        data = JSON.parse(String(event.data)) as unknown[];
+      } catch {
+        finish("failed", "sent a reply that is not JSON");
+        return;
+      }
+      if (
+        ["EVENT", "EOSE"].includes(String(data[0])) &&
+        data[1] === "posthaste-check"
+      )
+        finish("readable", "readable");
+      else if (data[0] === "AUTH") authChallenge = true;
+      else if (data[0] === "CLOSED") {
+        const reason = relayText(data[2]);
+        if (reason.startsWith("auth-required:"))
+          finish(
+            "auth-required",
+            `reachable, but requires authentication (${reason})`,
+          );
+        else
+          finish("failed", `refused the read${reason ? ` (${reason})` : ""}`);
+      } else if (data[0] === "NOTICE")
+        finish(
+          "failed",
+          `sent a notice instead of an answer (${relayText(data[1])})`,
+        );
+    };
+  });
+}
+
 export async function preflight(
   network: string,
   env: Credentials,
   request: typeof fetch = fetch,
+  warn?: (message: string) => void,
+  connect?: RelayConnect,
 ): Promise<void> {
   const json = async (
     url: string,
@@ -351,61 +450,33 @@ export async function preflight(
       if (!person.id) throw new Error("401 Missing account");
       return;
     }
-    case "nostr":
-      // Nostr has no token verification endpoint. Read a relay event without signing.
-      if (
-        !/^[a-f0-9]{64}$/i.test(env.private_key ?? "") ||
-        /^0+$/.test(env.private_key ?? "") ||
-        BigInt(`0x${env.private_key}`) >=
-          BigInt(
-            "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
-          )
-      )
-        throw new Error("Invalid Nostr signing key");
-      await Promise.all(
-        (env.relays ?? "").split(",").map(
-          (relay) =>
-            new Promise<void>((resolve, reject) => {
-              const socket = new WebSocket(relay.trim());
-              const timer = setTimeout(() => {
-                socket.close();
-                reject(new Error("Relay timeout"));
-              }, 15000);
-              let finished = false;
-              const finish = (error?: Error) => {
-                if (finished) return;
-                finished = true;
-                clearTimeout(timer);
-                socket.close();
-                if (error) reject(error);
-                else resolve();
-              };
-              socket.onopen = () =>
-                socket.send(
-                  JSON.stringify(["REQ", "posthaste-check", { limit: 1 }]),
-                );
-              socket.onerror = () =>
-                finish(new Error("Relay connection failed"));
-              socket.onclose = () =>
-                finish(new Error("Relay closed before response"));
-              socket.onmessage = (event) => {
-                try {
-                  const data = JSON.parse(String(event.data)) as unknown[];
-                  if (
-                    ["EVENT", "EOSE"].includes(String(data[0])) &&
-                    data[1] === "posthaste-check"
-                  )
-                    finish();
-                  else if (data[0] === "AUTH" || data[0] === "CLOSED")
-                    finish(new Error("Relay requires authentication"));
-                } catch {
-                  finish(new Error("non-JSON relay response"));
-                }
-              };
-            }),
-        ),
+    case "nostr": {
+      // Nostr has no token endpoint. Check the key offline, then read one
+      // event from each relay without signing anything.
+      const key = checkNostrPrivateKey(env.private_key ?? "");
+      if (!key.ok) throw new Error(`Nostr signing key: ${key.error}`);
+      const relays = (env.relays ?? "")
+        .split(",")
+        .map((relay) => relay.trim())
+        .filter(Boolean);
+      const results = await Promise.all(
+        relays.map((relay) => readRelay(relay, connect)),
       );
+      const readable = results.filter((result) => result.state === "readable");
+      const reachable = results.filter((result) => result.state !== "failed");
+      for (const result of results)
+        if (result.state !== "readable")
+          warn?.(`relay ${relayHost(result.relay)}: ${result.detail}`);
+      if (reachable.length === 0)
+        throw new Error(
+          `Nostr: no relay could be read (${results.map((result) => `${relayHost(result.relay)}: ${result.detail}`).join("; ")}). Check the relay URLs and the network connection.`,
+        );
+      if (readable.length === 0)
+        warn?.(
+          "every reachable relay requires authentication (NIP-42); Crosspost may not be able to post there.",
+        );
       return;
+    }
     default:
       throw new Error("Unsupported network");
   }
@@ -416,11 +487,27 @@ export async function checkTargets(
   targets: { network: string; credentials: Credentials }[],
   request: typeof fetch = fetch,
 ): Promise<string[]> {
-  return (
+  return (await checkTargetsDetailed(targets, request)).failures;
+}
+
+/** Like checkTargets, and also return warnings such as unreadable relays. */
+export async function checkTargetsDetailed(
+  targets: { network: string; credentials: Credentials }[],
+  request: typeof fetch = fetch,
+  connect?: RelayConnect,
+): Promise<{ failures: string[]; warnings: string[] }> {
+  const warnings: string[] = [];
+  const failures = (
     await Promise.all(
       targets.map(async ({ network, credentials }) => {
         try {
-          await preflight(network, credentials, request);
+          await preflight(
+            network,
+            credentials,
+            request,
+            (message) => warnings.push(`${network}: ${message}`),
+            connect,
+          );
           return undefined;
         } catch (error) {
           return `${network}: ${explainFailure(network, error)}`;
@@ -428,4 +515,5 @@ export async function checkTargets(
       }),
     )
   ).filter((failure): failure is string => failure !== undefined);
+  return { failures, warnings };
 }

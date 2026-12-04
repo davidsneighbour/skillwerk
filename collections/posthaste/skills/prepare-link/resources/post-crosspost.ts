@@ -25,7 +25,7 @@ import {
 import { readDotenvWithSources } from "../../posthaste-config/resources/dotenv.ts";
 import { inspectWorkspace } from "../../posthaste-config/resources/workspace.ts";
 import {
-  checkTargets,
+  checkTargetsDetailed,
   credentialRule,
   explainFailure,
 } from "./credential-check.ts";
@@ -1410,6 +1410,15 @@ function runCommand(
   });
 }
 
+/** Preflight that prints warnings (for example unreadable relays) and returns failures. */
+async function checkTargetsWithWarnings(
+  targets: Parameters<typeof checkTargetsDetailed>[0],
+): Promise<string[]> {
+  const { failures, warnings } = await checkTargetsDetailed(targets);
+  for (const warning of warnings) console.error(`Warning: ${warning}`);
+  return failures;
+}
+
 /** Split networks into those that passed preflight and those that failed. */
 export function splitPreflight(
   networks: readonly Network[],
@@ -1906,14 +1915,23 @@ async function runReadiness(
       entry.expiry.state !== "expired",
   );
   const onlineFailures = new Map<string, string>();
+  const onlineWarnings = new Map<string, string[]>();
 
   if (!cliConfig.offline && onlineCandidates.length > 0) {
-    const failures = await checkTargets(
+    const { failures, warnings } = await checkTargetsDetailed(
       onlineCandidates.map(({ network }) => ({
         network,
         credentials: credentials(network),
       })),
     );
+    for (const warning of warnings) {
+      const separator = warning.indexOf(": ");
+      const network = warning.slice(0, separator);
+      onlineWarnings.set(network, [
+        ...(onlineWarnings.get(network) ?? []),
+        warning.slice(separator + 2),
+      ]);
+    }
     for (const failure of failures) {
       const separator = failure.indexOf(": ");
       onlineFailures.set(
@@ -1927,6 +1945,7 @@ async function runReadiness(
     classifyNetwork({
       ...entry,
       onlineFailure: onlineFailures.get(entry.network),
+      onlineWarnings: onlineWarnings.get(entry.network),
       onlinePassed:
         !cliConfig.offline &&
         onlineCandidates.some(({ network }) => network === entry.network) &&
@@ -2070,12 +2089,13 @@ async function main(): Promise<void> {
       `Credential validation failed. Nothing published; online checks not attempted: ${selectedNetworks.join(", ")}\n${diagnostics.join("\n")}`,
     );
   if (config.check) {
-    const failures = await checkTargets(
+    const { failures, warnings } = await checkTargetsDetailed(
       selectedNetworks.map((network) => ({
         network,
         credentials: credentials(network),
       })),
     );
+    for (const warning of warnings) console.error(`Warning: ${warning}`);
     if (failures.length)
       throw new Error(
         `Preflight failed. Nothing published.\n${failures.join("\n")}`,
@@ -2157,7 +2177,7 @@ async function main(): Promise<void> {
 
   if (!config.dryRun && networksToPost.length > 1) {
     preflightFailures.push(
-      ...(await checkTargets(
+      ...(await checkTargetsWithWarnings(
         networksToPost
           .filter(
             (network) =>
