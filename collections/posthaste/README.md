@@ -8,6 +8,7 @@ Posthaste is a collection of reusable AI skills for drafting, adapting, reviewin
 * [Install](#install)
 * [Update](#update)
 * [Configuration](#configuration)
+* [Readiness](#readiness)
 * [Networks](#networks)
   * [Crosspost networks](#crosspost-networks)
   * [X/Twitter manual posting](#xtwitter-manual-posting)
@@ -84,6 +85,10 @@ default_networks = [
 dotenv = "~/.env"
 posted_log = "~/.local/share/posthaste-prepare-link/posted.jsonl"
 
+[workspace]
+path = ".posthaste"
+commit = false
+
 [networks.reddit]
 enabled = true
 
@@ -96,9 +101,21 @@ refresh_token = "REDDIT_REFRESH_TOKEN"
 
 Use `posthaste-config` to inspect, validate, initialise, or edit these files. The setup workflow can ask for values such as default posting networks, custom paths, and environment-variable name overrides.
 
-Setup also asks where posting logs are stored. Project configuration defaults to project-local storage and suggests `scratch/posthaste/posted.jsonl` for the posted log. Deleting `scratch/` also deletes the duplicate-tracking history. Global configuration defaults to the system-wide path `~/.local/share/posthaste-prepare-link/posted.jsonl`. Both scopes accept other paths. Relative paths resolve against the project root, so `check` warns about relative paths in global configuration. The `info` and `check` commands never ask questions.
+Project setup creates a local workspace, `.posthaste/` by default, for drafts, images, metadata, approvals, and posting records, and adds it to `.gitignore` after confirmation. The `[workspace]` table sets its `path` and whether Posthaste may ever `commit` its files (default `false`). Even with `commit = true`, Posthaste commits workspace files only when you explicitly ask.
+
+Setup also asks where posting logs are stored. Project configuration defaults to project-local storage and suggests `.posthaste/posted.jsonl` for the posted log. Deleting the workspace also deletes the duplicate-tracking history. Global configuration defaults to the system-wide path `~/.local/share/posthaste-prepare-link/posted.jsonl`. Both scopes accept other paths. Relative paths resolve against the project root, so `check` warns about relative paths in global configuration. The `info` and `check` commands never ask questions.
 
 Do not store passwords, access tokens, refresh tokens, client secrets, private keys, or other credentials in the TOML files. Configuration may contain the names of environment variables that hold those values; credentials themselves remain in environment-backed secret storage such as the configured `~/.env` file.
+
+## Readiness
+
+Ask "is everything ready to post?" or run the readiness check directly:
+
+```bash
+node skills/prepare-link/resources/post-crosspost.ts --ready
+```
+
+It reports each selected network as ready, needing setup, needing reauthentication, or failing its check, with the next step for each. It also reports local problems, such as a workspace that Git does not ignore or an npm cache that is not writable. When several networks need attention, Posthaste asks which one to start with, finishes that network, and then asks about the rest. Questions and browser steps always appear in the main conversation, not inside a subagent.
 
 ## Networks
 

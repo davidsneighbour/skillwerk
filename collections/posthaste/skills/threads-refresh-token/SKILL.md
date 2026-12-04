@@ -2,7 +2,7 @@
 name: threads-refresh-token
 description: Create or refresh a long-lived Threads API access token for the prepare-link direct Threads poster using a local loopback callback server. Use when Threads posting is missing THREADS_ACCESS_TOKEN or THREADS_USER_ID, when the long-lived Threads token has expired or is close to expiring, or when the user asks to generate Threads credentials for prepare-link.
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 Generate or refresh a long-lived Threads API access token for the
@@ -26,6 +26,10 @@ node skills/threads-refresh-token/scripts/create-threads-refresh-token.ts \
 ```
 
 Then ask whether the user wants to run the setup now.
+
+## Run in the main conversation
+
+Run this helper from the main agent, not from a subagent. Its browser step, its links, and the confirmation before `--write-env` must appear in the main conversation, where the user sees them. If a subagent finds that Threads needs new credentials, it stops and returns that need to the main agent with the reason and the command to run. Before the token expires, try `--refresh-existing` first; it needs no browser. After expiry, only the browser flow works. When several networks need new credentials, follow the reauthentication queue in the `posthaste` router: ask which network to start with, finish it, then ask about the rest.
 
 ## Safety model
 

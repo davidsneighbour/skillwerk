@@ -37,6 +37,10 @@ export interface PosthasteConfigDefaults {
     dotenv?: string;
     postedLog?: string;
   };
+  workspace?: {
+    path?: string;
+    commit?: boolean;
+  };
   networks?: Record<string, NetworkConfigDefaults>;
 }
 
@@ -53,6 +57,10 @@ export interface ResolvedPosthasteConfig {
   paths: {
     dotenv: string;
     postedLog: string;
+  };
+  workspace: {
+    path: string;
+    commit: boolean;
   };
   networks: Record<string, ResolvedNetworkConfig>;
   sources: {
@@ -90,8 +98,14 @@ export const DEFAULT_POSTED_LOG_PATH =
  * Project-local posted-log path that interactive setup suggests for project
  * configuration. Relative paths resolve against the project root.
  */
-export const SUGGESTED_PROJECT_POSTED_LOG_PATH =
-  "scratch/posthaste/posted.jsonl";
+export const SUGGESTED_PROJECT_POSTED_LOG_PATH = ".posthaste/posted.jsonl";
+
+/**
+ * Project workspace for drafts, media, approvals, and run records. Relative
+ * paths resolve against the project root, so the same global value gives every
+ * project its own workspace.
+ */
+export const DEFAULT_WORKSPACE_PATH = ".posthaste";
 
 const SUPPORTED_CONFIG_VERSION = 1;
 const PATH_KEYS = ["dotenv", "posted_log"] as const;
@@ -232,6 +246,15 @@ function defaultsToRaw(
     };
   }
 
+  if (defaults.workspace) {
+    raw.workspace = {
+      ...(defaults.workspace.path ? { path: defaults.workspace.path } : {}),
+      ...(defaults.workspace.commit !== undefined
+        ? { commit: defaults.workspace.commit }
+        : {}),
+    };
+  }
+
   if (defaults.networks) {
     raw.networks = Object.fromEntries(
       Object.entries(defaults.networks).map(([network, config]) => [
@@ -320,6 +343,7 @@ function validateRawConfig(
     "version",
     "posting",
     "paths",
+    "workspace",
     "networks",
     "skills",
   ]);
@@ -343,6 +367,7 @@ function validateRawConfig(
 
   validatePosting(raw.posting);
   validatePaths(raw.paths);
+  validateWorkspace(raw.workspace);
   validateNetworks(raw.networks, knownNetworks, warnings);
   validateNoInlineSecrets(raw);
 
@@ -394,6 +419,33 @@ function validatePaths(value: unknown): void {
         `Invalid Posthaste config key paths.${key}: expected a non-empty string.`,
       );
     }
+  }
+}
+
+function validateWorkspace(value: unknown): void {
+  if (value === undefined) {
+    return;
+  }
+
+  if (!isPlainRecord(value)) {
+    throw new Error(
+      "Invalid Posthaste config key workspace: expected a table.",
+    );
+  }
+
+  if (
+    value.path !== undefined &&
+    (typeof value.path !== "string" || !value.path.trim())
+  ) {
+    throw new Error(
+      "Invalid Posthaste config key workspace.path: expected a non-empty string.",
+    );
+  }
+
+  if (value.commit !== undefined && typeof value.commit !== "boolean") {
+    throw new Error(
+      "Invalid Posthaste config key workspace.commit: expected a boolean.",
+    );
   }
 }
 
@@ -527,6 +579,7 @@ function rawToResolvedConfig(
 ): Omit<ResolvedPosthasteConfig, "sources" | "provenance" | "warnings"> {
   const posting = asPlainRecord(raw.posting);
   const paths = asPlainRecord(raw.paths);
+  const workspace = asPlainRecord(raw.workspace);
   const networks = asPlainRecord(raw.networks);
 
   return {
@@ -545,6 +598,13 @@ function rawToResolvedConfig(
         typeof paths.posted_log === "string"
           ? paths.posted_log
           : DEFAULT_POSTED_LOG_PATH,
+    },
+    workspace: {
+      path:
+        typeof workspace.path === "string"
+          ? workspace.path
+          : DEFAULT_WORKSPACE_PATH,
+      commit: workspace.commit === true,
     },
     networks: Object.fromEntries(
       Object.entries(networks).map(([network, config]) => {

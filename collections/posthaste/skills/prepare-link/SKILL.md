@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags, screenshot the page, and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the screenshot on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -34,6 +34,8 @@ The coordinator validates every selected target before publishing, including dur
 
 Run `node "$POSTHASTE_RESOURCES/post-crosspost.ts" --check --to mastodon,bluesky` to test access without posting; `--preflight` is an alias. No message is required. This performs Bluesky server discovery and session authentication, Mastodon credential verification, LinkedIn person lookup, Reddit account lookup (refreshing a token in memory when needed), Threads account lookup, and Tumblr owned-blog access checks. HTTP requests have a 15-second timeout and refuse redirects. All selected checks are attempted, and failures are reported together. Nostr checks the signing-key format and reads from each relay without signing; it cannot prove that a relay will accept a signed event or authenticated write.
 
+Before a publishing run, and when the user asks whether everything is ready to post, run the readiness check described in [Readiness check](#readiness-check). It covers more than `--check`: setup, token expiry, and local problems.
+
 Before a real publish to more than one remaining target, the coordinator runs preflight automatically. Any failed check prevents every publish in that run. `--dry-run` checks formats locally and makes no online requests. Preflight cannot guarantee that a later publish will succeed: write permissions, service changes, or rate limits can still cause partial publication. Runtime failure diagnostics list published and unpublished networks. Use the posted log to retry only missing networks.
 
 | Raw error | Likely cause | Fix |
@@ -46,6 +48,22 @@ Before a real publish to more than one remaining target, the coordinator runs pr
 | Mastodon `401` | Revoked token or token for another instance. | Create a token on the instance named by `MASTODON_HOST`. |
 
 Raw subprocess output and response bodies are deliberately withheld from normal diagnostics because they can contain credentials. Check `--info` for source names and `--check` for safe cause-and-fix messages before collecting additional private trace detail.
+
+## Readiness check
+
+```bash
+node "$POSTHASTE_RESOURCES/post-crosspost.ts" --ready
+```
+
+The readiness check answers "can I post now, and if not, what is missing?" for the selected networks. It selects networks like this: `--to` first, then `[posting].default_networks`, then every enabled network that has at least one credential variable set. Partly configured networks are included, because they are the ones that need setup.
+
+It checks offline first: missing variables, credential formats, and stored expiry times (`THREADS_ACCESS_TOKEN_EXPIRES_AT` warns 7 days ahead, because an expired Threads token needs the browser flow; `TUMBLR_ACCESS_TOKEN_EXPIRES_AT` warns 15 minutes ahead). Then it runs the online `--check` for the networks that passed, unless `--offline` is given. It also checks the local workspace (exists, ignored by Git, no tracked files unless `[workspace].commit = true`) and, when a Crosspost network is selected, whether the npm cache is writable. A read-only npm cache (`EROFS`) makes every Crosspost network fail with a misleading network error; set `npm_config_cache` to a writable directory to fix it.
+
+The JSON result has a `summary` (`ready`, `needsSetup`, `needsReauth`, `checkFailed`, `disabled`, `allReady`), one entry for each network with `status`, `reasons`, `actions`, `warnings`, and `online` (`passed`, `failed`, or `skipped`), the `localChecks`, and the `workspace` state. It never contains credential values. The exit code is 0 when everything is ready and 3 when something needs attention.
+
+Show the result as a table with one row for each network (status, reason, next step). Then use the setup and reauthentication queues from the `posthaste` router: when more than one network needs attention, ask which one to start with, work on that network until it passes or the user defers it, then ask again about the rest. Run token helpers and other interactive steps in the main conversation, never in a subagent.
+
+Run the check again directly before delivery when time has passed since the last check. A passed check does not guarantee that the publish succeeds.
 
 ## Supported networks
 
@@ -163,20 +181,21 @@ facts, quotes, or claims about the linked page beyond what the fetched
 metadata and screenshot actually show. If the page's own description is thin,
 say so and ask the user for the angle they want, rather than making one up.
 
-## Scratch files and draft state
+## Workspace and draft state
 
-Use the current repository or project root as the working root. Keep all
-generated working files under that root's local `scratch/` directory, not
-under `/tmp`. If `scratch/` does not exist, ask the user whether to create it
-before writing screenshots, draft files, or other working material.
+Use the current repository or project root as the working root. Keep all generated working files in the Posthaste workspace, `[workspace].path` from the resolved configuration (default `.posthaste`), under its `prepare-link/` directory, not under `/tmp`. The examples below use the default `.posthaste/prepare-link/`; replace it with the configured workspace. If the workspace does not exist, ask the user whether to create it before writing images, draft files, or other working material. If Git does not ignore it, tell the user and offer the workspace step of `posthaste-config` before you write anything there.
+
+Never stage or commit workspace files, posted logs, or verification records unless `[workspace].commit = true` and the user explicitly asks for that commit. A general request such as "commit the changes" does not include them.
+
+Older runs kept drafts in `scratch/prepare-link/`. If the user refers to such a draft, read it from there. Ask before you move it into the workspace.
 
 For every link, create a stable slug from the page title or hostname and keep
 these files:
 
 ```text
-scratch/prepare-link/<slug>.md
-scratch/prepare-link/<slug>.png
-scratch/prepare-link/<slug>.meta.json
+.posthaste/prepare-link/<slug>.md
+.posthaste/prepare-link/<slug>.png
+.posthaste/prepare-link/<slug>.meta.json
 ```
 
 The Markdown file is the source of truth for the exact post text after it
@@ -202,7 +221,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    ```bash
    node "$POSTHASTE_RESOURCES/fetch-link-metadata.ts" \
      --url "<url>" \
-     --sidecar scratch/prepare-link/<slug>.meta.json
+     --sidecar .posthaste/prepare-link/<slug>.meta.json
    ```
 
    This returns JSON with `title`, `description`, `siteName`, `canonicalUrl`,
@@ -234,7 +253,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    If the URL was already posted to some networks, surface the posted and
    missing network lists. Already-posted networks do not block posting to
    missing networks. For example, if a draft was already posted to Mastodon and
-   the user says `post to bluesky linkedin nostr`, use the same scratch draft
+   the user says `post to bluesky linkedin nostr`, use the same workspace draft
    and screenshot, then publish only to Bluesky, LinkedIn, and Nostr. Do not
    silently repost to a network that is already logged unless the user
    explicitly asks to force a repost.
@@ -244,10 +263,10 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    ```bash
    node "$POSTHASTE_RESOURCES/screenshot-site.ts" \
      --url "<url>" \
-     --output scratch/prepare-link/<slug>.png
+     --output .posthaste/prepare-link/<slug>.png
    ```
 
-   Use the repository-local scratch path described above. Default viewport is
+   Use the workspace path described above. Default viewport is
    1280x800; pass `--full-page` only if the user asks for the whole page
    rather than the fold. Known limitation: cookie-consent banners and other
    overlays are not dismissed automatically, since that needs page-specific
@@ -285,7 +304,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    Write the exact draft, including URL and hashtags, to:
 
    ```text
-   scratch/prepare-link/<slug>.md
+   .posthaste/prepare-link/<slug>.md
    ```
 
    This default draft should target Mastodon and LinkedIn. Bluesky and Nostr
@@ -293,8 +312,8 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    network is a target, create shorter variants at:
 
    ```text
-   scratch/prepare-link/<slug>.bluesky.md
-   scratch/prepare-link/<slug>.nostr.md
+   .posthaste/prepare-link/<slug>.bluesky.md
+   .posthaste/prepare-link/<slug>.nostr.md
    ```
 
    Keep the same URL and appropriate topic hashtags in short variants unless
@@ -367,6 +386,8 @@ collect a local image path or a public image URL, and alt text for it, in place 
 step. Use `--image` for a local path and `--image-url` for a URL. Never pass both.
 
 ## Confirmation protocol
+
+Ask for confirmation in the main conversation. If a subagent prepared the post, it must return the review table and stop; the main agent shows the table and asks.
 
 Accept clear publishing instructions such as:
 
@@ -516,8 +537,8 @@ existing refresh token is available, run the companion with
 
 ```bash
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
-  --message-file scratch/prepare-link/<slug>.md \
-  --image scratch/prepare-link/<slug>.png \
+  --message-file .posthaste/prepare-link/<slug>.md \
+  --image .posthaste/prepare-link/<slug>.png \
   --image-alt "Concise screenshot description" \
   --source-url "<canonicalUrl>" \
   --canonical-url "<canonicalUrl>"
@@ -533,11 +554,11 @@ If a Bluesky or Nostr variant exists at `<slug>.bluesky.md` or
 explicit network-specific files:
 
 ```bash
---message-file-bluesky scratch/prepare-link/<slug>.bluesky.md
---message-file-nostr scratch/prepare-link/<slug>.nostr.md
---message-file-reddit scratch/prepare-link/<slug>.reddit.md
---message-file-threads scratch/prepare-link/<slug>.threads.md
---message-file-tumblr scratch/prepare-link/<slug>.tumblr.md
+--message-file-bluesky .posthaste/prepare-link/<slug>.bluesky.md
+--message-file-nostr .posthaste/prepare-link/<slug>.nostr.md
+--message-file-reddit .posthaste/prepare-link/<slug>.reddit.md
+--message-file-threads .posthaste/prepare-link/<slug>.threads.md
+--message-file-tumblr .posthaste/prepare-link/<slug>.tumblr.md
 ```
 
 For a selected `ogImage` or other public image URL, replace the `--image` line with `--image-url "<ogImage>"`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
@@ -561,7 +582,7 @@ network name; older Mastodon-only records with `mastodonUrl` are still treated
 as Mastodon posts. Pass `--log-path` to both the check and publish scripts
 together if the user wants a non-default log location.
 
-To change the log location permanently, set `[paths].posted_log` with `posthaste-config`. Project setup can store the log in the project, for example in `scratch/posthaste/posted.jsonl`. A relative path resolves against the current working directory, which is the project root when you run from there. Deleting the log deletes the duplicate-tracking history.
+To change the log location permanently, set `[paths].posted_log` with `posthaste-config`. Project setup can store the log in the project workspace, for example in `.posthaste/posted.jsonl`. A relative path resolves against the current working directory, which is the project root when you run from there. Deleting the log deletes the duplicate-tracking history.
 
 ### LinkedIn token renewal
 
@@ -651,7 +672,7 @@ npm install -D twitter-text
    variant to:
 
    ```text
-   scratch/prepare-link/<slug>.twitter.md
+   .posthaste/prepare-link/<slug>.twitter.md
    ```
 
    Keep the `canonicalUrl` (or `finalUrl`) in the text itself — that is the
@@ -677,7 +698,7 @@ npm install -D twitter-text
 
    ```bash
    node "$POSTHASTE_RESOURCES/post-twitter-intent.ts" \
-     --message-file scratch/prepare-link/<slug>.twitter.md
+     --message-file .posthaste/prepare-link/<slug>.twitter.md
    ```
 
    This validates the message with X's own weighted-length algorithm (via the
@@ -883,7 +904,7 @@ logged for that network, so a duplicate check will still work.
 
 Keep the draft file after publishing, rephrasing, or cancellation. Keep the
 screenshot file as long as it is linked from the review table or useful for
-audit. Do not move either file to `/tmp`.
+audit. Do not move either file to `/tmp`, and do not commit them (see [Workspace and draft state](#workspace-and-draft-state)).
 
 ## Credential file precedence
 

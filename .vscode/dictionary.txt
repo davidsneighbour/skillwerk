@@ -37,6 +37,7 @@ DNSKEY
 Dockerfiles
 domcontentloaded
 Eeuo
+EROFS
 evilmartians
 Fediverse
 flavored
@@ -109,6 +110,7 @@ PRIV
 prover
 pyproject
 quot
+reauthentication
 rect
 reflow
 releaserc
@@ -151,6 +153,7 @@ webfinger
 webp
 wishlist
 worktree
+writable
 writeups
 yourname
 yourusername

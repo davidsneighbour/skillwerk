@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 Manage persistent, non-secret configuration shared by Posthaste skills.
@@ -84,6 +84,10 @@ default_networks = ["mastodon", "bluesky", "linkedin"]
 dotenv = "~/.env"
 posted_log = "~/.local/share/posthaste-prepare-link/posted.jsonl"
 
+[workspace]
+path = ".posthaste"
+commit = false
+
 [networks.reddit]
 enabled = true
 auth_site = "reddit"
@@ -96,6 +100,11 @@ refresh_token = "REDDIT_REFRESH_TOKEN"
 user_agent = "REDDIT_USER_AGENT"
 subreddit = "REDDIT_SUBREDDIT"
 ```
+
+The `[workspace]` table controls where Posthaste keeps its working material and whether that material may be committed:
+
+* `path`: the project workspace for drafts, images and image variants, metadata sidecars, approvals, and run records. Default `.posthaste`. A relative path resolves against the project root, so a global value still gives every project its own workspace.
+* `commit`: whether workspace files may be committed. Default `false`. Even when it is `true`, commit workspace files only when the user explicitly asks for that commit.
 
 The `[networks.<network>.env]` table maps semantic credential/configuration names
 to environment variable names. Its values are environment variable names, not
@@ -131,6 +140,8 @@ The current runtime supports these shared keys:
 * `[posting].default_networks`
 * `[paths].dotenv`
 * `[paths].posted_log`
+* `[workspace].path`
+* `[workspace].commit`
 * `[networks.<network>].enabled`
 * `[networks.<network>.env].*`
 
@@ -142,7 +153,9 @@ the defaults object of the consuming skill. The runtime scripts do not yet accep
 an explicitly supplied config file; that layer applies only when an agent
 follows this skill's rules directly.
 
-The loader exports `DEFAULT_POSTED_LOG_PATH`, the system-wide posted-log default, and `SUGGESTED_PROJECT_POSTED_LOG_PATH`, the project-local suggestion. Use these values in setup instead of copying the paths.
+The loader exports `DEFAULT_POSTED_LOG_PATH`, the system-wide posted-log default, `SUGGESTED_PROJECT_POSTED_LOG_PATH`, the project-local suggestion (`.posthaste/posted.jsonl`), and `DEFAULT_WORKSPACE_PATH` (`.posthaste`). Use these values in setup instead of copying the paths.
+
+`resources/workspace.ts` exports `inspectWorkspace()`. It reports whether the workspace exists, whether Git ignores it, how many workspace files Git already tracks, and the problems that need a user decision. It never writes, stages, or removes anything. The `prepare-link` readiness check uses it.
 
 Consuming scripts resolve a relative `[paths]` value against the current working directory. Posthaste reads project configuration from that directory, so a relative path in project configuration is project-local. Global configuration applies to every project, so the loader adds a warning when the effective value of a relative path comes from global configuration.
 
@@ -240,6 +253,8 @@ Check at least:
 7. no obvious secret values appear to be stored directly in config.
 8. consuming-skill validation is applied for keys owned by the caller.
 9. relative `[paths]` values from global configuration are reported as warnings.
+10. `[workspace].path`, when present, is a non-empty string, and `[workspace].commit`, when present, is a boolean.
+11. for project configuration, the workspace exists and Git ignores it, unless `[workspace].commit` is `true`. Report tracked workspace files as a warning.
 
 `check` never asks questions and never writes files.
 
@@ -266,11 +281,12 @@ concrete questions and accept free-form answers as well as listed choices.
 Question order should normally be:
 
 1. Which networks should `post` target by default when none are named?
-2. Should the default dotenv path differ from `~/.env`?
-3. Where should posting logs and caches be stored? Follow the storage location step below.
-4. For configured networks, are any default environment variable names
+2. For project configuration: set up the workspace. Follow the workspace step below.
+3. Should the default dotenv path differ from `~/.env`?
+4. Where should posting logs and caches be stored? Follow the storage location step below.
+5. For configured networks, are any default environment variable names
    overridden?
-5. Are there network- or skill-specific non-secret settings to add?
+6. Are there network- or skill-specific non-secret settings to add?
 
 Skip questions whose answer is already known from the existing config or the
 user's invocation. Do not ask the user to enter credential values.
@@ -284,7 +300,7 @@ wants persisted. This keeps global and project files small and makes future
 changes to built-in defaults observable.
 
 After writing, run the equivalent of `check` and report the resulting effective
-configuration.
+configuration. Then offer the `prepare-link` readiness check (`post-crosspost.ts --ready`), so the user sees which networks still need setup. The `posthaste` router describes the setup queue for those networks.
 
 ### `edit`
 
@@ -294,6 +310,29 @@ Apply the same secret-safety rules and require confirmation before writing.
 Run `check` after the change.
 
 Run the storage location step when the user asks to change where logs or caches are stored, or when the selected file does not set a storage path and the user did not limit the edit to other settings. Do not ask again about storage paths that the file already sets, unless the user asks to change them.
+
+## Workspace step
+
+Use this step in `init project`, and in `edit` when the user asks to change the workspace or the project has no workspace yet. Keep drafts and posting records out of the repository unless the user explicitly wants them committed.
+
+1. Show the workspace path (`DEFAULT_WORKSPACE_PATH`, `.posthaste`, unless configured) and ask whether to keep it.
+2. Ask whether Posthaste may ever commit workspace files:
+
+   ```text
+   Should Posthaste ever commit drafts and posting records?
+   - no (default): keep the workspace local and ignored by Git
+   - yes: allow commits, but only when you explicitly ask for one
+   ```
+
+   Write `[workspace].commit = true` only when the user answers yes. Write `[workspace].path` only when it differs from the default.
+
+3. Run `inspectWorkspace()` and act on each problem, always after confirmation:
+   * The workspace does not exist: create the directory.
+   * Git does not ignore it and commits are not allowed: add `<path>/` (with the trailing slash) to the project `.gitignore`. Show the line before you add it. Do not ignore `.posthaste.toml`; it holds non-secret configuration and stays tracked.
+   * Git already tracks workspace files: explain that `git rm -r --cached -- <path>` removes them from the index and keeps the local files. Run it only after explicit confirmation, and do not commit the result unless the user asks.
+4. If drafts or a posted log exist in the old layout (`scratch/prepare-link/` or `scratch/posthaste/posted.jsonl`), list them and ask whether to move them into the workspace. Never move or delete them without confirmation. When the posted log moves, update `[paths].posted_log` in the same change, so the duplicate history stays connected.
+
+A project dotenv file inside the workspace, such as `.posthaste/.env`, is also ignored by Git. If the user wants project credentials there, set `[paths].dotenv` to that path.
 
 ## Storage location step
 
@@ -311,10 +350,10 @@ Where should Posthaste store posting logs and caches for this project?
 - system-wide: under your home directory, shared by all projects
 ```
 
-If the user selects project storage, ask for each path immediately. Do not wait for the user to ask. Suggest `SUGGESTED_PROJECT_POSTED_LOG_PATH` (`scratch/posthaste/posted.jsonl`) for the posted log, and tell the user:
+If the user selects project storage, ask for each path immediately. Do not wait for the user to ask. Suggest `SUGGESTED_PROJECT_POSTED_LOG_PATH` (`.posthaste/posted.jsonl`) for the posted log, and tell the user:
 
 ```text
-The posted log is the duplicate-tracking history. prepare-link uses it to skip networks that already have a link. If you delete scratch/, you also delete this history, and Posthaste can post the same link again. Choose a path outside scratch/ if you want to keep the history.
+The posted log is the duplicate-tracking history. prepare-link uses it to skip networks that already have a link. If you delete the workspace, you also delete this history, and Posthaste can post the same link again. Back up the workspace if you want to keep the history.
 ```
 
 Write project-local paths relative to the project root. Check whether Git ignores the chosen path. If it does not, tell the user that the log can be committed, and ask whether to keep the path.

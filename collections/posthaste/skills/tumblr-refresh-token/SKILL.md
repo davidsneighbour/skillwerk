@@ -2,7 +2,7 @@
 name: tumblr-refresh-token
 description: Create or refresh Tumblr OAuth2 credentials for the prepare-link direct Tumblr poster using a local loopback callback server. Use when Tumblr posting is missing TUMBLR_ACCESS_TOKEN, TUMBLR_REFRESH_TOKEN, or TUMBLR_BLOG_IDENTIFIER, when the Tumblr token has expired, or when the user asks to generate Tumblr credentials for prepare-link.
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 Generate or refresh Tumblr OAuth2 credentials for the
@@ -26,6 +26,10 @@ node skills/tumblr-refresh-token/scripts/create-tumblr-refresh-token.ts \
 ```
 
 Then ask whether the user wants to run the setup now.
+
+## Run in the main conversation
+
+Run this helper from the main agent, not from a subagent. Its browser step, its links, and the confirmation before `--write-env` must appear in the main conversation, where the user sees them. If a subagent finds that Tumblr needs new credentials, it stops and returns that need to the main agent with the reason and the command to run. Try `--refresh-existing` first; it needs no browser. When several networks need new credentials, follow the reauthentication queue in the `posthaste` router: ask which network to start with, finish it, then ask about the rest.
 
 ## Safety model
 

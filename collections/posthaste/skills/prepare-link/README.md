@@ -4,6 +4,10 @@ This note records the practical credential setup for
 `prepare-link`. The skill itself is the source of truth for the
 posting workflow; this file is only a quick operator map.
 
+## Readiness
+
+Run `node resources/post-crosspost.ts --ready` to see, for each selected network, whether it is ready, needs setup, or needs reauthentication, and which local problems (workspace, npm cache) block a run. Add `--offline` to skip online checks. The result is JSON without credential values; exit code 3 means something needs attention.
+
 ## Working networks
 
 * Mastodon through Crosspost

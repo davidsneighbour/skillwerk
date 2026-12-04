@@ -2,7 +2,7 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 Use this router skill to choose the right Posthaste workflow.
@@ -21,6 +21,7 @@ because no config file exists; consuming-skill defaults remain valid.
 * Use `prepare-link` when the user supplies a URL and wants a social
   post drafted, adapted for network limits, checked against the posted log, or
   published after explicit confirmation.
+* Use the `prepare-link` readiness check when the user asks whether everything is ready or set up to post, or before a publishing run. See [Readiness, setup, and reauthentication](#readiness-setup-and-reauthentication).
 * Hand every hashtag or tag request to `hashtags`. This includes requests for hashtags for a URL or supplied text, a specific number of tags, full mode, tag lists supplied for consistency, and the `extract` command.
 * Use `reddit-refresh-token`,
   `threads-refresh-token`, or `tumblr-refresh-token` when a
@@ -28,5 +29,53 @@ because no config file exists; consuming-skill defaults remain valid.
 
 Never publish, write credentials, automate login, or click final publish
 controls without explicit confirmation from the user.
+
+## Ask every question in the main conversation
+
+The user sees only the main conversation reliably. Output of a subagent is often collapsed, so a question asked there can go unnoticed and block the run.
+
+* Do not ask the user a question, or wait for a user action, inside a subagent. This includes reauthentication, browser login, OAuth consent, publish confirmation, image approval, and setup choices.
+* Run interactive steps (token helpers with a browser round trip, publish confirmation, approvals) in the main agent, not in a subagent.
+* When you give Posthaste work to a subagent, tell it to stop at the first step that needs the user and to return a list of pending questions and required user actions, with the network, the reason, and the exact command or link. The main agent then asks these questions in the main conversation.
+* When a subagent result contains a pending question, a required user action, or a request for confirmation, show it in the main conversation before you do anything else. Never answer it on the user's behalf.
+
+## Readiness, setup, and reauthentication
+
+Run the readiness check when the user asks whether everything is ready to post, at the start of a publishing run, and again directly before delivery if time has passed. A network that was ready hours ago can need reauthentication now.
+
+```bash
+node "$POSTHASTE_RESOURCES/post-crosspost.ts" --ready
+```
+
+`POSTHASTE_RESOURCES` is the `prepare-link` resources directory; see that skill for how to resolve it. Add `--to <networks>` to limit the check, or `--offline` to skip the online credential checks. The JSON result groups networks as `ready`, `needsSetup`, `needsReauth`, `checkFailed`, and `disabled`, lists local problems (workspace, npm cache), and gives concrete actions for each network. It never contains credential values. The exit code is 0 when everything is ready and 3 when something needs attention.
+
+Present the result as a short table with one row for each network: status, reason, and next step. Then handle the open items with the queues below.
+
+### Setup queue
+
+Use this queue for networks in `needsSetup`.
+
+1. When more than one network needs setup, list them and ask which one to start with. Example: "Tumblr, Instagram, and Facebook need setup. Which one do you want to start with?" Offer "defer" for each network.
+2. Work only on the selected network. Give step-by-step instructions with direct links: which page to open, what to click, which value to copy, and which variable in the dotenv file receives it. Use the actions from the readiness result and the matching refresh-token skill or the Meta publishing section of `prepare-link`.
+3. When the user says the step is done, run the readiness check again for that network only (`--ready --to <network>`). Repeat step 2 until it passes or the user defers it.
+4. Ask again with the networks that remain. Continue until every network is ready or deferred.
+5. Remember deferred networks for the rest of the run and do not ask about them again. Deferred networks keep their drafts; they are only excluded from delivery.
+
+### Reauthentication queue
+
+Use the same pattern for networks in `needsReauth`, and for networks with a warning that their token expires soon.
+
+1. List the networks that need reauthentication and ask which one to start with.
+2. Prefer a refresh without a browser when the readiness result offers one (for example `--refresh-existing`). Ask for a browser round trip only when no refresh is possible, the refresh fails, or the grant lacks required scopes.
+3. Run the token helper in the main agent, so its questions and links appear in the main conversation. Ask for explicit confirmation before a helper writes to the dotenv file.
+4. Check the network again, then ask about the remaining networks until all pass or are deferred.
+
+When both queues have entries, ask whether to start with setup or with reauthentication.
+
+## Workspace and commits
+
+Posthaste keeps drafts, images, metadata, approvals, posted logs, and verification records in the project workspace, by default `.posthaste/` in the project root. Setup adds the workspace to `.gitignore`. See `posthaste-config` for the `[workspace]` keys.
+
+Never stage or commit workspace files unless `[workspace].commit = true` and the user explicitly asks for that commit. A general request such as "commit the changes" does not include workspace files. If the readiness check reports that Git does not ignore the workspace, or already tracks files in it, tell the user and ask before you change `.gitignore` or the Git index.
 
 Credential files follow `posthaste-config`: load global `~/.env`, then project `.env`, then a different selected dotenv file. Preserve existing process environment variables above file values. Local files override matching global keys and retain all other global keys.

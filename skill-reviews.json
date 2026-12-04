@@ -15,11 +15,11 @@
     },
     "posthaste/posthaste": {
       "review": {
-        "reviewed_on": "2026-11-11",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
-        "reviewed_content_hash": "46ae4a9e05286b7611a05d75ecbe52690313fab5a5d44ed0c26000c813c4cd32",
-        "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
+        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
+        "reviewed_content_hash": "29b89a3f14389d442da791869c75aac4093fea802b62faf1082551441d18e6e0",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "idiolect/idiolect-voice": {
@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "47ad15342a00a71e25b44b3cdd197a21667a6b6d",
-        "reviewed_content_hash": "003e4f6bcc0e602d49c9dcccc379a27284c66923bf6ffbce86a3692348410c13",
-        "evidence": "Accepted in chat by Patrick on 2026-12-04; Meta network configuration support reviewed with passing scoped checks; see https://github.com/davidsneighbour/skillwerk/issues/131."
+        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
+        "reviewed_content_hash": "c3a4eacf401e387688970500aa4cbc4cadd9ed509018e9f0c475fe2af331e120",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "patternbook/accessible-design": {
@@ -503,18 +503,18 @@
       "review": {
         "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "f123f5089f111cd3500eb88db55e671f6279113c",
-        "reviewed_content_hash": "afeb24b0b87416476f1cd9a17bf47490570e3f85ffd30a45483c613b0bc9002d",
-        "evidence": "Accepted in chat by Patrick on 2026-12-04; reviewed own-post approval safeguards, failure handling, and passing 107 tests; see #132."
+        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
+        "reviewed_content_hash": "6f011a70c971effb2b53b5f8a725efe3d596d2706032fad2ad222a26ed8b5f0f",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "posthaste/reddit-refresh-token": {
       "review": {
-        "reviewed_on": "2026-11-11",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
-        "reviewed_content_hash": "60820b5f71a04eaf0e25ebbbf51b9a6eab3fa4d32ba1882fc0547a8b481f9687",
-        "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
+        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
+        "reviewed_content_hash": "736df18af05d17f03e8fd96177aa1dc5e32e4e3c9bb2e0a19ec8eedafe481a53",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "posthaste/structure": {
@@ -528,20 +528,20 @@
     },
     "posthaste/threads-refresh-token": {
       "review": {
-        "reviewed_on": "2026-11-11",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
-        "reviewed_content_hash": "15a377b5155db7022dca51d863e3a0c00b2850971e2288f97016fc4b877c5800",
-        "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
+        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
+        "reviewed_content_hash": "fe4549df50c11fd640a97ae8d503faa382974b619e6bbfcf202c5f68ad2e1ac9",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "posthaste/tumblr-refresh-token": {
       "review": {
-        "reviewed_on": "2026-11-11",
+        "reviewed_on": "2026-12-04",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
-        "reviewed_content_hash": "f3845739731f803d8f8c6e6f045f8423abfab4d84fe500b98162864e305ecf4d",
-        "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
+        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
+        "reviewed_content_hash": "2ea031591b74ed709fefa72c6398304794716b29f838de6e2a89f570b25d6973",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "posthaste/voice": {

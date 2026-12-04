@@ -23,6 +23,7 @@ import {
   type ResolvedPosthasteConfig,
 } from "../../posthaste-config/resources/config.ts";
 import { readDotenvWithSources } from "../../posthaste-config/resources/dotenv.ts";
+import { inspectWorkspace } from "../../posthaste-config/resources/workspace.ts";
 import {
   checkTargets,
   credentialRule,
@@ -34,6 +35,14 @@ import {
   validateFacebookImage,
   validateInstagramImage,
 } from "./meta-api.ts";
+import {
+  checkNpmCache,
+  classifyNetwork,
+  expiryState,
+  type LocalCheck,
+  type NetworkReadiness,
+  summariseReadiness,
+} from "./readiness.ts";
 
 type Network =
   | "mastodon"
@@ -82,6 +91,8 @@ interface CliConfig {
   force: boolean;
   info: boolean;
   check: boolean;
+  ready: boolean;
+  offline: boolean;
   targetNetworks: Network[];
 }
 
@@ -257,6 +268,7 @@ const DEFAULT_NETWORK_ENV: Record<Network, Record<string, string>> = {
     access_token: "TUMBLR_ACCESS_TOKEN",
     access_token_expires_at: "TUMBLR_ACCESS_TOKEN_EXPIRES_AT",
     blog_identifier: "TUMBLR_BLOG_IDENTIFIER",
+    refresh_token: "TUMBLR_REFRESH_TOKEN",
   },
 };
 const PREPARE_LINK_DEFAULTS: PosthasteConfigDefaults = {
@@ -287,6 +299,10 @@ Usage:
 
 Options:
   --check                            Check all target credentials online without publishing.
+  --ready                            Report what each network needs before it can publish
+                                     (setup, reauthentication, local problems) as JSON.
+                                     Exit code 0 when everything is ready, 3 when not.
+  --offline                          With --ready, skip the online credential checks.
   --info                             Print configuration info and exit.
   --message <text>                   Message text to publish.
   --message-file <path>              File containing the default message text.
@@ -432,6 +448,32 @@ export function selectNetworks(
     : getConfiguredNetworks(config, dotenvValues);
 }
 
+/**
+ * Pick the networks for a readiness report: explicit `--to` first, then a
+ * configured `posting.default_networks`, then every enabled network with at
+ * least one credential variable set. Unlike `selectNetworks`, this keeps
+ * partly configured networks, because they are the ones that need setup.
+ */
+export function selectReadinessNetworks(
+  cliConfig: Pick<CliConfig, "targetNetworks">,
+  config: ResolvedPosthasteConfig,
+  dotenvValues: Record<string, string>,
+): Network[] {
+  const explicit = selectNetworks(cliConfig, config, {});
+
+  if (explicit.length > 0) {
+    return explicit;
+  }
+
+  return (Object.keys(SUPPORTED_NETWORKS) as Network[]).filter(
+    (network) =>
+      config.networks[network]?.enabled !== false &&
+      envRequirementGroups(config, network)
+        .flat()
+        .some((name) => Boolean(getEnvValue(name, dotenvValues))),
+  );
+}
+
 export interface CrosspostEnvironment {
   env: NodeJS.ProcessEnv;
   /** Configured name -> name that Crosspost reads. Names only, no values. */
@@ -551,6 +593,8 @@ function parseArgs(argv: string[]): CliConfig {
     force: false,
     info: false,
     check: false,
+    ready: false,
+    offline: false,
   };
   let index = 0;
   const nextValue = (flag: string): string => {
@@ -575,6 +619,15 @@ function parseArgs(argv: string[]): CliConfig {
 
       case "--info":
         config.info = true;
+        break;
+
+      case "--ready":
+      case "--readiness":
+        config.ready = true;
+        break;
+
+      case "--offline":
+        config.offline = true;
         break;
 
       case "--message":
@@ -692,7 +745,11 @@ function parseArgs(argv: string[]): CliConfig {
     }
   }
 
-  if (config.info || config.check) {
+  if (config.offline && !config.ready) {
+    throw new Error("--offline works only with --ready.");
+  }
+
+  if (config.info || config.check || config.ready) {
     return config;
   }
 
@@ -1540,13 +1597,122 @@ function directResultUrl(result: DirectScriptResult): string {
   return primary;
 }
 
+async function runReadiness(
+  cliConfig: CliConfig,
+  config: ResolvedPosthasteConfig,
+  dotenvValues: Record<string, string>,
+  credentials: (network: Network) => Record<string, string>,
+): Promise<void> {
+  const networks = selectReadinessNetworks(cliConfig, config, dotenvValues);
+  const offline = networks.map((network) => {
+    const values = credentials(network);
+    const formatErrors = Object.entries(values)
+      .filter(([, value]) => Boolean(value))
+      .map(([key, value]) => ({
+        name: configuredEnvName(config, network, key),
+        error: credentialRule(network, key, value).error,
+      }))
+      .filter((entry) => entry.error)
+      .map((entry) => `${entry.name}: ${entry.error}`);
+
+    return {
+      network,
+      enabled: config.networks[network]?.enabled !== false,
+      missingEnv: bestMissingEnv(config, network, dotenvValues),
+      presentEnv: [
+        ...new Set(envRequirementGroups(config, network).flat()),
+      ].filter((name) => Boolean(getEnvValue(name, dotenvValues))),
+      formatErrors,
+      expiry: expiryState(network, values.access_token_expires_at),
+      canRefreshWithoutBrowser: Boolean(values.refresh_token),
+    };
+  });
+  const onlineCandidates = offline.filter(
+    (entry) =>
+      entry.enabled &&
+      entry.missingEnv.length === 0 &&
+      entry.formatErrors.length === 0 &&
+      entry.expiry.state !== "expired",
+  );
+  const onlineFailures = new Map<string, string>();
+
+  if (!cliConfig.offline && onlineCandidates.length > 0) {
+    const failures = await checkTargets(
+      onlineCandidates.map(({ network }) => ({
+        network,
+        credentials: credentials(network),
+      })),
+    );
+    for (const failure of failures) {
+      const separator = failure.indexOf(": ");
+      onlineFailures.set(
+        failure.slice(0, separator),
+        failure.slice(separator + 2),
+      );
+    }
+  }
+
+  const results: NetworkReadiness[] = offline.map((entry) =>
+    classifyNetwork({
+      ...entry,
+      onlineFailure: onlineFailures.get(entry.network),
+      onlinePassed:
+        !cliConfig.offline &&
+        onlineCandidates.some(({ network }) => network === entry.network) &&
+        !onlineFailures.has(entry.network),
+    }),
+  );
+  const workspace = await inspectWorkspace({
+    configuredPath: config.workspace.path,
+    commitAllowed: config.workspace.commit,
+  });
+  const localChecks: LocalCheck[] = [
+    {
+      name: "workspace",
+      ok: workspace.problems.length === 0,
+      detail:
+        workspace.problems.join(" ") ||
+        `Workspace ${workspace.configuredPath} exists and Git state is ${workspace.git}.`,
+    },
+  ];
+
+  if (
+    networks.some(
+      (network) => SUPPORTED_NETWORKS[network].transport === "crosspost",
+    )
+  ) {
+    localChecks.push(await checkNpmCache());
+  }
+
+  const summary = summariseReadiness(results, localChecks);
+
+  console.log(
+    JSON.stringify(
+      {
+        summary,
+        networks: results,
+        localChecks,
+        workspace,
+        onlineChecks: cliConfig.offline ? "skipped" : "attempted",
+        projectConfigPresent: config.sources.projectConfigPresent,
+        warnings: config.warnings,
+      },
+      null,
+      2,
+    ),
+  );
+
+  if (!summary.allReady) {
+    process.exitCode = 3;
+  }
+}
+
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await resolveRuntimeConfig(config);
   const effectiveDotenvPath = resolvedConfig.paths.dotenv;
   const layers = await readDotenvWithSources(effectiveDotenvPath);
   const dotenvValues = layers.values;
-  const selected = selectNetworks(config, resolvedConfig, dotenvValues);
   const credentials = (network: Network): Record<string, string> =>
     Object.fromEntries(
       Object.keys(DEFAULT_NETWORK_ENV[network]).map((key) => [
@@ -1554,6 +1720,13 @@ async function main(): Promise<void> {
         dotenvValues[configuredEnvName(resolvedConfig, network, key)] ?? "",
       ]),
     );
+
+  if (config.ready) {
+    await runReadiness(config, resolvedConfig, dotenvValues, credentials);
+    return;
+  }
+
+  const selected = selectNetworks(config, resolvedConfig, dotenvValues);
   const diagnostics: string[] = [];
   for (const network of selected) {
     const names = [

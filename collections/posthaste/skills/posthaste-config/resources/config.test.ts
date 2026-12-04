@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import {
   DEFAULT_POSTED_LOG_PATH,
+  DEFAULT_WORKSPACE_PATH,
   loadPosthasteConfig,
   type PosthasteConfigDefaults,
   SUGGESTED_PROJECT_POSTED_LOG_PATH,
@@ -385,4 +386,44 @@ test("shared configuration recognises Facebook and Instagram", async () => {
   assert.deepEqual(config.posting.defaultNetworks, ["facebook", "instagram"]);
   assert.equal(config.networks.instagram?.env.user_id, "PROJECT_INSTAGRAM_ID");
   assert.deepEqual(config.warnings, []);
+});
+
+test("workspace defaults to an uncommitted .posthaste directory", async () => {
+  const root = await mkdtemp(join(tmpdir(), "posthaste-config-workspace-"));
+  const config = await loadPosthasteConfig({
+    cwd: root,
+    globalConfigPath: join(root, "missing-global.toml"),
+  });
+  assert.equal(config.workspace.path, DEFAULT_WORKSPACE_PATH);
+  assert.equal(config.workspace.commit, false);
+});
+
+test("workspace keys are validated and merged from project configuration", async () => {
+  const root = await mkdtemp(join(tmpdir(), "posthaste-config-workspace-"));
+  await writeFile(
+    join(root, ".posthaste.toml"),
+    `[workspace]\npath = "social"\ncommit = true\n`,
+    "utf8",
+  );
+  const config = await loadPosthasteConfig({
+    cwd: root,
+    globalConfigPath: join(root, "missing-global.toml"),
+  });
+  assert.equal(config.workspace.path, "social");
+  assert.equal(config.workspace.commit, true);
+  assert.equal(config.provenance["workspace.commit"], "project");
+  assert.ok(!config.warnings.some((warning) => warning.includes("workspace")));
+
+  await writeFile(
+    join(root, ".posthaste.toml"),
+    `[workspace]\ncommit = "yes"\n`,
+    "utf8",
+  );
+  await assert.rejects(
+    loadPosthasteConfig({
+      cwd: root,
+      globalConfigPath: join(root, "missing-global.toml"),
+    }),
+    /workspace\.commit: expected a boolean/u,
+  );
 });

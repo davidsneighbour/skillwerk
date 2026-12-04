@@ -663,3 +663,91 @@ test("Meta networks use the existing per-network duplicate history", async () =>
   assert.deepEqual(value.postedNetworks, ["facebook"]);
   assert.deepEqual(value.missingNetworks, ["instagram"]);
 });
+
+test("--ready groups networks, checks the workspace, and never prints values", async () => {
+  const box = await sandbox(
+    undefined,
+    `version = 1\n[posting]\ndefault_networks = ["mastodon", "bluesky", "tumblr"]\n`,
+    [
+      "MASTODON_HOST=mas.to",
+      `MASTODON_ACCESS_TOKEN=${SECRET}`,
+      "BLUESKY_HOST=bsky.social",
+      `TUMBLR_ACCESS_TOKEN=${SECRET}`,
+      "TUMBLR_BLOG_IDENTIFIER=fixture.tumblr.com",
+      "TUMBLR_ACCESS_TOKEN_EXPIRES_AT=2000-01-01T00:00:00Z",
+      `TUMBLR_REFRESH_TOKEN=${SECRET}`,
+    ].join("\n"),
+  );
+  const mock = join(box.cwd, "mock.mjs");
+  await writeFile(
+    mock,
+    `globalThis.fetch = async () => new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } });`,
+  );
+  const result = spawnSync(
+    process.execPath,
+    ["--import", mock, POST_CROSSPOST, "--ready"],
+    {
+      cwd: box.cwd,
+      encoding: "utf8",
+      env: {
+        HOME: box.home,
+        PATH: process.env.PATH ?? "",
+        npm_config_cache: join(box.home, ".npm"),
+      },
+    },
+  );
+  assert.equal(result.status, 3, result.stderr);
+  assert.ok(!result.stdout.includes(SECRET));
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.summary.needsReauth.sort(), ["mastodon", "tumblr"]);
+  assert.deepEqual(report.summary.needsSetup, ["bluesky"]);
+  const tumblr = report.networks.find(
+    (entry: { network: string }) => entry.network === "tumblr",
+  );
+  assert.equal(tumblr.online, "skipped");
+  assert.match(tumblr.actions.join(" "), /--refresh-existing/u);
+  const workspace = report.localChecks.find(
+    (check: { name: string }) => check.name === "workspace",
+  );
+  assert.equal(workspace.ok, false);
+  assert.match(workspace.detail, /does not exist/u);
+});
+
+test("--ready --offline makes no requests", async () => {
+  const box = await sandbox(
+    undefined,
+    undefined,
+    `MASTODON_HOST=mas.to\nMASTODON_ACCESS_TOKEN=${SECRET}`,
+  );
+  await mkdir(join(box.cwd, ".posthaste"));
+  const mock = join(box.cwd, "mock.mjs");
+  await writeFile(
+    mock,
+    `globalThis.fetch = async () => { throw new Error("network used"); };`,
+  );
+  const result = spawnSync(
+    process.execPath,
+    ["--import", mock, POST_CROSSPOST, "--ready", "--offline"],
+    {
+      cwd: box.cwd,
+      encoding: "utf8",
+      env: {
+        HOME: box.home,
+        PATH: process.env.PATH ?? "",
+        npm_config_cache: join(box.home, ".npm"),
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.summary.ready, ["mastodon"]);
+  assert.equal(report.networks[0].online, "skipped");
+  assert.equal(report.onlineChecks, "skipped");
+});
+
+test("--offline is rejected without --ready", async () => {
+  const box = await sandbox();
+  const result = run(POST_CROSSPOST, box, ["--check", "--offline"]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--offline works only with --ready/u);
+});

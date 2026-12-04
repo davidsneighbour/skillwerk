@@ -40,7 +40,7 @@ Options:
   --url <url>            Page to fetch. Required.
   --timeout-ms <number>  Request timeout in milliseconds. Default: ${DEFAULT_TIMEOUT_MS}.
   --sidecar <path>       Also write the result JSON to this path, e.g.
-                         scratch/prepare-link/<slug>.meta.json. Callers
+                         .posthaste/prepare-link/<slug>.meta.json. Callers
                          that default a Reddit title to the page's own title
                          read the "title" field back from this file.
   --help                 Show this help text.

@@ -2,7 +2,7 @@
 name: reddit-refresh-token
 description: Create a Reddit OAuth refresh token for the prepare-link direct Reddit poster using a local loopback callback server. Use when Reddit posting is missing REDDIT_REFRESH_TOKEN or REDDIT_ACCESS_TOKEN, when setting up Reddit OAuth for social posting, or when the user asks to generate Reddit credentials for prepare-link.
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 Generate a Reddit OAuth refresh token for the `prepare-link` Reddit
@@ -27,6 +27,10 @@ node skills/reddit-refresh-token/scripts/create-reddit-refresh-token.ts \
 ```
 
 Then ask whether the user wants to run the setup now.
+
+## Run in the main conversation
+
+Run this helper from the main agent, not from a subagent. Its browser step, its links, and the confirmation before `--write-env` must appear in the main conversation, where the user sees them. If a subagent finds that Reddit needs new credentials, it stops and returns that need to the main agent with the reason and the command to run. When several networks need new credentials, follow the reauthentication queue in the `posthaste` router: ask which network to start with, finish it, then ask about the rest.
 
 ## Safety model
 

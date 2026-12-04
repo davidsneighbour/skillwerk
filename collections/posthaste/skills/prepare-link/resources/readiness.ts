@@ -1,0 +1,304 @@
+import { constants as fsConstants } from "node:fs";
+import { access, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+
+/** What a network needs before it can publish. */
+export type ReadinessStatus =
+  | "ready"
+  | "needs_setup"
+  | "needs_reauth"
+  | "check_failed"
+  | "disabled";
+
+export type ExpiryState = "none" | "valid" | "expiring" | "expired" | "invalid";
+
+export interface ExpiryInfo {
+  state: ExpiryState;
+  expiresAt?: string;
+}
+
+export interface NetworkReadinessInput {
+  network: string;
+  enabled: boolean;
+  /** Missing variable names of the most complete requirement group. */
+  missingEnv: string[];
+  /** Variable names that are set in any requirement group. */
+  presentEnv: string[];
+  /** Safe format errors, already prefixed with the variable name. */
+  formatErrors: string[];
+  expiry: ExpiryInfo;
+  /** True when a stored refresh token allows a refresh without a browser. */
+  canRefreshWithoutBrowser: boolean;
+  /** Safe online check failure, when the check ran and failed. */
+  onlineFailure?: string;
+  /** True when the online check ran and passed. */
+  onlinePassed?: boolean;
+}
+
+export interface NetworkReadiness {
+  network: string;
+  status: ReadinessStatus;
+  reasons: string[];
+  /** Concrete next steps for the user or agent, in order. */
+  actions: string[];
+  warnings: string[];
+  online: "passed" | "failed" | "skipped";
+}
+
+/** Warning windows before a stored token expires. */
+export const EXPIRY_WARNING_MS: Record<string, number> = {
+  // An expired Threads token cannot be refreshed; only the browser flow works.
+  threads: 7 * 24 * 60 * 60 * 1000,
+  // Tumblr access tokens are short-lived and refresh without a browser.
+  tumblr: 15 * 60 * 1000,
+};
+
+const SETUP_ACTIONS: Record<string, string[]> = {
+  mastodon: [
+    "Create an access token on your instance (Preferences > Development > New application, scopes read and write), then set the token and the bare instance host.",
+  ],
+  bluesky: [
+    "Create an app password at https://bsky.app/settings/app-passwords, then set the bare PDS host (usually bsky.social), your full handle, and the app password.",
+  ],
+  linkedin: [
+    "Create an access token with https://www.linkedin.com/developers/tools/oauth/token-generator, then set it in the dotenv file.",
+  ],
+  nostr: [
+    "Set the signing key as 64-character hex and the relays as comma-separated wss:// URLs without quotes around each relay.",
+  ],
+  reddit: [
+    "Use the reddit-refresh-token skill to create the refresh token; set the client ID, client secret, user agent, and subreddit first.",
+  ],
+  threads: [
+    "Use the threads-refresh-token skill to create the access token and user ID; set the app ID and app secret first.",
+  ],
+  tumblr: [
+    "Use the tumblr-refresh-token skill to create the access and refresh tokens; set the consumer key, consumer secret, and blog identifier first.",
+  ],
+  facebook: [
+    "Follow the Meta publishing section of the prepare-link skill: get a Page access token (not a user token) and the numeric Page ID.",
+  ],
+  instagram: [
+    "Follow the Meta publishing section of the prepare-link skill: link the Instagram professional account to the Facebook Page, then set the Page token, Page ID, and numeric Instagram user ID.",
+  ],
+};
+
+const REAUTH_ACTIONS: Record<string, string[]> = {
+  mastodon: [
+    "Create a new access token on the instance named by the host variable.",
+  ],
+  bluesky: [
+    "Check the handle (a custom domain replaces the old one) and create a new app password at https://bsky.app/settings/app-passwords.",
+  ],
+  linkedin: [
+    "Create a new access token with https://www.linkedin.com/developers/tools/oauth/token-generator.",
+  ],
+  reddit: [
+    "Run the reddit-refresh-token skill to authorise again in the browser.",
+  ],
+  facebook: [
+    "Renew the Page access token as described in the Meta publishing section of the prepare-link skill.",
+  ],
+  instagram: [
+    "Renew the Page access token as described in the Meta publishing section of the prepare-link skill.",
+  ],
+};
+
+const REAUTH_PATTERN = /expired|invalid|revoked|authentication failed|renew/i;
+
+/** Classify a stored expiry timestamp. Unknown formats are reported, not trusted. */
+export function expiryState(
+  network: string,
+  expiresAt: string | undefined,
+  now = Date.now(),
+): ExpiryInfo {
+  if (!expiresAt) return { state: "none" };
+  const timestamp = Date.parse(expiresAt);
+  if (!Number.isFinite(timestamp)) return { state: "invalid", expiresAt };
+  if (timestamp <= now) return { state: "expired", expiresAt };
+  const window = EXPIRY_WARNING_MS[network] ?? 24 * 60 * 60 * 1000;
+  if (timestamp - now <= window) return { state: "expiring", expiresAt };
+  return { state: "valid", expiresAt };
+}
+
+function refreshActions(network: string, input: NetworkReadinessInput) {
+  if (network === "tumblr") {
+    return input.canRefreshWithoutBrowser
+      ? [
+          "Run tumblr-refresh-token with --refresh-existing --write-env. No browser is needed.",
+        ]
+      : [
+          "Run the tumblr-refresh-token browser flow; no refresh token is stored.",
+        ];
+  }
+
+  if (network === "threads") {
+    return input.expiry.state === "expired"
+      ? [
+          "Run the threads-refresh-token browser flow. An expired Threads token cannot be refreshed with --refresh-existing.",
+        ]
+      : [
+          "Run threads-refresh-token with --refresh-existing --write-env before the token expires. No browser is needed.",
+        ];
+  }
+
+  return REAUTH_ACTIONS[network] ?? [];
+}
+
+/** Decide the status of one network from offline facts and the online check. */
+export function classifyNetwork(
+  input: NetworkReadinessInput,
+): NetworkReadiness {
+  const { network } = input;
+  const result: NetworkReadiness = {
+    network,
+    status: "ready",
+    reasons: [],
+    actions: [],
+    warnings: [],
+    online:
+      input.onlineFailure !== undefined
+        ? "failed"
+        : input.onlinePassed
+          ? "passed"
+          : "skipped",
+  };
+
+  if (!input.enabled) {
+    result.status = "disabled";
+    result.reasons.push(`networks.${network}.enabled is false.`);
+    return result;
+  }
+
+  if (input.missingEnv.length > 0 || input.formatErrors.length > 0) {
+    result.status = "needs_setup";
+    if (input.missingEnv.length > 0)
+      result.reasons.push(`Missing ${input.missingEnv.join(", ")}.`);
+    result.reasons.push(...input.formatErrors);
+    result.actions.push(...(SETUP_ACTIONS[network] ?? []));
+    return result;
+  }
+
+  if (input.expiry.state === "expired") {
+    result.status = "needs_reauth";
+    result.reasons.push(
+      `The stored access token expired at ${input.expiry.expiresAt}.`,
+    );
+    result.actions.push(...refreshActions(network, input));
+    return result;
+  }
+
+  if (input.expiry.state === "expiring") {
+    result.warnings.push(
+      `The stored access token expires at ${input.expiry.expiresAt}.`,
+    );
+    result.actions.push(...refreshActions(network, input));
+  }
+
+  if (input.expiry.state === "invalid") {
+    result.warnings.push(
+      "The stored expiry time is not a valid date, so expiry was not checked.",
+    );
+  }
+
+  if (input.onlineFailure !== undefined) {
+    const reauth = REAUTH_PATTERN.test(input.onlineFailure);
+    result.status = reauth ? "needs_reauth" : "check_failed";
+    result.reasons.push(input.onlineFailure);
+    result.actions.push(
+      ...(reauth
+        ? refreshActions(network, input)
+        : [
+            "Check the service status and the network connection, then run the readiness check again.",
+          ]),
+    );
+  }
+
+  return result;
+}
+
+export interface LocalCheck {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+/** Directory that npm uses for its cache, without running npm. */
+export function npmCacheDirectory(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const configured = env.npm_config_cache ?? env.NPM_CONFIG_CACHE;
+  return configured ? resolve(configured) : join(homedir(), ".npm");
+}
+
+/**
+ * Check that npx can write its cache. A read-only cache (EROFS) or a cache
+ * owned by another user (EACCES) makes every Crosspost network fail with a
+ * misleading network error, so report it as a local problem. Nothing is written.
+ */
+export async function checkNpmCache(
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<LocalCheck> {
+  const directory = npmCacheDirectory(env);
+  let candidate = directory;
+
+  // Test the nearest existing directory, because npm creates the rest.
+  for (;;) {
+    const exists = await stat(candidate)
+      .then(() => true)
+      .catch(() => false);
+    if (exists || dirname(candidate) === candidate) break;
+    candidate = dirname(candidate);
+  }
+
+  try {
+    await access(candidate, fsConstants.W_OK);
+    return {
+      name: "npm-cache",
+      ok: true,
+      detail: `npm cache ${directory} is writable.`,
+    };
+  } catch (error) {
+    const code =
+      error instanceof Error && "code" in error ? String(error.code) : "error";
+    return {
+      name: "npm-cache",
+      ok: false,
+      detail: `npm cache ${directory} is not writable (${code}). Crosspost networks will fail. Set npm_config_cache to a writable directory, for example npm_config_cache=/tmp/posthaste-npm-cache.`,
+    };
+  }
+}
+
+export interface ReadinessSummary {
+  ready: string[];
+  needsSetup: string[];
+  needsReauth: string[];
+  checkFailed: string[];
+  disabled: string[];
+  allReady: boolean;
+}
+
+export function summariseReadiness(
+  networks: NetworkReadiness[],
+  localChecks: LocalCheck[],
+): ReadinessSummary {
+  const by = (status: ReadinessStatus) =>
+    networks.filter((entry) => entry.status === status).map((e) => e.network);
+  const summary = {
+    ready: by("ready"),
+    needsSetup: by("needs_setup"),
+    needsReauth: by("needs_reauth"),
+    checkFailed: by("check_failed"),
+    disabled: by("disabled"),
+  };
+
+  return {
+    ...summary,
+    allReady:
+      summary.needsSetup.length === 0 &&
+      summary.needsReauth.length === 0 &&
+      summary.checkFailed.length === 0 &&
+      localChecks.every((check) => check.ok),
+  };
+}
