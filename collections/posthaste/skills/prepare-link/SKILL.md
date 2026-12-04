@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.9.0"
+  version: "1.10.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the
@@ -16,7 +16,7 @@ not get reposted to the same place later.
 
 Resolve `POSTHASTE_RESOURCES` from this skill's actual base directory before running examples. For a Claude installation, this is commonly `POSTHASTE_RESOURCES="$HOME/.claude/skills/prepare-link/resources"`; other installers use a different skills directory. In this repository, use `POSTHASTE_RESOURCES="$PWD/collections/posthaste/skills/prepare-link/resources"`. Do not assume that a consuming project contains `skills/`.
 
-<!-- cspell:ignore getaddrinfo ENOTFOUND -->
+<!-- cspell:ignore getaddrinfo ENOTFOUND EACCES ENOSPC -->
 
 ## Credential values
 
@@ -36,7 +36,11 @@ Run `node "$POSTHASTE_RESOURCES/post-crosspost.ts" --check --to mastodon,bluesky
 
 Before a publishing run, and when the user asks whether everything is ready to post, run the readiness check described in [Readiness check](#readiness-check). It covers more than `--check`: setup, token expiry, and local problems.
 
-Before a real publish to more than one remaining target, the coordinator runs preflight automatically. Any failed check prevents every publish in that run. `--dry-run` checks formats locally and makes no online requests. Preflight cannot guarantee that a later publish will succeed: write permissions, service changes, or rate limits can still cause partial publication. Runtime failure diagnostics list published and unpublished networks. Use the posted log to retry only missing networks.
+Before a real publish to more than one remaining target, the coordinator runs preflight automatically. By default, any failed check stops the whole run before anything is published, and the error lists the networks that are ready. Do not drop a network on your own: ask the user in the main conversation whether to publish only to the ready networks. If they agree, rerun with `--skip-unready`, which skips the failing networks and publishes to the others. `--dry-run` checks formats locally and makes no online requests.
+
+Preflight cannot guarantee that a later publish will succeed: write permissions, service changes, or rate limits can still cause a failure. Networks are independent, so a failure on one network does not stop the others. The coordinator reports every failure at the end with a safe cause and exits with status 1. Before you retry, check the failed account, because an ambiguous failure can still have published. The posted log skips the networks that succeeded, so a rerun posts only to the missing ones.
+
+Failures on this computer are named as local problems before any network or credential cause: a read-only file system (`EROFS`), a full disk (`ENOSPC`), npm without write permission (`EACCES`), `npx` not found, or an npm registry or package-version error. When the npm cache is not writable and `npm_config_cache` is not set, the coordinator uses a temporary cache for that run and says so.
 
 | Raw error | Likely cause | Fix |
 | --- | --- | --- |
@@ -582,8 +586,15 @@ existing long-lived token is still refreshable, run the companion with
 For Tumblr, `TUMBLR_CONSUMER_KEY` and `TUMBLR_CONSUMER_SECRET` are app
 credentials, not enough for this direct OAuth2 workflow. Posting needs
 `TUMBLR_ACCESS_TOKEN` and `TUMBLR_BLOG_IDENTIFIER`. Optional
-`TUMBLR_ACCESS_TOKEN_EXPIRES_AT` records when the current access token should
-be refreshed.
+`TUMBLR_ACCESS_TOKEN_EXPIRES_AT` records when the current access token
+expires. Tumblr access tokens last about 40 minutes. Before publishing to
+Tumblr, the coordinator checks this time: when the token has expired or expires
+within 15 minutes, it runs `tumblr-refresh-token --refresh-existing --write-env`
+with the configured dotenv file. This needs `TUMBLR_REFRESH_TOKEN`,
+`TUMBLR_CONSUMER_KEY`, and `TUMBLR_CONSUMER_SECRET`, and a private (`0600`)
+dotenv file. The new tokens are stored, not kept only in memory, because
+Tumblr returns a new refresh token and does not document whether the old one
+stays valid. If the refresh fails, Tumblr fails preflight with the next step.
 
 If Tumblr is missing `TUMBLR_ACCESS_TOKEN`, `TUMBLR_REFRESH_TOKEN`, or
 `TUMBLR_BLOG_IDENTIFIER`, or the stored token is expired, use the companion

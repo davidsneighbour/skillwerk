@@ -10,7 +10,10 @@ import { loadPosthasteConfig } from "../../posthaste-config/resources/config.ts"
 import {
   canonicalMastodonUrl,
   crosspostEnvironment,
+  ensureWritableNpmCache,
+  refreshTumblrToken,
   selectNetworks,
+  splitPreflight,
 } from "./post-crosspost.ts";
 
 const RESOURCE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -861,4 +864,203 @@ test("Mastodon results use the canonical status URL, not the URI-derived one", a
     ),
     { id: "1" },
   );
+});
+
+// cspell:ignore esac
+async function twoNetworkBox(threadsPreflightStatus: number) {
+  const box = await sandbox();
+  const mock = join(box.cwd, "mock.mjs");
+  const stubLog = join(box.cwd, "stub.log");
+  // Preflight reads only; the stub stands in for both direct publishers.
+  await writeFile(
+    mock,
+    `globalThis.fetch = async (url) => {
+  const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
+  if (String(url).includes("graph.threads.net")) return json({ id: "42" }, ${threadsPreflightStatus});
+  return json({ response: { user: { blogs: [{ name: "fixture", admin: true }] } } });
+};`,
+  );
+  await writeFile(
+    join(box.cwd, "node"),
+    `#!/bin/sh
+case "$1" in
+  *post-threads.ts) echo threads >> "${stubLog}"; echo "Error: Threads container creation failed: HTTP 400, code 100, subcode 7, Bad request" >&2; exit 1 ;;
+  *post-tumblr.ts) echo tumblr >> "${stubLog}"; echo '{"url":"https://fixture.tumblr.com/post/1","id":"1"}' ;;
+esac
+`,
+    { mode: 0o700 },
+  );
+  const runIt = (extra: string[] = []) =>
+    spawnSync(
+      process.execPath,
+      [
+        "--import",
+        mock,
+        POST_CROSSPOST,
+        "--message",
+        "fixture",
+        "--to",
+        "threads,tumblr",
+        "--no-log",
+        ...extra,
+      ],
+      {
+        cwd: box.cwd,
+        encoding: "utf8",
+        env: {
+          HOME: box.home,
+          PATH: box.cwd,
+          THREADS_ACCESS_TOKEN: SECRET,
+          THREADS_USER_ID: "42",
+          TUMBLR_ACCESS_TOKEN: SECRET,
+          TUMBLR_BLOG_IDENTIFIER: "fixture",
+        },
+      },
+    );
+  return { runIt, stubLog };
+}
+
+test("a failing network does not stop the networks after it", async () => {
+  const { runIt, stubLog } = await twoNetworkBox(200);
+  const result = runIt();
+  assert.equal(result.status, 1);
+  assert.equal(await readFile(stubLog, "utf8"), "threads\ntumblr\n");
+  assert.match(
+    result.stdout,
+    /- tumblr: https:\/\/fixture\.tumblr\.com\/post\/1/u,
+  );
+  assert.match(result.stderr, /Some networks failed/u);
+  assert.match(
+    result.stderr,
+    /threads: .*Detail: Threads container creation failed: HTTP 400, code 100, subcode 7/u,
+  );
+  assert.ok(!`${result.stdout}${result.stderr}`.includes(SECRET));
+});
+
+test("preflight failure blocks the run unless --skip-unready is given", async () => {
+  const { runIt, stubLog } = await twoNetworkBox(401);
+  const blocked = runIt();
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /Ready: tumblr\..*--skip-unready/u);
+  assert.ok(!existsSync(stubLog));
+
+  const skipped = runIt(["--skip-unready"]);
+  assert.equal(skipped.status, 0, skipped.stderr);
+  assert.match(
+    skipped.stderr,
+    /Skipping networks that failed preflight: threads/u,
+  );
+  assert.equal(await readFile(stubLog, "utf8"), "tumblr\n");
+});
+
+test("splitPreflight separates ready and failed networks", () => {
+  assert.deepEqual(
+    splitPreflight(["mastodon", "linkedin", "tumblr"], ["linkedin: expired"]),
+    { ready: ["mastodon", "tumblr"], failed: ["linkedin"] },
+  );
+});
+
+test("an expiring Tumblr token is refreshed and stored before publishing", async () => {
+  const config = await loadPosthasteConfig({
+    defaults: { paths: { dotenv: "~/.env" } },
+    cwd: tmpdir(),
+    globalConfigPath: join(tmpdir(), "posthaste-missing-global.toml"),
+    projectConfigPath: join(tmpdir(), "posthaste-missing-project.toml"),
+  });
+  const soon = new Date(Date.now() + 60_000).toISOString();
+  const later = new Date(Date.now() + 3_600_000).toISOString();
+  const values = {
+    TUMBLR_ACCESS_TOKEN_EXPIRES_AT: soon,
+    TUMBLR_REFRESH_TOKEN: "fixture",
+    TUMBLR_CONSUMER_KEY: "fixture",
+    TUMBLR_CONSUMER_SECRET: "fixture",
+  };
+  const calls: string[][] = [];
+  const ok = async (_command: string, args: string[]) => {
+    calls.push(args);
+    return { exitCode: 0, stdout: "", stderr: "" };
+  };
+  const helper = POST_CROSSPOST; // any existing file
+
+  assert.deepEqual(
+    await refreshTumblrToken(
+      config,
+      { ...values, TUMBLR_ACCESS_TOKEN_EXPIRES_AT: later },
+      "~/.env",
+      false,
+      ok,
+      helper,
+    ),
+    { refreshed: false },
+  );
+  const refreshed = await refreshTumblrToken(
+    config,
+    values,
+    "/x/.env",
+    false,
+    ok,
+    helper,
+  );
+  assert.equal(refreshed.refreshed, true);
+  assert.deepEqual(calls[0]?.slice(1), [
+    "--refresh-existing",
+    "--write-env",
+    "--dotenv",
+    "/x/.env",
+  ]);
+
+  const dry = await refreshTumblrToken(
+    config,
+    values,
+    "/x/.env",
+    true,
+    ok,
+    helper,
+  );
+  assert.equal(dry.refreshed, false);
+  assert.match(dry.message ?? "", /Dry run/u);
+  assert.equal(calls.length, 1);
+
+  const missing = await refreshTumblrToken(
+    config,
+    { TUMBLR_ACCESS_TOKEN_EXPIRES_AT: soon },
+    "/x/.env",
+    false,
+    ok,
+    helper,
+  );
+  assert.match(
+    missing.failure ?? "",
+    /TUMBLR_REFRESH_TOKEN, TUMBLR_CONSUMER_KEY/u,
+  );
+
+  const rejected = await refreshTumblrToken(
+    config,
+    values,
+    "/x/.env",
+    false,
+    async () => ({
+      exitCode: 1,
+      stdout: "",
+      stderr:
+        "Error: Tumblr refresh-token exchange failed with HTTP 400: invalid_grant",
+    }),
+    helper,
+  );
+  assert.match(rejected.failure ?? "", /browser flow/u);
+});
+
+test("an unwritable npm cache falls back to a temporary cache", async () => {
+  const env: NodeJS.ProcessEnv = {};
+  const note = await ensureWritableNpmCache(env, async () => ({
+    name: "npm-cache",
+    ok: false,
+    detail: "",
+  }));
+  assert.match(note ?? "", /not writable/u);
+  assert.match(env.npm_config_cache ?? "", /posthaste-npm-cache$/u);
+
+  const preset: NodeJS.ProcessEnv = { npm_config_cache: "/somewhere" };
+  assert.equal(await ensureWritableNpmCache(preset), undefined);
+  assert.equal(preset.npm_config_cache, "/somewhere");
 });

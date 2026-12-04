@@ -1,5 +1,5 @@
 import { checkMetaAccount, graphBase } from "./meta-api.ts";
-// cspell:ignore EOSE modposts
+// cspell:ignore EOSE modposts cacache ETARGET ENOVERSIONS
 
 /** Scopes a Reddit grant needs. Refreshing a grant never adds scopes. */
 export function requiredRedditScopes(
@@ -115,6 +115,33 @@ export function credentialRule(
   return {};
 }
 
+/**
+ * Problems on this computer, not at the network. They are checked first, so
+ * that a broken npm cache is not reported as a network or credential failure.
+ */
+export function localFailure(raw: string): string | undefined {
+  if (/\bEROFS\b/u.test(raw))
+    return "Local problem, not the network: a read-only file system (EROFS), usually the npm cache, so npx could not start Crosspost. Set npm_config_cache to a writable directory, for example npm_config_cache=/tmp/posthaste-npm-cache.";
+  if (/\bENOSPC\b/u.test(raw))
+    return "Local problem, not the network: the disk is full (ENOSPC). Free some space and run again.";
+  if (
+    /Failed to start npx|spawn npx ENOENT|npx: (?:command )?not found/u.test(
+      raw,
+    )
+  )
+    return "Local problem, not the network: npx was not found. Install Node.js with npm, or put npx on the PATH.";
+  if (/\bEACCES\b/u.test(raw) && /npm|_cacache|\.npm\b/u.test(raw))
+    return "Local problem, not the network: npm has no write permission (EACCES), usually in the npm cache. Set npm_config_cache to a writable directory.";
+  if (/npm (?:ERR!|error) code (?:E404|ETARGET|ENOVERSIONS)/u.test(raw))
+    return "Local problem, not the network: npm could not find the Crosspost package version. Check the npm registry setting and the network connection.";
+  if (
+    /registry\.npmjs\.org/u.test(raw) &&
+    /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET/u.test(raw)
+  )
+    return "Local problem, not the network: npm could not reach the npm registry to start Crosspost. Check the internet connection or the npm proxy settings.";
+  return undefined;
+}
+
 export function explainFailure(network: string, error: unknown): string {
   const base = baseExplanation(network, error);
   if (network !== "threads") return base;
@@ -132,6 +159,8 @@ function baseExplanation(network: string, error: unknown): string {
     error instanceof Error
       ? `${error.message} ${String(error.cause ?? "")}`
       : String(error);
+  const local = localFailure(raw);
+  if (local) return local;
   if (
     ["facebook", "instagram"].includes(network) &&
     /code 190|HTTP 401/.test(raw)

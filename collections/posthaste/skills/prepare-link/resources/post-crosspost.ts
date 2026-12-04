@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
-import { constants as fsConstants } from "node:fs";
+import { existsSync, constants as fsConstants } from "node:fs";
 import {
   access,
   appendFile,
@@ -78,6 +78,8 @@ interface CliConfig {
   redditPostType?: RedditPostType;
   redditLinkUrl?: string;
   redditNoComment: boolean;
+  /** Publish to the networks that pass preflight and skip the others. */
+  skipUnready: boolean;
   image?: string;
   imageUrl?: string;
   instagramImageUrl?: string;
@@ -276,6 +278,8 @@ const DEFAULT_NETWORK_ENV: Record<Network, Record<string, string>> = {
     access_token: "TUMBLR_ACCESS_TOKEN",
     access_token_expires_at: "TUMBLR_ACCESS_TOKEN_EXPIRES_AT",
     blog_identifier: "TUMBLR_BLOG_IDENTIFIER",
+    consumer_key: "TUMBLR_CONSUMER_KEY",
+    consumer_secret: "TUMBLR_CONSUMER_SECRET",
     refresh_token: "TUMBLR_REFRESH_TOKEN",
   },
 };
@@ -347,6 +351,8 @@ Options:
   --log-path <path>                  Posted-log file path. Default: paths.posted_log, else ${DEFAULT_LOG_PATH}.
   --force                            Repost even if the target network is already logged.
   --no-log                           Publish without recording to the posted log.
+  --skip-unready                     When preflight fails for some networks, publish to the
+                                     others and skip the failing ones. Ask the user first.
   --dry-run                          Validate and print the commands without publishing.
   --help                             Show this help text.
 
@@ -604,6 +610,7 @@ function parseArgs(argv: string[]): CliConfig {
     logPath: DEFAULT_LOG_PATH,
     explicitLogPath: false,
     redditNoComment: false,
+    skipUnready: false,
     noLog: false,
     dryRun: false,
     force: false,
@@ -774,6 +781,10 @@ function parseArgs(argv: string[]): CliConfig {
 
       case "--no-log":
         config.noLog = true;
+        break;
+
+      case "--skip-unready":
+        config.skipUnready = true;
         break;
 
       case "--dry-run":
@@ -1399,6 +1410,114 @@ function runCommand(
   });
 }
 
+/** Split networks into those that passed preflight and those that failed. */
+export function splitPreflight(
+  networks: readonly Network[],
+  failures: readonly string[],
+): { ready: Network[]; failed: Network[] } {
+  const failed = networks.filter((network) =>
+    failures.some((line) => line.startsWith(`${network}:`)),
+  );
+  return {
+    ready: networks.filter((network) => !failed.includes(network)),
+    failed,
+  };
+}
+
+const TUMBLR_REFRESH_HELPER = join(
+  RESOURCE_DIR,
+  "..",
+  "..",
+  "tumblr-refresh-token",
+  "scripts",
+  "create-tumblr-refresh-token.ts",
+);
+
+/**
+ * Tumblr access tokens last about 40 minutes. When the stored token is
+ * expired or expires within 15 minutes, refresh it with the
+ * tumblr-refresh-token helper before publishing. The helper also stores the
+ * new refresh token, because Tumblr returns "a new OAuth2 access token and
+ * refresh token" and does not say whether the old refresh token stays valid.
+ */
+export async function refreshTumblrToken(
+  config: ResolvedPosthasteConfig,
+  dotenvValues: Record<string, string>,
+  dotenvPath: string,
+  dryRun: boolean,
+  run: typeof runCommand = runCommand,
+  helper = TUMBLR_REFRESH_HELPER,
+): Promise<{ refreshed: boolean; message?: string; failure?: string }> {
+  const value = (key: string) =>
+    dotenvValues[configuredEnvName(config, "tumblr", key)];
+  const expiry = expiryState("tumblr", value("access_token_expires_at"));
+  if (expiry.state !== "expired" && expiry.state !== "expiring")
+    return { refreshed: false };
+  const missing = ["refresh_token", "consumer_key", "consumer_secret"]
+    .filter((key) => !value(key))
+    .map((key) => configuredEnvName(config, "tumblr", key));
+  if (missing.length > 0)
+    return {
+      refreshed: false,
+      failure: `The access token ${expiry.state === "expired" ? "expired" : "expires soon"}, and it cannot be refreshed without ${missing.join(", ")}. Run the tumblr-refresh-token browser flow.`,
+    };
+  if (dryRun)
+    return {
+      refreshed: false,
+      message:
+        "Dry run: a real run refreshes the access token first with tumblr-refresh-token --refresh-existing --write-env.",
+    };
+  if (!existsSync(helper))
+    return {
+      refreshed: false,
+      failure:
+        "The access token needs a refresh, but the tumblr-refresh-token skill is not installed. Run its --refresh-existing --write-env step.",
+    };
+  const result = await run(
+    "node",
+    [
+      helper,
+      "--refresh-existing",
+      "--write-env",
+      "--dotenv",
+      resolve(expandHomePath(dotenvPath)),
+    ],
+    process.env,
+  ).catch((error: unknown) => ({
+    exitCode: 1,
+    stdout: "",
+    stderr: error instanceof Error ? error.message : String(error),
+  }));
+  if (result.exitCode !== 0)
+    return {
+      refreshed: false,
+      failure: /HTTP 40[01]|invalid_grant|expired/iu.test(result.stderr)
+        ? "The refresh token was rejected. Run the tumblr-refresh-token browser flow."
+        : /group\/other|0600|permission/iu.test(result.stderr)
+          ? "The dotenv file is readable by other users, so the refreshed token was not stored. Make it private (chmod 600), then run again."
+          : "The access token refresh failed. Run tumblr-refresh-token --refresh-existing --write-env to see the cause.",
+    };
+  return {
+    refreshed: true,
+    message: `Refreshed the access token and stored it in ${resolve(expandHomePath(dotenvPath))}.`,
+  };
+}
+
+/**
+ * Use a temporary npm cache when the configured one is not writable, so
+ * that npx can start Crosspost (a read-only cache gives EROFS).
+ */
+export async function ensureWritableNpmCache(
+  env: NodeJS.ProcessEnv,
+  check: typeof checkNpmCache = checkNpmCache,
+): Promise<string | undefined> {
+  if (env.npm_config_cache || env.NPM_CONFIG_CACHE) return undefined;
+  if ((await check(env)).ok) return undefined;
+  const fallback = join(tmpdir(), "posthaste-npm-cache");
+  env.npm_config_cache = fallback;
+  return `The npm cache is not writable; using ${fallback} for this run. Set npm_config_cache to keep a fixed location.`;
+}
+
 /**
  * Crosspost builds the Mastodon URL from the status URI, which can hold a
  * numeric account ID. Read the status and use its canonical `url` instead.
@@ -1973,7 +2092,7 @@ async function main(): Promise<void> {
         config.canonicalUrl ?? config.sourceUrl,
         selectedNetworks,
       );
-  const networksToPost = selectedNetworks.filter(
+  let networksToPost = selectedNetworks.filter(
     (network) => !loggedNetworks.includes(network),
   );
 
@@ -2013,17 +2132,54 @@ async function main(): Promise<void> {
     );
   }
 
-  if (!config.dryRun && networksToPost.length > 1) {
-    const failures = await checkTargets(
-      networksToPost.map((network) => ({
-        network,
-        credentials: credentials(network),
-      })),
+  const preflightFailures: string[] = [];
+
+  if (networksToPost.includes("tumblr")) {
+    const refresh = await refreshTumblrToken(
+      resolvedConfig,
+      dotenvValues,
+      effectiveDotenvPath,
+      config.dryRun,
     );
-    if (failures.length)
-      throw new Error(
-        `Preflight failed. Nothing published to: ${networksToPost.join(", ")}\n${failures.join("\n")}`,
+    if (refresh.refreshed)
+      Object.assign(
+        dotenvValues,
+        (await readDotenvWithSources(effectiveDotenvPath)).values,
       );
+    if (refresh.message) console.error(`tumblr: ${refresh.message}`);
+    if (refresh.failure) preflightFailures.push(`tumblr: ${refresh.failure}`);
+  }
+
+  if (!config.dryRun && networksToPost.length > 1) {
+    preflightFailures.push(
+      ...(await checkTargets(
+        networksToPost
+          .filter(
+            (network) =>
+              !preflightFailures.some((line) => line.startsWith(`${network}:`)),
+          )
+          .map((network) => ({
+            network,
+            credentials: credentials(network),
+          })),
+      )),
+    );
+  }
+
+  if (preflightFailures.length > 0) {
+    const { ready, failed } = splitPreflight(networksToPost, preflightFailures);
+    if (!config.skipUnready || ready.length === 0)
+      throw new Error(
+        `Preflight failed. Nothing published to: ${networksToPost.join(", ")}\n${preflightFailures.join("\n")}${
+          ready.length > 0
+            ? `\nReady: ${ready.join(", ")}. After the user agrees, rerun with --skip-unready to publish only to the ready networks.`
+            : ""
+        }`,
+      );
+    console.error(
+      `Skipping networks that failed preflight: ${failed.join(", ")}\n${preflightFailures.join("\n")}`,
+    );
+    networksToPost = ready;
   }
 
   const preparedMessages = await prepareMessages(config, networksToPost);
@@ -2038,7 +2194,17 @@ async function main(): Promise<void> {
     networksToPost,
     dotenvValues,
   );
+  if (
+    !config.dryRun &&
+    networksToPost.some(
+      (network) => SUPPORTED_NETWORKS[network].transport === "crosspost",
+    )
+  ) {
+    const note = await ensureWritableNpmCache(env);
+    if (note) console.error(note);
+  }
   const published: string[] = [];
+  const failures: string[] = [];
   const attempted: Network[] = [];
   let localImagePath = config.image
     ? resolve(expandHomePath(config.image))
@@ -2132,62 +2298,80 @@ async function main(): Promise<void> {
       let url: string;
       let postId: string | undefined;
 
-      if (networkConfig.transport === "crosspost") {
-        const args = commandForNetwork(prepared, config);
-        const result = await runCommand("npx", args, env);
-        const combinedOutput = [result.stdout, result.stderr]
-          .filter(Boolean)
-          .join("\n")
-          .trim();
+      // Networks are independent: report a failure and go on with the next one.
+      try {
+        if (networkConfig.transport === "crosspost") {
+          const args = commandForNetwork(prepared, config);
+          const result = await runCommand("npx", args, env);
+          const combinedOutput = [result.stdout, result.stderr]
+            .filter(Boolean)
+            .join("\n")
+            .trim();
 
-        if (result.exitCode !== 0) {
-          throw new Error(
-            `${prepared.network}: ${explainFailure(prepared.network, combinedOutput)}`,
-            { cause: new Error(combinedOutput) },
-          );
-        }
-
-        url = extractFirstUrl(combinedOutput) ?? "unknown";
-        if (prepared.network === "mastodon" && url !== "unknown") {
-          const canonical = await canonicalMastodonUrl(
-            url,
-            credentials("mastodon"),
-          );
-          postId = canonical.id;
-          if (canonical.url) url = canonical.url;
-          else
-            console.error(
-              "mastodon: Warning: the status lookup failed; the recorded URL is the one Crosspost reported.",
+          if (result.exitCode !== 0) {
+            throw new Error(
+              `${prepared.network}: ${explainFailure(prepared.network, combinedOutput)}`,
+              { cause: new Error(combinedOutput) },
             );
-        }
-      } else {
-        const args = commandForDirectNetwork(
-          prepared,
-          config,
-          effectiveDotenvPath,
-          imageFor(prepared.network),
-        );
-        const result = await runCommand("node", args, env);
-        const combinedOutput = [result.stdout, result.stderr]
-          .filter(Boolean)
-          .join("\n")
-          .trim();
+          }
 
-        if (result.exitCode !== 0) {
-          throw new Error(
-            `${prepared.network}: ${explainFailure(prepared.network, combinedOutput)}`,
-            { cause: new Error(combinedOutput) },
+          url = extractFirstUrl(combinedOutput) ?? "unknown";
+          if (prepared.network === "mastodon" && url !== "unknown") {
+            const canonical = await canonicalMastodonUrl(
+              url,
+              credentials("mastodon"),
+            );
+            postId = canonical.id;
+            if (canonical.url) url = canonical.url;
+            else
+              console.error(
+                "mastodon: Warning: the status lookup failed; the recorded URL is the one Crosspost reported.",
+              );
+          }
+        } else {
+          const args = commandForDirectNetwork(
+            prepared,
+            config,
+            effectiveDotenvPath,
+            imageFor(prepared.network),
           );
-        }
+          const result = await runCommand("node", args, env);
+          const combinedOutput = [result.stdout, result.stderr]
+            .filter(Boolean)
+            .join("\n")
+            .trim();
 
-        const parsed = parseDirectScriptResult(combinedOutput);
-        url = directResultUrl(parsed);
-        postId = parsed.id;
-        relayWarnings(prepared.network, result.stderr);
+          if (result.exitCode !== 0) {
+            throw new Error(
+              `${prepared.network}: ${explainFailure(prepared.network, combinedOutput)}`,
+              { cause: new Error(combinedOutput) },
+            );
+          }
+
+          const parsed = parseDirectScriptResult(combinedOutput);
+          url = directResultUrl(parsed);
+          postId = parsed.id;
+          relayWarnings(prepared.network, result.stderr);
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(
+          message.startsWith(`${prepared.network}: `)
+            ? message
+            : `${prepared.network}: ${explainFailure(prepared.network, error)}`,
+        );
+        console.error(failures.at(-1));
+        continue;
       }
 
-      await recordPostedNetwork(config, prepared, url, postId);
       published.push(`${prepared.network}: ${url}`);
+      try {
+        await recordPostedNetwork(config, prepared, url, postId);
+      } catch {
+        failures.push(
+          `${prepared.network}: published, but the posted log could not be written. Add the post to the log before you run again, or it may be posted twice.`,
+        );
+      }
     }
   } catch (error) {
     console.error(
@@ -2211,13 +2395,18 @@ async function main(): Promise<void> {
 
   if (published.length === 0) {
     console.log("No networks were published.");
-    return;
+  } else {
+    console.log("Published:");
+
+    for (const line of published) {
+      console.log(`- ${line}`);
+    }
   }
 
-  console.log("Published:");
-
-  for (const line of published) {
-    console.log(`- ${line}`);
+  if (failures.length > 0) {
+    throw new Error(
+      `Some networks failed. Check each account before you retry; the posted log skips the published networks on a rerun.\n${failures.join("\n")}`,
+    );
   }
 }
 

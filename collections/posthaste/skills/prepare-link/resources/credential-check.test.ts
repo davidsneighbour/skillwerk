@@ -11,11 +11,12 @@ import {
   checkTargets,
   credentialRule,
   explainFailure,
+  localFailure,
   missingRedditScopes,
   preflight,
 } from "./credential-check.ts";
 
-// cspell:ignore modposts
+// cspell:ignore modposts cacache ETARGET notarget
 
 const cases: [string, string, string, string[], string[]][] = [
   [
@@ -357,5 +358,37 @@ test("Meta preflight uses read-only Page and linked-account checks", async () =>
       new Error("Meta request failed (HTTP 400, code 190)."),
     ),
     /Renew Page authorisation/,
+  );
+});
+
+test("local failures are named before network and credential causes", () => {
+  const cases: [string, RegExp][] = [
+    [
+      "npm error code EROFS\nnpm error syscall mkdir /home/x/.npm/_cacache/tmp",
+      /read-only file system \(EROFS\)/u,
+    ],
+    ["Error: ENOSPC: no space left on device", /disk is full/u],
+    ["Failed to start npx: spawn npx ENOENT", /npx was not found/u],
+    [
+      "npm error code EACCES\nnpm error path /home/x/.npm/_cacache",
+      /no write permission/u,
+    ],
+    [
+      "npm error code ETARGET\nnpm error notarget No matching version",
+      /package version/u,
+    ],
+    [
+      "npm error request to https://registry.npmjs.org/x failed, reason: getaddrinfo ENOTFOUND registry.npmjs.org",
+      /npm registry/u,
+    ],
+  ];
+  for (const [raw, expected] of cases) {
+    assert.match(localFailure(raw) ?? "", expected, raw);
+    assert.match(explainFailure("mastodon", raw), expected, raw);
+  }
+  assert.equal(localFailure("401 Unauthorized"), undefined);
+  assert.match(
+    explainFailure("mastodon", "getaddrinfo ENOTFOUND mas.example"),
+    /Host lookup/u,
   );
 });
