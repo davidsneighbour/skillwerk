@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.6.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv2.5.0...posthaste%2Fv2.6.0) (2026-12-04)
+
+### Feat
+
+* **prepare-link:** add setup guides for every network and check Reddit scopes ([67d834b](https://github.com/davidsneighbour/skillwerk/commit/67d834bd5cd4205620ac46af4c33350da6e07db8)), closes [#138](https://github.com/davidsneighbour/skillwerk/issues/138)
+* **prepare-link:** check approved drafts and images before publishing ([1e8cd93](https://github.com/davidsneighbour/skillwerk/commit/1e8cd938f60e7d68cf9ff3255e0497b9e6b98e27)), closes [#150](https://github.com/davidsneighbour/skillwerk/issues/150)
+* **prepare-link:** name local failures and continue after one network fails ([43b1fc2](https://github.com/davidsneighbour/skillwerk/commit/43b1fc2b497e373623b6b5126cd49dbc9665446f)), closes [#140](https://github.com/davidsneighbour/skillwerk/issues/140)
+* **prepare-link:** read published posts back after publishing ([2534321](https://github.com/davidsneighbour/skillwerk/commit/2534321c69f9908b4f60a4007e3f8a4e0492d2db)), closes [#143](https://github.com/davidsneighbour/skillwerk/issues/143)
+* **prepare-link:** record manual X and Patreon posts ([f54600d](https://github.com/davidsneighbour/skillwerk/commit/f54600d8da58adcee0776d3e08532fba2011f466)), closes [#142](https://github.com/davidsneighbour/skillwerk/issues/142)
+* **prepare-link:** wait for Threads containers and record real permalinks ([6cee1fc](https://github.com/davidsneighbour/skillwerk/commit/6cee1fcc931f254f3bba64a536e97507618eb74c)), closes [#139](https://github.com/davidsneighbour/skillwerk/issues/139)
+* **reddit-refresh-token:** explain port conflicts and keep the redirect URI ([964daf7](https://github.com/davidsneighbour/skillwerk/commit/964daf77ad25d3fe9acec6d38f8761ed3e447862)), references [#138](https://github.com/davidsneighbour/skillwerk/issues/138)
+
+### Fix
+
+* **prepare-link:** add Meta setup guide and fix the Instagram check ([89ca277](https://github.com/davidsneighbour/skillwerk/commit/89ca277cdc79da8de507f21a059d2ced60c7f8da)), closes [#136](https://github.com/davidsneighbour/skillwerk/issues/136)
+* **prepare-link:** check Nostr keys and relays with specific causes ([8716c69](https://github.com/davidsneighbour/skillwerk/commit/8716c69903ec96b09ea19a5bf5d6b7ac85614f31)), closes [#121](https://github.com/davidsneighbour/skillwerk/issues/121)
+* **prepare-link:** use a private npm cache for each run ([d6fdd6d](https://github.com/davidsneighbour/skillwerk/commit/d6fdd6d922a3a549d8f037ecc128f0e4d0cbb7a6)), closes [#141](https://github.com/davidsneighbour/skillwerk/issues/141)
+
 ## [2.5.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv2.4.0...posthaste%2Fv2.5.0) (2026-12-04)
 
 ### Feat
