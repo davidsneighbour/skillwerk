@@ -9,6 +9,7 @@
     "node_modules",
     "package-lock.json",
     "**/scratch/**",
+    ".vale/styles/config/vocabularies/**",
     "collections/*/.github/assets",
     "PROJECT.md",
     "TODO.md"

@@ -2,6 +2,12 @@ node_modules/
 dist/
 scratch/
 
+# Keep local Vale vocabularies; ignore downloaded styles and package configuration.
+/.vale/styles/*
+!/.vale/styles/config/
+/.vale/styles/config/*
+!/.vale/styles/config/vocabularies/
+
 # Local project-management working files
 /PROJECT.md
 /TODO.md

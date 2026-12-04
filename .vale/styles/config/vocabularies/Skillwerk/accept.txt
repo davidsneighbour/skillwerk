@@ -1,0 +1,11 @@
+(?i)Apparatus
+(?i)Clerkwork
+(?i)Coadjutor
+(?i)Fettle
+(?i)Gallimaufry
+(?i)Gazetteer
+(?i)Idiolect
+(?i)Patternbook
+(?i)Posthaste
+(?i)Skillwerk
+(?i)Synchwork
