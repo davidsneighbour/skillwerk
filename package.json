@@ -60,7 +60,7 @@
     "lint-staged": "17.6.0",
     "playwright": "1.65.0",
     "release-it": "21.1.2",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "simple-git-hooks": "2.14.0",
     "skills": "1.8.0",
     "smol-toml": "1.9.1",
