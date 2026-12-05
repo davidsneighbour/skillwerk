@@ -15,3 +15,6 @@ scratch/
 # Posthaste project credentials and workspace
 .env
 .posthaste/
+
+# Local Netlify folder
+.netlify
