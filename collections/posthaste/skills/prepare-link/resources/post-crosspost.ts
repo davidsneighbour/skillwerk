@@ -7,10 +7,12 @@ import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  assertProjectSetup,
   expandHomePath,
   fileExists,
   loadPosthasteConfig,
   type PosthasteConfigDefaults,
+  projectSetup,
   provenanceFor,
   type ResolvedPosthasteConfig,
 } from "../../posthaste-config/resources/config.ts";
@@ -1045,7 +1047,11 @@ async function printInfo(
 ): Promise<void> {
   const logPath = resolve(expandHomePath(config.paths.postedLog));
   const dotenvPath = resolve(expandHomePath(config.paths.dotenv));
-  const configuredNetworks = getConfiguredNetworks(config, dotenvValues);
+  const project = projectSetup(config);
+  // Without project configuration, nothing is configured for this project.
+  const configuredNetworks = project.configured
+    ? getConfiguredNetworks(config, dotenvValues)
+    : [];
   const networkInfo = Object.fromEntries(
     (Object.keys(SUPPORTED_NETWORKS) as Network[]).map((network) => {
       const networkConfig = SUPPORTED_NETWORKS[network];
@@ -1070,7 +1076,7 @@ async function printInfo(
             config,
             `networks.${network}.enabled`,
           ),
-          configured: missingEnv.length === 0,
+          configured: project.configured && missingEnv.length === 0,
           transport: networkConfig.transport,
           flag: networkConfig.flag,
           directScript: networkConfig.directScript,
@@ -1096,6 +1102,7 @@ async function printInfo(
   console.log(
     JSON.stringify(
       {
+        project,
         credentialSources,
         credentialErrors,
         globalConfigPath: config.sources.globalConfigPath,
@@ -2000,6 +2007,34 @@ async function runReadiness(
   dotenvValues: Record<string, string>,
   credentials: (network: Network) => Record<string, string>,
 ): Promise<void> {
+  const project = projectSetup(config);
+
+  if (project.problems.length > 0) {
+    console.log(
+      JSON.stringify(
+        {
+          summary: {
+            ready: [],
+            needsSetup: [],
+            needsReauth: [],
+            checkFailed: [],
+            disabled: [],
+            allReady: false,
+            projectNeedsSetup: true,
+          },
+          project,
+          networks: [],
+          onlineChecks: "skipped",
+          warnings: config.warnings,
+        },
+        null,
+        2,
+      ),
+    );
+    process.exitCode = 3;
+    return;
+  }
+
   const networks = selectReadinessNetworks(cliConfig, config, dotenvValues);
   const offline = networks.map((network) => {
     const values = credentials(network);
@@ -2101,6 +2136,7 @@ async function runReadiness(
         localChecks,
         workspace,
         onlineChecks: cliConfig.offline ? "skipped" : "attempted",
+        project,
         projectConfigPresent: config.sources.projectConfigPresent,
         warnings: config.warnings,
       },
@@ -2391,7 +2427,10 @@ async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await resolveRuntimeConfig(config);
   const effectiveDotenvPath = resolvedConfig.paths.dotenv;
-  const layers = await readDotenvWithSources(effectiveDotenvPath);
+  const useGlobal = resolvedConfig.credentials.useGlobal === true;
+  const layers = await readDotenvWithSources(effectiveDotenvPath, {
+    useGlobal,
+  });
   const dotenvValues = layers.values;
   const credentials = (network: Network): Record<string, string> =>
     Object.fromEntries(
@@ -2404,6 +2443,13 @@ async function main(): Promise<void> {
   if (config.ready) {
     await runReadiness(config, resolvedConfig, dotenvValues, credentials);
     return;
+  }
+
+  if (!config.info) {
+    assertProjectSetup(
+      resolvedConfig,
+      config.verify ? "read back published posts" : "publish or check posts",
+    );
   }
 
   if (config.verify) {
@@ -2588,7 +2634,11 @@ async function main(): Promise<void> {
     if (refresh.refreshed)
       Object.assign(
         dotenvValues,
-        (await readDotenvWithSources(effectiveDotenvPath)).values,
+        (
+          await readDotenvWithSources(effectiveDotenvPath, {
+            useGlobal: resolvedConfig.credentials.useGlobal === true,
+          })
+        ).values,
       );
     if (refresh.message) console.error(`tumblr: ${refresh.message}`);
     if (refresh.failure) preflightFailures.push(`tumblr: ${refresh.failure}`);

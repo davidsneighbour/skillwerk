@@ -1,8 +1,8 @@
 ---
 name: posthaste-config
-description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings.
+description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "1.3.1"
+  version: "2.0.0"
 ---
 
 Manage persistent, non-secret configuration shared by Posthaste skills.
@@ -26,6 +26,22 @@ not from the installed Posthaste skill directory.
 If a caller explicitly provides a config file, treat that as an additional
 explicit config layer above project configuration. Do not silently invent other
 config locations.
+
+## Project setup requirement
+
+Posthaste works per project. A project is set up only when both are true:
+
+1. The project root has a `.posthaste.toml`.
+2. That file sets `[credentials].use_global` to `true` or `false`.
+
+Without project setup, `/posthaste info` and the `prepare-link` info output report the project and every network as not configured, and the readiness check reports the project as needing setup. Publishing, credential checks, read-back, and `refresh-token` stop with a message that points to `init project` or `edit project`. Global configuration still applies as a lower layer, but it never sets up a project by itself.
+
+`[credentials].use_global` decides where credentials come from:
+
+* `true`: the global `~/.env` loads first, and project credentials override matching keys. Token helpers write to `~/.env` unless `[paths].dotenv` selects another file.
+* `false`: only project credentials load: the project `.env` and a project-local file selected by `[paths].dotenv`. The global `~/.env` is never read. Token helpers write to the project `.env` (or the selected file), which Git must ignore.
+
+Process environment variables still take precedence over every dotenv file in both modes, so CI runs and explicit exports keep working. The key is a project decision: a value in global configuration is ignored with a warning.
 
 ## Precedence
 
@@ -88,6 +104,9 @@ posted_log = "~/.local/share/posthaste-prepare-link/posted.jsonl"
 path = ".posthaste"
 commit = false
 
+[credentials]
+use_global = true
+
 [networks.reddit]
 enabled = true
 auth_site = "reddit"
@@ -142,6 +161,7 @@ The current runtime supports these shared keys:
 * `[paths].posted_log`
 * `[workspace].path`
 * `[workspace].commit`
+* `[credentials].use_global` (project configuration only)
 * `[networks.<network>].enabled`
 * `[networks.<network>.env].*`
 
@@ -154,6 +174,8 @@ an explicitly supplied config file; that layer applies only when an agent
 follows this skill's rules directly.
 
 The loader exports `DEFAULT_POSTED_LOG_PATH`, the system-wide posted-log default, `SUGGESTED_PROJECT_POSTED_LOG_PATH`, the project-local suggestion (`.posthaste/posted.jsonl`), and `DEFAULT_WORKSPACE_PATH` (`.posthaste`). Use these values in setup instead of copying the paths.
+
+The loader exports `projectSetup(config)`, which returns whether the project is configured, its credential source (`global`, `project`, or `unset`), the dotenv path that token helpers write to, and actionable `problems`. `assertProjectSetup(config, action)` throws with those problems; consuming scripts call it before they publish, check credentials, or write tokens. When the project has not chosen global credentials and no layer sets `[paths].dotenv`, the effective dotenv path is the project `.env`. `resources/dotenv.ts` takes a `useGlobal` option; pass `config.credentials.useGlobal === true`.
 
 `resources/workspace.ts` exports `inspectWorkspace()`. It reports whether the workspace exists, whether Git ignores it, how many workspace files Git already tracks, and the problems that need a user decision. It never writes, stages, or removes anything. The `prepare-link` readiness check uses it.
 
@@ -221,6 +243,7 @@ Natural-language equivalents are valid.
 
 Load all available layers and report:
 
+* whether the project is set up (see [Project setup requirement](#project-setup-requirement)), its credential source, and the dotenv path token helpers write to
 * global config path and whether it exists
 * project config path and whether it exists
 * any explicitly supplied config path
@@ -255,6 +278,8 @@ Check at least:
 9. relative `[paths]` values from global configuration are reported as warnings.
 10. `[workspace].path`, when present, is a non-empty string, and `[workspace].commit`, when present, is a boolean.
 11. for project configuration, the workspace exists and Git ignores it, unless `[workspace].commit` is `true`. Report tracked workspace files as a warning.
+12. the project has a `.posthaste.toml` that sets `[credentials].use_global`. Report a missing file or key as an error with the `init project` or `edit project` fix.
+13. with `use_global = false`, Git ignores the project dotenv file.
 
 `check` never asks questions and never writes files.
 
@@ -280,13 +305,14 @@ Ask only questions that produce persistent configuration. Prefer short,
 concrete questions and accept free-form answers as well as listed choices.
 Question order should normally be:
 
-1. Which networks should `post` target by default when none are named?
-2. For project configuration: set up the workspace. Follow the workspace step below.
-3. Should the default dotenv path differ from `~/.env`?
-4. Where should posting logs and caches be stored? Follow the storage location step below.
-5. For configured networks, are any default environment variable names
+1. For project configuration: choose the credential source. Follow the credential source step below. Always ask it; never skip it because a global `~/.env` exists.
+2. Which networks should `post` target by default when none are named?
+3. For project configuration: set up the workspace. Follow the workspace step below.
+4. Should the default dotenv path differ from the one the credential source implies?
+5. Where should posting logs and caches be stored? Follow the storage location step below.
+6. For configured networks, are any default environment variable names
    overridden?
-6. Are there network- or skill-specific non-secret settings to add?
+7. Are there network- or skill-specific non-secret settings to add?
 
 Skip questions whose answer is already known from the existing config or the
 user's invocation. Do not ask the user to enter credential values.
@@ -310,6 +336,23 @@ Apply the same secret-safety rules and require confirmation before writing.
 Run `check` after the change.
 
 Run the storage location step when the user asks to change where logs or caches are stored, or when the selected file does not set a storage path and the user did not limit the edit to other settings. Do not ask again about storage paths that the file already sets, unless the user asks to change them.
+
+## Credential source step
+
+Use this step in `init project`, and in `edit project` when the file does not set `[credentials].use_global`. Ask it once per project; after the answer is written, do not ask again unless the user wants to change it.
+
+1. Find out, without reading values, whether the project already has its own credentials: check whether the project `.env` (or the file in `[paths].dotenv`) exists and which Posthaste variable names it sets.
+2. Ask:
+
+   ```text
+   Where should this project get its social network credentials?
+   - global: use ~/.env, with project .env values overriding matching keys
+   - project: use only this project's .env; ~/.env is never read
+   ```
+
+   If the project has no credentials of its own, recommend `global` and say that without it no network is configured. If it has its own credentials, for example test accounts, recommend `project`.
+3. Write `[credentials]` with `use_global = true` or `use_global = false`, with the rest of the file after confirmation.
+4. With `false`, check that Git ignores the project dotenv file. If it does not, show the `.gitignore` line (for example `.env`) and add it after confirmation. `refresh-token` refuses to write credentials into a file that Git does not ignore.
 
 ## Workspace step
 
@@ -415,11 +458,18 @@ confirmation required by the host environment before writing.
 
 ## Credential file precedence
 
-Read credentials from lowest to highest precedence: global `~/.env`, project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched global keys. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their existing explicit write and permission checks.
+Read credentials from lowest to highest precedence:
+
+1. global `~/.env`, only when the project sets `[credentials].use_global = true`
+2. project `.env` in the current working project root
+3. a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`
+4. existing process environment variables
+
+Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their explicit write and permission checks. A project without setup (see [Project setup requirement](#project-setup-requirement)) loads no global credentials and cannot publish.
 
 ## Credential troubleshooting
 
-Credential layers load in this order: global `~/.env`, project `.env`, then a different configured or explicit `--dotenv` file. Later files override matching keys only. Existing process environment variables take precedence over every file. Run the prepare-link coordinator with `--info --to mastodon,bluesky` to list the source file or process environment for each required variable without values. The coordinator warns when project overrides cover only some credential keys for a target, which can mix accounts.
+Credential layers load in this order: global `~/.env` (only with `use_global = true`), project `.env`, then a different configured or explicit `--dotenv` file. Later files override matching keys only. Existing process environment variables take precedence over every file. Run the prepare-link coordinator with `--info --to mastodon,bluesky` to list the source file or process environment for each required variable without values. The coordinator warns when project overrides cover only some credential keys for a target, which can mix accounts.
 
 Project dotenv files written for other tools often use full URLs where Posthaste requires bare hosts. Delete duplicate project keys when they should use the global defaults. Add format examples to `.env.template`, such as `MASTODON_HOST="mas.to"` and `BLUESKY_HOST="bsky.social"`, and keep real credentials ignored by Git.
 

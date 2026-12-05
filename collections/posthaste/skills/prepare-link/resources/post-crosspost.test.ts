@@ -35,9 +35,14 @@ interface Sandbox {
   projectConfigPath: string;
 }
 
+/**
+ * A temporary home and project. The project gets a `.posthaste.toml` that
+ * uses the global credentials, unless `projectToml` is null (no file) or
+ * sets `[credentials]` itself.
+ */
 async function sandbox(
   globalToml?: string,
-  projectToml?: string,
+  projectToml?: string | null,
   dotenv?: string,
 ): Promise<Sandbox> {
   const root = await mkdtemp(join(tmpdir(), "prepare-link-test-"));
@@ -53,8 +58,15 @@ async function sandbox(
     await writeFile(globalConfigPath, globalToml, "utf8");
   }
 
-  if (projectToml) {
-    await writeFile(projectConfigPath, projectToml, "utf8");
+  if (projectToml !== null) {
+    const content = projectToml ?? "";
+    await writeFile(
+      projectConfigPath,
+      content.includes("[credentials]")
+        ? content
+        : `${content}\n[credentials]\nuse_global = true\n`,
+      "utf8",
+    );
   }
 
   if (dotenv) {
@@ -1345,4 +1357,60 @@ test("--record-approval and --approval reject unsafe combinations", async () => 
   ]);
   assert.equal(dryRun.status, 1);
   assert.match(dryRun.stderr, /never publishes/u);
+});
+
+test("--info and --ready report a project without .posthaste.toml as not configured", async () => {
+  const box = await sandbox(
+    '[posting]\ndefault_networks = ["mastodon"]\n',
+    null,
+    `MASTODON_ACCESS_TOKEN=${SECRET}\nMASTODON_HOST=mastodon.example\n`,
+  );
+  const info = run(POST_CROSSPOST, box, ["--info"]);
+  assert.equal(info.status, 0, info.stderr);
+  const parsed = JSON.parse(info.stdout) as {
+    project: { configured: boolean; problems: string[] };
+    configuredNetworks: string[];
+    supportedNetworks: Record<string, { configured: boolean }>;
+  };
+  assert.equal(parsed.project.configured, false);
+  assert.match(parsed.project.problems[0] ?? "", /init project/u);
+  assert.deepEqual(parsed.configuredNetworks, []);
+  assert.equal(parsed.supportedNetworks.mastodon?.configured, false);
+
+  const ready = run(POST_CROSSPOST, box, ["--ready", "--offline"]);
+  assert.equal(ready.status, 3);
+  assert.equal(
+    (JSON.parse(ready.stdout) as { summary: { projectNeedsSetup: boolean } })
+      .summary.projectNeedsSetup,
+    true,
+  );
+
+  const publish = run(POST_CROSSPOST, box, [
+    "--message",
+    "hello",
+    "--to",
+    "mastodon",
+    "--dry-run",
+  ]);
+  assert.equal(publish.status, 1);
+  assert.match(publish.stderr, /not set up for Posthaste/u);
+  for (const output of [info, ready, publish])
+    assert.doesNotMatch(output.stdout + output.stderr, new RegExp(SECRET, "u"));
+});
+
+test("project-only credentials ignore the global ~/.env", async () => {
+  const box = await sandbox(
+    undefined,
+    "[credentials]\nuse_global = false\n",
+    `MASTODON_ACCESS_TOKEN=${SECRET}\nMASTODON_HOST=mastodon.example\n`,
+  );
+  const info = run(POST_CROSSPOST, box, ["--info"]);
+  assert.equal(info.status, 0, info.stderr);
+  const parsed = JSON.parse(info.stdout) as {
+    project: { credentialSource: string; dotenvPath: string };
+    configuredNetworks: string[];
+  };
+  assert.equal(parsed.project.credentialSource, "project");
+  assert.equal(parsed.project.dotenvPath, join(box.cwd, ".env"));
+  assert.deepEqual(parsed.configuredNetworks, []);
 });

@@ -40,7 +40,9 @@ Use `--global` when the skills should be available outside the current project.
 
 ## Configuration
 
-Posthaste can use layered TOML configuration for persistent, non-secret defaults:
+Posthaste works per project. Every project that publishes, checks credentials, or stores tokens needs a `.posthaste.toml` that sets `[credentials].use_global`: `true` loads the global `~/.env` under the project credentials, `false` uses only the project's own `.env` (for example for test accounts), which Git must ignore. `posthaste-config init project` asks this question once. Without project setup, `/posthaste info` reports the project and every network as not configured, and publishing stops.
+
+Posthaste uses layered TOML configuration for persistent, non-secret defaults:
 
 | path | notes |
 | --- | --- |
@@ -89,6 +91,9 @@ posted_log = "~/.local/share/posthaste-prepare-link/posted.jsonl"
 path = ".posthaste"
 commit = false
 
+[credentials]
+use_global = true
+
 [networks.reddit]
 enabled = true
 
@@ -134,7 +139,7 @@ Posthaste separates networks by how much setup and automation they can safely su
 * LinkedIn: set `LINKEDIN_ACCESS_TOKEN`.
 * Nostr: set `NOSTR_PRIVATE_KEY` and `NOSTR_RELAYS`.
 
-These are the easiest networks to enable because they use the shared Crosspost transport. Store their values in the configured dotenv file, usually `~/.env`, and use `posting.default_networks` to decide which of them run by default.
+These are the easiest networks to enable because they use the shared Crosspost transport. Store their values in the configured dotenv file: `~/.env` with `use_global = true`, or the project `.env`, and use `posting.default_networks` to decide which of them run by default.
 
 ### X/Twitter manual posting
 

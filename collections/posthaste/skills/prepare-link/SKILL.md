@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.15.0"
+  version: "2.0.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the page's own metadata and article image (a screenshot only as a fallback), draft an interesting long-form post in Patrick's voice with topic hashtags, attach the selected image on networks that support images, publish through `@humanwhocodes/crosspost` or direct platform APIs only after explicit confirmation, and log each network so the URL does not get reposted to the same place later.
@@ -51,6 +51,8 @@ This skill publishes through Crosspost to `mastodon`, `bluesky`, `linkedin`, and
 
 X (Twitter) and Patreon are never part of the default `post` command, the multi-network confirmation table, or the default posted-log dedup checks. Start them only when the user explicitly names them. See [X (Twitter) manual posting](#x-twitter-manual-posting) and [Patreon browser-assisted posting](#patreon-browser-assisted-posting).
 
+Posthaste works per project: publishing, `--check`, `--verify`, and `--record-approval` stop unless the project has a `.posthaste.toml` that sets `[credentials].use_global` (see the project setup requirement in `posthaste-config`). `--info` and `--ready` still run and report the project as not set up.
+
 Target networks come from `--to` first, then `[posting].default_networks` in the resolved Posthaste configuration, then every supported network that has its required environment values. The helper reads credentials only from the process environment and the configured dotenv files. TOML `[networks.<network>.env]` values are environment variable names, not credential values.
 
 ## Info command
@@ -61,7 +63,7 @@ If the user runs `/prepare-link info` or asks for the current posting setup, pri
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" --info
 ```
 
-The output shows the configuration files, the dotenv and posted-log paths, the default networks, the settings, environment variable names, and public profile link of each network, and the OAuth redirect URIs of the `refresh-token` helper, including the shared hosted callback URL. The `posthaste` router turns it into an overview for `/posthaste info`. The full list is in [`resources/network-reference.md`](resources/network-reference.md#info-output).
+The output starts with `project`: whether the project is set up, its credential source, the dotenv path that token helpers write to, and setup problems. Without a `.posthaste.toml`, every network is reported as not configured. The output also shows the configuration files, the dotenv and posted-log paths, the default networks, the settings, environment variable names, and public profile link of each network, and the OAuth redirect URIs of the `refresh-token` helper, including the shared hosted callback URL. The `posthaste` router turns it into an overview for `/posthaste info`. The full list is in [`resources/network-reference.md`](resources/network-reference.md#info-output).
 
 Never print environment variable values, access tokens, private keys, relay URLs if they contain credentials, or other secret material.
 
@@ -429,4 +431,4 @@ Keep the draft file after publishing, rephrasing, or cancellation. Keep any loca
 
 ## Credential file precedence
 
-Read credentials from lowest to highest precedence: global `~/.env`, project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched global keys. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their existing explicit write and permission checks.
+Read credentials from lowest to highest precedence: global `~/.env` (only when the project sets `[credentials].use_global = true`), project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their existing explicit write and permission checks.

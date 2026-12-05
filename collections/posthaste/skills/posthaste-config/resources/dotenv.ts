@@ -3,10 +3,21 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { expandHomePath } from "./config.ts";
 
-/** Read global defaults, project overrides, and an optional selected overlay. */
+export interface DotenvOptions {
+  home?: string;
+  cwd?: string;
+  /**
+   * Load the global `~/.env` under the project files. Pass
+   * `config.credentials.useGlobal === true`; a project that has not chosen
+   * global credentials must not see them.
+   */
+  useGlobal?: boolean;
+}
+
+/** Read global defaults (when allowed), project overrides, and a selected overlay. */
 export async function readDotenv(
   dotenvPath = "~/.env",
-  options: { home?: string; cwd?: string } = {},
+  options: DotenvOptions = {},
 ): Promise<Record<string, string>> {
   return (
     await readDotenvWithSources(dotenvPath, { ...options, environment: {} })
@@ -15,11 +26,7 @@ export async function readDotenv(
 
 export async function readDotenvWithSources(
   dotenvPath = "~/.env",
-  options: {
-    home?: string;
-    cwd?: string;
-    environment?: NodeJS.ProcessEnv;
-  } = {},
+  options: DotenvOptions & { environment?: NodeJS.ProcessEnv } = {},
 ): Promise<{
   values: Record<string, string>;
   sources: Record<string, string>;
@@ -32,11 +39,12 @@ export async function readDotenvWithSources(
     cwd,
     dotenvPath === "~/.env" ? globalPath : expandHomePath(dotenvPath),
   );
+  const useGlobal = options.useGlobal ?? true;
   const paths = [
     ...new Set([
-      globalPath,
+      ...(useGlobal ? [globalPath] : []),
       join(cwd, ".env"),
-      ...(selectedPath === globalPath ? [] : [selectedPath]),
+      ...(useGlobal && selectedPath === globalPath ? [] : [selectedPath]),
     ]),
   ];
   const values: Record<string, string> = {};

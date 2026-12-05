@@ -2,6 +2,7 @@ import { constants as fsConstants } from "node:fs";
 import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
+  assertProjectSetup,
   expandHomePath,
   loadPosthasteConfig,
   type NetworkConfigDefaults,
@@ -40,8 +41,9 @@ export async function readOptionalFile(
 
 export async function readDotenv(
   path: string,
+  useGlobal: boolean,
 ): Promise<Record<string, string>> {
-  return readLayeredDotenv(path);
+  return readLayeredDotenv(path, { useGlobal });
 }
 
 export function getEnvValue(
@@ -129,7 +131,11 @@ export async function loadDirectRuntimeConfig(
   const dotenvPath = cliConfig.explicitDotenvPath
     ? cliConfig.dotenvPath
     : config.paths.dotenv;
-  const dotenvValues = await readDotenv(dotenvPath);
+  assertProjectSetup(config, `publish to ${network}`);
+  const dotenvValues = await readDotenv(
+    dotenvPath,
+    config.credentials.useGlobal === true,
+  );
 
   return { config, dotenvPath, dotenvValues };
 }

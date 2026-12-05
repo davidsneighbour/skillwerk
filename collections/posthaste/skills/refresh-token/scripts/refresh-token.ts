@@ -7,6 +7,7 @@
  */
 
 import {
+  assertProjectSetup,
   envNameFor,
   loadPosthasteConfig,
   POSTHASTE_SHARED_NETWORKS,
@@ -14,6 +15,7 @@ import {
 import { readDotenv } from "../../posthaste-config/resources/dotenv.ts";
 import {
   type AuthorizationServer,
+  assertIgnoredByGit,
   createState,
   isLoopbackHost,
   loopbackTlsOptions,
@@ -182,7 +184,8 @@ Options:
                          URL from the hosted page.
   --scope <scopes>       OAuth scopes, in the network's own format.
   --dotenv <path>        Dotenv file to read and update. Default: [paths].dotenv,
-                         CROSSPOST_DOTENV, else ${DEFAULT_DOTENV_PATH}.
+                         else ~/.env when the project sets
+                         [credentials].use_global = true, else the project .env.
   --https-key <path>     Private key for an https loopback callback server.
   --https-cert <path>    Certificate for an https loopback callback server.
                          Default: a temporary self-signed certificate.
@@ -334,9 +337,13 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       : undefined,
     knownNetworks: POSTHASTE_SHARED_NETWORKS,
   });
+  assertProjectSetup(runtimeConfig, `store ${provider.label} credentials`);
   const dotenvPath = runtimeConfig.paths.dotenv;
+  assertIgnoredByGit(dotenvPath);
   const credentials: Record<string, string | undefined> = {
-    ...(await readDotenv(dotenvPath)),
+    ...(await readDotenv(dotenvPath, {
+      useGlobal: runtimeConfig.credentials.useGlobal === true,
+    })),
     ...process.env,
   };
   const envNames: Record<string, string> = {};

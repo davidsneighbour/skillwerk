@@ -2,7 +2,7 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set and show the Posthaste setup overview with `info`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "1.2.0"
+  version: "2.0.0"
 ---
 
 Use this router skill to choose the right Posthaste workflow.
@@ -11,8 +11,9 @@ Before handing an operational request to another Posthaste skill, use
 `posthaste-config` discovery and merge rules to resolve available global and
 project configuration. Pass only relevant resolved values to the consuming
 skill. Explicit values in the current user request always take precedence over
-configuration. Do not turn this implicit lookup into a questionnaire merely
-because no config file exists; consuming-skill defaults remain valid.
+configuration.
+
+Posthaste works per project. A project must have a `.posthaste.toml` that sets `[credentials].use_global` before Posthaste publishes, checks credentials, or stores tokens; see the project setup requirement in `posthaste-config`. Drafting, hashtags, and structure work without project setup.
 
 * Answer `/posthaste info`, and questions about which networks, accounts, or OAuth callback URLs Posthaste uses, with the [Info command](#info-command).
 * Use `structure` when the user supplies a draft or notes and wants help choosing a post type, cleaning up the material, or applying a structured layout. It produces drafts only and does not start publication.
@@ -40,9 +41,10 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" --info
 
 Present the JSON result in this order:
 
-1. **Configuration**: global and project config paths and whether they exist, the dotenv path, the posted-log path, the workspace, the default networks, and any `warnings`.
-2. **Networks**: a table with one row for each network in `supportedNetworks`: enabled, configured (or the `missingEnv` names), transport, and the link from `profileLink`. Show a `target` link as the posting target (for Reddit, the subreddit), not as a profile. When `profileLink` has no URL, show its `note`.
-3. **OAuth callback**: from `oauthRedirects`. Show every URL in `hostedCallbackUrls` as the URL to register as the OAuth redirect URI in the hosted networks' apps, then one row for each network: redirect URI, flow (`loopback` or `hosted`), source, whether `--refresh-existing` works, and the `registerAt` link. If `installed` is false, say that the `refresh-token` skill is not installed.
+1. **Project**: from `project`. Say whether this project is set up, show its config path and credential source (`global`, `project`, or `unset`) and the dotenv path that token helpers write to. If `problems` is not empty, show them and offer the project setup (see [Project setup](#project-setup)). When the project is not configured, say that no network is configured for this project, even if global credentials exist.
+2. **Configuration**: global and project config paths and whether they exist, the dotenv path, the posted-log path, the workspace, the default networks, and any `warnings`.
+3. **Networks**: a table with one row for each network in `supportedNetworks`: enabled, configured (or the `missingEnv` names), transport, and the link from `profileLink`. Show a `target` link as the posting target (for Reddit, the subreddit), not as a profile. When `profileLink` has no URL, show its `note`.
+4. **OAuth callback**: from `oauthRedirects`. Show every URL in `hostedCallbackUrls` as the URL to register as the OAuth redirect URI in the hosted networks' apps, then one row for each network: redirect URI, flow (`loopback` or `hosted`), source, whether `--refresh-existing` works, and the `registerAt` link. If `installed` is false, say that the `refresh-token` skill is not installed.
 
 Offer the readiness check as the next step when a network is not configured. Profile links, redirect URIs, and environment variable names are not secret; never show token, secret, or key values.
 
@@ -55,6 +57,15 @@ The user sees only the main conversation reliably. Output of a subagent is often
 * When you give Posthaste work to a subagent, tell it to stop at the first step that needs the user and to return a list of pending questions and required user actions, with the network, the reason, and the exact command or link. The main agent then asks these questions in the main conversation.
 * When a subagent result contains a pending question, a required user action, or a request for confirmation, show it in the main conversation before you do anything else. Never answer it on the user's behalf.
 
+## Project setup
+
+Run this when `/posthaste info` or the readiness check reports project problems (`summary.projectNeedsSetup` is true), before any network setup.
+
+* No `.posthaste.toml`: offer `posthaste-config init project`. It always asks the credential source question.
+* `.posthaste.toml` without `[credentials].use_global`: ask once, in the main conversation, whether this project uses the global `~/.env` credentials or only its own, and write the answer with `posthaste-config edit project` (its credential source step). When the project has no credentials of its own, recommend the global ones. Do not ask again in the same project once the key is written.
+
+Then run the readiness check again.
+
 ## Readiness, setup, and reauthentication
 
 Run the readiness check when the user asks whether everything is ready to post, at the start of a publishing run, and again directly before delivery if time has passed. A network that was ready hours ago can need reauthentication now.
@@ -65,7 +76,7 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" --ready
 
 `POSTHASTE_RESOURCES` is the `prepare-link` resources directory; see that skill for how to resolve it. Add `--to <networks>` to limit the check, or `--offline` to skip the online credential checks. The JSON result groups networks as `ready`, `needsSetup`, `needsReauth`, `checkFailed`, and `disabled`, lists local problems (workspace, npm cache), and gives concrete actions for each network. It never contains credential values. The exit code is 0 when everything is ready and 3 when something needs attention.
 
-Present the result as a short table with one row for each network: status, reason, and next step. Then handle the open items with the queues below.
+If `summary.projectNeedsSetup` is true, the result has no network rows; run [Project setup](#project-setup) first. Otherwise present the result as a short table with one row for each network: status, reason, and next step. Then handle the open items with the queues below.
 
 ### Setup queue
 
@@ -94,4 +105,4 @@ Posthaste keeps drafts, images, metadata, approvals, posted logs, and verificati
 
 Never stage or commit workspace files unless `[workspace].commit = true` and the user explicitly asks for that commit. A general request such as "commit the changes" does not include workspace files. If the readiness check reports that Git does not ignore the workspace, or already tracks files in it, tell the user and ask before you change `.gitignore` or the Git index.
 
-Credential files follow `posthaste-config`: load global `~/.env`, then project `.env`, then a different selected dotenv file. Preserve existing process environment variables above file values. Local files override matching global keys and retain all other global keys.
+Credential files follow `posthaste-config`: load global `~/.env` only when the project sets `[credentials].use_global = true`, then project `.env`, then a different selected dotenv file. Preserve existing process environment variables above file values. Local files override matching global keys and retain all other global keys.

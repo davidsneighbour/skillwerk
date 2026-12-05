@@ -63,6 +63,14 @@ export interface ResolvedPosthasteConfig {
     commit: boolean;
   };
   networks: Record<string, ResolvedNetworkConfig>;
+  /**
+   * `[credentials].use_global` from project configuration: true loads the
+   * global `~/.env` under the project credentials, false loads only project
+   * credentials, undefined means the project has not decided yet.
+   */
+  credentials: {
+    useGlobal?: boolean;
+  };
   sources: {
     globalConfigPath: string;
     globalConfigPresent: boolean;
@@ -211,6 +219,25 @@ export async function loadPosthasteConfig(
   ];
   const resolved = rawToResolvedConfig(merged);
 
+  // The credential source is a per-project decision.
+  if (
+    resolved.credentials.useGlobal !== undefined &&
+    !["project", "cli"].includes(provenance["credentials.use_global"] ?? "")
+  ) {
+    warnings.push(
+      `credentials.use_global is a project setting; the value from ${provenance["credentials.use_global"]} configuration is ignored. Set it in ${projectConfigPath}.`,
+    );
+    resolved.credentials = {};
+  }
+
+  // Without global credentials, the default dotenv file is the project one.
+  if (
+    resolved.credentials.useGlobal !== true &&
+    (provenance["paths.dotenv"] ?? "default") === "default"
+  ) {
+    resolved.paths.dotenv = resolve(cwd, ".env");
+  }
+
   validateResolvedConfig(resolved, provenance, options.knownNetworks);
 
   return {
@@ -345,6 +372,7 @@ function validateRawConfig(
     "paths",
     "workspace",
     "networks",
+    "credentials",
     "skills",
   ]);
 
@@ -368,10 +396,29 @@ function validateRawConfig(
   validatePosting(raw.posting);
   validatePaths(raw.paths);
   validateWorkspace(raw.workspace);
+  validateCredentials(raw.credentials);
   validateNetworks(raw.networks, knownNetworks, warnings);
   validateNoInlineSecrets(raw);
 
   return warnings;
+}
+
+function validateCredentials(value: unknown): void {
+  if (value === undefined) {
+    return;
+  }
+
+  if (!isPlainRecord(value)) {
+    throw new Error(
+      "Invalid Posthaste config key credentials: expected a table.",
+    );
+  }
+
+  if (value.use_global !== undefined && typeof value.use_global !== "boolean") {
+    throw new Error(
+      "Invalid Posthaste config key credentials.use_global: expected true or false.",
+    );
+  }
 }
 
 function validatePosting(value: unknown): void {
@@ -581,6 +628,7 @@ function rawToResolvedConfig(
   const paths = asPlainRecord(raw.paths);
   const workspace = asPlainRecord(raw.workspace);
   const networks = asPlainRecord(raw.networks);
+  const credentials = asPlainRecord(raw.credentials);
 
   return {
     version:
@@ -606,6 +654,10 @@ function rawToResolvedConfig(
           : DEFAULT_WORKSPACE_PATH,
       commit: workspace.commit === true,
     },
+    credentials:
+      typeof credentials.use_global === "boolean"
+        ? { useGlobal: credentials.use_global }
+        : {},
     networks: Object.fromEntries(
       Object.entries(networks).map(([network, config]) => {
         const record = asPlainRecord(config);
@@ -660,6 +712,67 @@ function validateResolvedConfig(
         `Invalid Posthaste config: ${selection} includes disabled network ${network}; networks.${network}.enabled is false (from ${provenance[`networks.${network}.enabled`] ?? "default"}).`,
       );
     }
+  }
+}
+
+export type CredentialSource = "global" | "project" | "unset";
+
+export interface ProjectSetup {
+  /** True when the project has a `.posthaste.toml`. */
+  configured: boolean;
+  configPath: string;
+  /** Where credentials come from, as set by `[credentials].use_global`. */
+  credentialSource: CredentialSource;
+  /** Dotenv file that token helpers write to. */
+  dotenvPath: string;
+  /** Actionable problems; empty when the project may publish. */
+  problems: string[];
+}
+
+/**
+ * Report whether the current project is set up for Posthaste. A project
+ * needs its own `.posthaste.toml`, and that file must say whether the
+ * global `~/.env` credentials apply.
+ */
+export function projectSetup(config: ResolvedPosthasteConfig): ProjectSetup {
+  const credentialSource: CredentialSource =
+    config.credentials.useGlobal === undefined
+      ? "unset"
+      : config.credentials.useGlobal
+        ? "global"
+        : "project";
+  const problems: string[] = [];
+
+  if (!config.sources.projectConfigPresent) {
+    problems.push(
+      `This project has no Posthaste configuration (${config.sources.projectConfigPath}). Run posthaste-config init project.`,
+    );
+  } else if (credentialSource === "unset") {
+    problems.push(
+      `${config.sources.projectConfigPath} does not set [credentials].use_global. Decide whether this project uses the global ~/.env credentials (true) or only its own (false), and write the answer with posthaste-config edit project.`,
+    );
+  }
+
+  return {
+    configured: config.sources.projectConfigPresent,
+    configPath: config.sources.projectConfigPath,
+    credentialSource,
+    dotenvPath: config.paths.dotenv,
+    problems,
+  };
+}
+
+/** Stop an action that needs a set-up project. */
+export function assertProjectSetup(
+  config: ResolvedPosthasteConfig,
+  action: string,
+): void {
+  const { problems } = projectSetup(config);
+
+  if (problems.length > 0) {
+    throw new Error(
+      `Cannot ${action}: the project is not set up for Posthaste.\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
+    );
   }
 }
 

@@ -4,10 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import {
+  assertProjectSetup,
   DEFAULT_POSTED_LOG_PATH,
   DEFAULT_WORKSPACE_PATH,
   loadPosthasteConfig,
   type PosthasteConfigDefaults,
+  projectSetup,
   SUGGESTED_PROJECT_POSTED_LOG_PATH,
 } from "./config.ts";
 
@@ -88,7 +90,8 @@ test("no config files uses built-in defaults", async () => {
   const config = await loadWithTempConfig();
 
   assert.deepEqual(config.posting.defaultNetworks, ["mastodon", "bluesky"]);
-  assert.equal(config.paths.dotenv, "~/.env");
+  // No project decision about global credentials: use the project file.
+  assert.match(config.paths.dotenv, /project[/\\]\.env$/u);
   assert.equal(config.sources.globalConfigPresent, false);
   assert.equal(config.sources.projectConfigPresent, false);
 });
@@ -425,5 +428,62 @@ test("workspace keys are validated and merged from project configuration", async
       globalConfigPath: join(root, "missing-global.toml"),
     }),
     /workspace\.commit: expected a boolean/u,
+  );
+});
+
+test("a project needs .posthaste.toml and a credential source", async () => {
+  const paths = await tempConfigPaths();
+  const load = () => loadPosthasteConfig({ ...paths, defaults: DEFAULTS });
+
+  const none = projectSetup(await load());
+  assert.equal(none.configured, false);
+  assert.equal(none.credentialSource, "unset");
+  assert.match(none.problems[0] ?? "", /init project/u);
+  assert.equal(none.dotenvPath, join(paths.cwd, ".env"));
+  await assert.rejects(
+    async () => assertProjectSetup(await load(), "publish"),
+    /Cannot publish: the project is not set up/u,
+  );
+
+  await writeFile(paths.projectConfigPath, "version = 1\n");
+  const unset = projectSetup(await load());
+  assert.equal(unset.configured, true);
+  assert.equal(unset.credentialSource, "unset");
+  assert.match(unset.problems[0] ?? "", /credentials\]\.use_global/u);
+
+  await writeFile(
+    paths.projectConfigPath,
+    "version = 1\n\n[credentials]\nuse_global = false\n",
+  );
+  const local = projectSetup(await load());
+  assert.deepEqual(local.problems, []);
+  assert.equal(local.credentialSource, "project");
+  assert.equal(local.dotenvPath, join(paths.cwd, ".env"));
+
+  await writeFile(
+    paths.projectConfigPath,
+    "version = 1\n\n[credentials]\nuse_global = true\n",
+  );
+  const global = projectSetup(await load());
+  assert.equal(global.credentialSource, "global");
+  assert.equal(global.dotenvPath, "~/.env");
+});
+
+test("credentials.use_global in global configuration is ignored", async () => {
+  const paths = await tempConfigPaths();
+  await mkdir(dirname(paths.globalConfigPath), { recursive: true });
+  await writeFile(paths.globalConfigPath, "[credentials]\nuse_global = true\n");
+  await writeFile(paths.projectConfigPath, "version = 1\n");
+  const config = await loadPosthasteConfig({ ...paths, defaults: DEFAULTS });
+  assert.equal(config.credentials.useGlobal, undefined);
+  assert.ok(
+    config.warnings.some((warning) =>
+      warning.startsWith("credentials.use_global is a project setting"),
+    ),
+  );
+  await writeFile(paths.projectConfigPath, "[credentials]\nuse_global = 1\n");
+  await assert.rejects(
+    loadPosthasteConfig({ ...paths, defaults: DEFAULTS }),
+    /credentials\.use_global: expected true or false/u,
   );
 });

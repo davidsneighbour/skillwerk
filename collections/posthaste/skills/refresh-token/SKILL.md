@@ -2,7 +2,7 @@
 name: refresh-token
 description: Create or refresh OAuth credentials for the prepare-link direct publishers on Reddit, Threads, and Tumblr, through a local loopback server or the shared hosted callback page, without printing tokens. Use when a network is missing its token values, when a Threads or Tumblr token has expired or is close to expiry, when a Reddit grant lacks scopes, or when the user asks to set up or renew credentials for one of these networks.
 metadata:
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 Create or refresh OAuth credentials for one network of the `prepare-link` direct publishers, without exposing tokens in chat or terminal output. One helper serves all networks; the network is chosen with `--network`.
@@ -38,10 +38,12 @@ The helper enforces these checks:
 * a private dotenv file: it refuses to write if the file is readable by group or others, unless `--fix-permissions` is passed
 * one local callback request, then server shutdown
 * network-specific options are accepted only for their network
+* a set-up project: it stops unless the project has a `.posthaste.toml` that sets `[credentials].use_global`
+* a target dotenv file that Git ignores: it refuses to write credentials into a repository file that Git would commit
 
 ## Configuration
 
-Values come from the option, then the process environment, then the dotenv files (see [Credential file precedence](#credential-file-precedence)). Each network maps semantic keys to environment variable names, with defaults in its provider. Users rename them in the Posthaste configuration:
+Values come from the option, then the process environment, then the dotenv files (see [Credential file precedence](#credential-file-precedence)). The project's `[credentials].use_global` decides where tokens are stored: with `true`, in `~/.env`; with `false`, in the project `.env`. `[paths].dotenv` or `--dotenv` select another file. Each network maps semantic keys to environment variable names, with defaults in its provider. Users rename them in the Posthaste configuration:
 
 ```toml
 [networks.tumblr.env]
@@ -56,7 +58,7 @@ The hosted networks share one callback page in [`auth-site/`](auth-site/README.m
 ## Workflow
 
 1. Read the network's reference. Make sure the app exists and its required values are in the dotenv file or are given as options.
-2. Confirm that the user wants to write to the dotenv file (default `~/.env`). Writing outside the repository requires explicit approval in sandboxed Codex sessions.
+2. Confirm that the project is set up and that the user wants to write to the dotenv file that `--info` reports as `project.dotenvPath`. Writing outside the repository requires explicit approval in sandboxed Codex sessions.
 3. For Threads before expiry and for Tumblr, run `--refresh-existing` first:
 
    ```bash
@@ -142,4 +144,4 @@ Use `--fix-permissions` only when the user agrees to chmod the dotenv file to `0
 
 ## Credential file precedence
 
-Read credentials from lowest to highest precedence: global `~/.env`, project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched global keys. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. The helper writes only to the selected dotenv path, with its explicit write and permission checks.
+Read credentials from lowest to highest precedence: global `~/.env` (only when the project sets `[credentials].use_global = true`), project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. The helper writes only to the selected dotenv path, with its explicit write and permission checks.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -140,6 +140,10 @@ test("HTTP and API failures stop without retry or response-body disclosure", asy
 
 test("publisher records submission when approval or follow-up commenting fails", () => {
   const directory = mkdtempSync(join(tmpdir(), "reddit-publisher-test-"));
+  writeFileSync(
+    join(directory, ".posthaste.toml"),
+    "[credentials]\nuse_global = false\n",
+  );
   try {
     const responses = [
       { name: "publisher" },

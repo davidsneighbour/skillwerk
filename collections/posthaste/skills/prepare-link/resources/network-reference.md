@@ -96,7 +96,7 @@ META_GRAPH_API_VERSION
 
 Every network also accepts an optional public profile link, `<NETWORK>_PROFILE_URL` (semantic key `profile_url`, for example `MASTODON_PROFILE_URL`). It must be a full `https://` URL. `--info` shows it, or a link derived from stored public values when it is not set.
 
-The default dotenv path is `~/.env`. The TOML key `[paths].dotenv` overrides it, a `CROSSPOST_DOTENV` value already set in the environment overrides the TOML value, and the explicit `--dotenv` argument overrides all of them. The helper then runs Crosspost with `CROSSPOST_DOTENV` set to this effective path, so Crosspost and the direct scripts read the same file.
+The default dotenv path is `~/.env` when the project sets `[credentials].use_global = true`, and the project `.env` otherwise. The global `~/.env` loads only with `use_global = true`. The TOML key `[paths].dotenv` overrides the default, a `CROSSPOST_DOTENV` value already set in the environment overrides the TOML value, and the explicit `--dotenv` argument overrides all of them. The helper then runs Crosspost with `CROSSPOST_DOTENV` set to this effective path, so Crosspost and the direct scripts read the same file.
 
 Crosspost reads fixed variable names such as `MASTODON_ACCESS_TOKEN`. When TOML renames one of these variables, for example `[networks.mastodon.env] access_token = "POSTHASTE_MASTODON_TOKEN"`, the helper copies the value of the configured variable to the name Crosspost reads, in the Crosspost child process only. `--dry-run` prints the name mapping, never the value.
 

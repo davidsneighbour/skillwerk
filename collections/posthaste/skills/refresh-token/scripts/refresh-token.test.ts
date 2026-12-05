@@ -29,6 +29,16 @@ const SCRIPT = join(
   "refresh-token.ts",
 );
 
+/** A temporary project set up with project-only credentials. */
+async function project(prefix = "refresh-token-"): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), prefix));
+  await writeFile(
+    join(dir, ".posthaste.toml"),
+    "version = 1\n\n[credentials]\nuse_global = false\n",
+  );
+  return dir;
+}
+
 function runHelper(args: string[], home: string) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: home,
@@ -189,8 +199,32 @@ test("the helper needs --network and --write-env", async () => {
   assert.match(list.stdout, /^tumblr\tTumblr\t/mu);
 });
 
-test("a refresh names the missing stored values and writes nothing", async () => {
+test("the helper stops in a project without Posthaste setup", async () => {
   const dir = await mkdtemp(join(tmpdir(), "refresh-token-"));
+  const run = runHelper(["--network", "tumblr", "--write-env"], dir);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /Cannot store Tumblr credentials/u);
+  assert.match(run.stderr, /posthaste-config init project/u);
+  await writeFile(join(dir, ".posthaste.toml"), "version = 1\n");
+  const unset = runHelper(["--network", "tumblr", "--write-env"], dir);
+  assert.equal(unset.status, 1);
+  assert.match(unset.stderr, /\[credentials\]\.use_global/u);
+});
+
+test("the helper refuses a project .env that Git does not ignore", async () => {
+  const dir = await project();
+  spawnSync("git", ["init", "-q"], { cwd: dir });
+  const run = runHelper(["--network", "tumblr", "--write-env"], dir);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /Git does not ignore it/u);
+  await writeFile(join(dir, ".gitignore"), ".env\n");
+  const ignored = runHelper(["--network", "tumblr", "--write-env"], dir);
+  assert.doesNotMatch(ignored.stderr, /Git does not ignore it/u);
+  assert.match(ignored.stderr, /Missing --consumer-key/u);
+});
+
+test("a refresh names the missing stored values and writes nothing", async () => {
+  const dir = await project();
   const dotenv = join(dir, ".env");
   await writeFile(dotenv, "TUMBLR_CONSUMER_KEY=fixture\n", { mode: 0o600 });
   const run = runHelper(
@@ -217,7 +251,7 @@ test("the helper stops with the port message when the port is taken", async () =
   await new Promise<void>((resolve) => blocker.listen(0, "127.0.0.1", resolve));
   const address = blocker.address();
   if (!address || typeof address === "string") throw new Error("no port");
-  const dir = await mkdtemp(join(tmpdir(), "refresh-token-"));
+  const dir = await project();
   const dotenv = join(dir, ".env");
   await writeFile(
     dotenv,

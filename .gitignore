@@ -11,3 +11,7 @@ scratch/
 # Local project-management working files
 /PROJECT.md
 /TODO.md
+
+# Posthaste project credentials and workspace
+.env
+.posthaste/

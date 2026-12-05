@@ -39,3 +39,28 @@ test("dotenv layers retain global keys and override matching keys", async () => 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("a project without global credentials never reads ~/.env", async () => {
+  const root = await mkdtemp(join(tmpdir(), "posthaste-dotenv-"));
+  const home = join(root, "home");
+  const cwd = join(root, "project");
+  try {
+    await mkdir(home);
+    await mkdir(cwd);
+    await writeFile(
+      join(home, ".env"),
+      "GLOBAL_TOKEN=global\nACCOUNT=global\n",
+    );
+    await writeFile(join(cwd, ".env"), "ACCOUNT=local\n");
+    assert.deepEqual(
+      await readDotenv(join(cwd, ".env"), { home, cwd, useGlobal: false }),
+      { ACCOUNT: "local" },
+    );
+    assert.deepEqual(
+      await readDotenv(join(cwd, ".env"), { home, cwd, useGlobal: true }),
+      { GLOBAL_TOKEN: "global", ACCOUNT: "local" },
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

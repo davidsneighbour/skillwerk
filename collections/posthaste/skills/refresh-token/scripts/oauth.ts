@@ -4,7 +4,7 @@
  * token requests, and private dotenv writes. Nothing here prints tokens.
  */
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   chmod,
@@ -571,6 +571,26 @@ export function updateDotenvContent(
   }
 
   return `${updated.join("\n").replace(/\n*$/u, "")}\n`;
+}
+
+/**
+ * Refuse to write credentials into a Git work tree unless Git ignores the
+ * file. Files outside a repository, such as `~/.env`, are fine.
+ */
+export function assertIgnoredByGit(dotenvPath: string): void {
+  const resolved = resolve(expandHomePath(dotenvPath));
+  const result = spawnSync("git", ["check-ignore", "-q", "--", resolved], {
+    cwd: dirname(resolved),
+    stdio: "ignore",
+  });
+
+  // 0: ignored. 1: inside a repository and not ignored. Other codes: no
+  // repository, the directory does not exist yet, or Git is missing.
+  if (result.status === 1) {
+    throw new Error(
+      `${resolved} is inside a Git repository and Git does not ignore it. Add it to .gitignore before storing credentials there.`,
+    );
+  }
 }
 
 /** Write values to a private dotenv file through an atomic rename. */

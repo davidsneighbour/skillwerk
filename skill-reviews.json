@@ -17,9 +17,9 @@
       "review": {
         "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "964730603c068232aa05a81a422208c16813515c",
-        "reviewed_content_hash": "25c069eb83b760936ea8356b6cc90c50425574947523758de5f6ce54cf907110",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #153."
+        "reviewed_commit": "e9efe2bf3294e82ed725d1526b23c9ff407c8d9d",
+        "reviewed_content_hash": "3502daa2eaf7a42852da36bc8ff0abc9613f4947918c217de1bbcb4accffb07c",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
       }
     },
     "idiolect/idiolect-voice": {
@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "964730603c068232aa05a81a422208c16813515c",
-        "reviewed_content_hash": "5d4699dd71b4c4cc5be78ddb2e281a49f1900075f85f63fc8ef730472f3642de",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #153."
+        "reviewed_commit": "e9efe2bf3294e82ed725d1526b23c9ff407c8d9d",
+        "reviewed_content_hash": "6736e2d22ab234b55b649aec8a4b091259e328901aff95888a3c5c708c218d27",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
       }
     },
     "patternbook/accessible-design": {
@@ -215,9 +215,9 @@
       "review": {
         "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "964730603c068232aa05a81a422208c16813515c",
-        "reviewed_content_hash": "5454ab94e6b76fb3ffb22432c9d59041df8e565560d9ff40c08aab103587248c",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #153."
+        "reviewed_commit": "e9efe2bf3294e82ed725d1526b23c9ff407c8d9d",
+        "reviewed_content_hash": "a0a239a4177e743bd2e88804b6a96ba9467a043330f28579d1f68ba8d9f8c14f",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
       }
     },
     "apparatus/web-screenshot": {
@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "964730603c068232aa05a81a422208c16813515c",
-        "reviewed_content_hash": "2d8a38b54b47666f93ba0990fd612889d33c06dc654300477d0a3bd0c6454dda",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #153."
+        "reviewed_commit": "e9efe2bf3294e82ed725d1526b23c9ff407c8d9d",
+        "reviewed_content_hash": "cd9d4ce9cb4bc69677db86d7b1488eadcfc973d3a34945090cad81b073d5c0bc",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
       }
     },
     "posthaste/structure": {
@@ -524,6 +524,15 @@
         "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
         "reviewed_content_hash": "2406ee468c5551ecb520cb07da42d2e39e9eecd428743ddb2b1e2205d3c13ab2",
         "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
+      }
+    },
+    "posthaste/refresh-token": {
+      "review": {
+        "reviewed_on": "2026-12-05",
+        "reviewed_by": "Patrick Kollitsch",
+        "reviewed_commit": "e9efe2bf3294e82ed725d1526b23c9ff407c8d9d",
+        "reviewed_content_hash": "b8dcb7a868b6ece8339072704ce66d5b57e8c9d425d0d6bdbdaa97062da3a7f2",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
       }
     }
   }
