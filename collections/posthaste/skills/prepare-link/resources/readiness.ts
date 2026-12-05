@@ -3,6 +3,10 @@ import { access, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
+// Crosspost 1.1.0 added --image-url. Pin the major version so npx does not
+// reuse an older cached release that rejects the option.
+export const CROSSPOST_PACKAGE = "@humanwhocodes/crosspost@^1.1.0";
+
 /** What a network needs before it can publish. */
 export type ReadinessStatus =
   | "ready"

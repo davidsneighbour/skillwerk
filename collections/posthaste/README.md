@@ -53,6 +53,8 @@ Configuration is applied over defaults owned by each skill. Project settings ove
 
 Run `node skills/prepare-link/resources/post-crosspost.ts --info` to see which files were found, the effective values, and where each value came from. The output shows environment variable names, never their values.
 
+Run `node skills/prepare-link/resources/doctor.ts` (or `/posthaste doctor`) to check that the system and the project meet the requirements: Node.js, npx, Git, OpenSSL, the `smol-toml` and `sharp` packages, the project setup, dotenv file modes, the `.posthaste/` workspace and its permissions, Git ignore rules for `.env` and `.posthaste/`, and every network's tokens. It changes nothing and never prints credential values.
+
 ```mermaid
 ---
 config:

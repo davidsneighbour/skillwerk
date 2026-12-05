@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the page's own metadata and article image (a screenshot only as a fallback), draft an interesting long-form post in Patrick's voice with topic hashtags, attach the selected image on networks that support images, publish through `@humanwhocodes/crosspost` or direct platform APIs only after explicit confirmation, and log each network so the URL does not get reposted to the same place later.
@@ -44,6 +44,14 @@ The JSON result has a `summary` (`ready`, `needsSetup`, `needsReauth`, `checkFai
 Show the result as a table with one row for each network (status, reason, next step). For click-by-click setup steps for each network, use the guides listed in [`resources/network-setup/README.md`](resources/network-setup/README.md). Then use the setup and reauthentication queues from the `posthaste` router: when more than one network needs attention, ask which one to start with, work on that network until it passes or the user defers it, then ask again about the rest. Run token helpers and other interactive steps in the main conversation, never in a subagent.
 
 Run the check again directly before delivery when time has passed since the last check. A passed check does not guarantee that the publish succeeds.
+
+## Doctor
+
+```bash
+node "$POSTHASTE_RESOURCES/doctor.ts"
+```
+
+The doctor checks the whole system, not only the networks: Node.js, npx, Crosspost, Git, OpenSSL, `smol-toml`, `sharp`, the configuration and project setup, dotenv file modes, the workspace and its permissions, the Git ignore state of the workspace and the dotenv files, and then this readiness check. It changes nothing and never prints credential values. See the Doctor command in the `posthaste` router for the checks and how to present them.
 
 ## Supported networks
 
@@ -231,7 +239,7 @@ If the user wants a different image, collect a local image path or a public imag
 
 Networks have different image limits: format, file size, aspect ratio, and pixel count. [`resources/image-requirements.md`](resources/image-requirements.md) lists them with sources; `resources/image-rules.ts` holds the values the helpers use. Check the selected image against every selected network that takes images before you show the review table.
 
-Prerequisite: `resources/prepare-image.ts` needs the `sharp` package in the current project. Check whether `node_modules/sharp` exists. If it does not, do not install it yourself. Give the user `npm install --save-dev sharp` and wait until they confirm the install.
+Prerequisite: `resources/prepare-image.ts` needs the `sharp` package in the current project. Check whether `node_modules/sharp` exists, or run the doctor, which reports whether `sharp` loads. If it does not, do not install it yourself. Give the user `npm install --save-dev sharp` and wait until they confirm the install.
 
 1. **Get a local copy.** For a page image, save a copy to `.posthaste/prepare-link/<slug>.page-image.<ext>`. Keep the original file unchanged.
 2. **Check it.** This writes nothing:

@@ -50,6 +50,7 @@ import {
 } from "./posted-log.ts";
 import { type ProfileLink, profileLink } from "./profile-links.ts";
 import {
+  CROSSPOST_PACKAGE,
   checkNpmCache,
   classifyNetwork,
   expiryState,
@@ -227,9 +228,6 @@ const SUPPORTED_NETWORKS: Record<Network, NetworkConfig> = {
   },
 };
 const DEFAULT_DOTENV_PATH = "~/.env";
-// Crosspost 1.1.0 added --image-url. Pin the major version so npx does not
-// reuse an older cached release that rejects the option.
-const CROSSPOST_PACKAGE = "@humanwhocodes/crosspost@^1.1.0";
 // Mirror the download limits of Crosspost's --image-url for direct networks.
 const IMAGE_URL_MAX_BYTES = 20 * 1024 * 1024;
 const IMAGE_URL_TIMEOUT_MS = 30_000;
@@ -438,8 +436,16 @@ Notes:
 `);
 }
 
-async function resolveRuntimeConfig(
-  config: CliConfig,
+/** Load the Posthaste configuration with the prepare-link defaults. */
+export async function resolveRuntimeConfig(
+  config: Pick<
+    CliConfig,
+    | "explicitDotenvPath"
+    | "dotenvPath"
+    | "explicitLogPath"
+    | "logPath"
+    | "targetNetworks"
+  >,
 ): Promise<ResolvedPosthasteConfig> {
   return loadPosthasteConfig({
     defaults: PREPARE_LINK_DEFAULTS,

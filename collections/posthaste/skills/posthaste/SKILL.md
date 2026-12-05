@@ -1,8 +1,8 @@
 ---
 name: posthaste
-description: Route the Posthaste social publishing skill set and show the Posthaste setup overview with `info`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
+description: Route the Posthaste social publishing skill set, show the Posthaste setup overview with `info`, and check system and project requirements with `doctor`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), or asks whether the system meets the Posthaste requirements, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 Use this router skill to choose the right Posthaste workflow.
@@ -16,6 +16,7 @@ configuration.
 Posthaste works per project. A project must have a `.posthaste.toml` that sets `[credentials].use_global` before Posthaste publishes, checks credentials, or stores tokens; see the project setup requirement in `posthaste-config`. Drafting, hashtags, and structure work without project setup.
 
 * Answer `/posthaste info`, and questions about which networks, accounts, or OAuth callback URLs Posthaste uses, with the [Info command](#info-command).
+* Answer `/posthaste doctor`, and questions about whether this system or project meets the Posthaste requirements, with the [Doctor command](#doctor-command).
 * Use `structure` when the user supplies a draft or notes and wants help choosing a post type, cleaning up the material, or applying a structured layout. It produces drafts only and does not start publication.
 * Use `posthaste-config` when the user wants to inspect, validate, initialise,
   or edit Posthaste configuration, or when another Posthaste skill needs
@@ -47,6 +48,27 @@ Present the JSON result in this order:
 4. **OAuth callback**: from `oauthRedirects`. Show every URL in `hostedCallbackUrls` as the URL to register as the OAuth redirect URI in the hosted networks' apps, then one row for each network: redirect URI, flow (`loopback` or `hosted`), source, whether `--refresh-existing` works, and the `registerAt` link. If `installed` is false, say that the `refresh-token` skill is not installed.
 
 Offer the readiness check as the next step when a network is not configured. Profile links, redirect URIs, and environment variable names are not secret; never show token, secret, or key values.
+
+## Doctor command
+
+For `/posthaste doctor`, check that this system and the current project can run Posthaste. Do not start a draft or a publishing run. Run the `prepare-link` doctor helper:
+
+```bash
+node "$POSTHASTE_RESOURCES/doctor.ts"
+```
+
+Add `--offline` to skip the version lookups and the online token checks, or `--to <networks>` to check other networks than the configured ones. The doctor changes nothing: it does not install packages, create directories, change permissions, or edit `.gitignore`. It never prints credential values. The JSON result has a `summary` (`healthy`, and the number of checks that `pass`, `warn`, `fail`, or `skip`) and a list of `checks`, each with `area`, `name`, `status`, `detail`, and optional `actions`. The exit code is 0 when no check fails and 3 when a check fails.
+
+The checks cover these areas:
+
+1. **Dependencies**: Node.js (22.18 or later on the 22 line, or 24.2 or later), npx, the pinned Crosspost range, Git, OpenSSL (a warning only; it is needed only for an https loopback redirect URI), and the `smol-toml` and `sharp` packages that the scripts import. Online, it also compares the installed versions with the latest releases. A newer version gives a warning, not a failure. Without `smol-toml`, the doctor stops after the dependency checks, because every other check loads the configuration.
+2. **Configuration**: the merged configuration loads without errors or warnings, and the project is set up (`.posthaste.toml` with `[credentials].use_global`).
+3. **Environment**: each dotenv file that Posthaste reads for this project exists with mode `0600`. Missing variables show in the network checks.
+4. **Workspace**: the workspace (by default `.posthaste/`) exists, the user can read and write it, and no one else can write it.
+5. **Version control**: Git ignores the workspace and every dotenv file in the project, and tracks none of them.
+6. **Credentials**: the [readiness check](#readiness-setup-and-reauthentication) for each selected network, which covers missing variables, credential formats, token expiry, and the online token and scope checks. It runs only when the project is set up.
+
+Present the result as a table grouped by area: check, status, and detail. List the `actions` of each failed check, then each warning. Ask before you run any action that changes a file, the Git index, a permission, or an installed package. For failed network checks, use the setup and reauthentication queues. For project problems, run [Project setup](#project-setup) first, then run the doctor again.
 
 ## Ask every question in the main conversation
 
