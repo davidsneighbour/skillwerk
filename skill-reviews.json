@@ -534,6 +534,15 @@
         "reviewed_content_hash": "b8dcb7a868b6ece8339072704ce66d5b57e8c9d425d0d6bdbdaa97062da3a7f2",
         "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
       }
+    },
+    "posthaste/unsplash": {
+      "review": {
+        "reviewed_on": "2026-12-05",
+        "reviewed_by": "Patrick Kollitsch",
+        "reviewed_commit": "14fe5eae8ba8663056dda9504f11fad7c9968dd8",
+        "reviewed_content_hash": "0e77a63002c0cd8ee9aef10e2ad2d4a2dda71086b7f42bad60d77c65c6399862",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #155."
+      }
     }
   }
 }
