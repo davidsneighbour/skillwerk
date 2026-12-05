@@ -68,8 +68,7 @@ Crosspost networks accept `--image` for a local file or `--image-url` for a publ
 ## Browser-Assisted networks (not an API integration)
 
 * Patreon through Playwright MCP, driven live by the agent — see
-  [Patreon browser-assisted
-  posting](SKILL.md#patreon-browser-assisted-posting) in the skill itself.
+  [Patreon browser-assisted posting](resources/patreon-posting.md).
 
 Patreon has no public post-creation API for third-party apps and no stable
 composer URL — clicking Patreon's own Post nav button mints a fresh draft

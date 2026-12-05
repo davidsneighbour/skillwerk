@@ -501,11 +501,11 @@
     },
     "posthaste/prepare-link": {
       "review": {
-        "reviewed_on": "2026-12-04",
+        "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "2534321c69f9908b4f60a4007e3f8a4e0492d2db",
-        "reviewed_content_hash": "05f5e90a67e5ac8b4aa073931da12d2422a92af63beda79907c78920043b3918",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #150."
+        "reviewed_commit": "6196e71a9b6af3dc183b37c04ad1bc115b9ce5fb",
+        "reviewed_content_hash": "2d4fcca399e02d00d1bf6792af02a4932257775d6bd19babf447c5e8f3a75d02",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #151."
       }
     },
     "posthaste/reddit-refresh-token": {
