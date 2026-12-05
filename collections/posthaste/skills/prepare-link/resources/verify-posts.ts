@@ -354,7 +354,7 @@ function readScopeHint(credentials: Record<string, string>): string {
   const scopes = [
     ...new Set([...requiredRedditScopes(credentials.auto_approve), "read"]),
   ];
-  return `Reddit refused the read (HTTP 403): the grant probably has no read scope. Run reddit-refresh-token again with --scope "${scopes.join(" ")}"`;
+  return `Reddit refused the read (HTTP 403): the grant probably has no read scope. Run refresh-token --network reddit again with --scope "${scopes.join(" ")}"`;
 }
 
 const reddit: Reader = async ({

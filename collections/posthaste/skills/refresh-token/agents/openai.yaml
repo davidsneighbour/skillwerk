@@ -1,0 +1,7 @@
+interface:
+  display_name: "Posthaste Refresh Token"
+  short_description: "Set up or renew social network credentials"
+  default_prompt: "Use $refresh-token to create or refresh OAuth credentials for a Posthaste network."
+
+policy:
+  allow_implicit_invocation: false

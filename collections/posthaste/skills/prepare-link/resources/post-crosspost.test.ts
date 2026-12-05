@@ -1010,6 +1010,8 @@ test("an expiring Tumblr token is refreshed and stored before publishing", async
   );
   assert.equal(refreshed.refreshed, true);
   assert.deepEqual(calls[0]?.slice(1), [
+    "--network",
+    "tumblr",
     "--refresh-existing",
     "--write-env",
     "--dotenv",

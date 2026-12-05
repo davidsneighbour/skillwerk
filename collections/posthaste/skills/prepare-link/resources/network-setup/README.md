@@ -10,9 +10,9 @@ The user types every token, password, and key into the configured dotenv file (`
 | `bluesky` | [bluesky.md](bluesky.md) | App password |
 | `linkedin` | [linkedin.md](linkedin.md) | 60-day access token from the token generator |
 | `nostr` | [nostr.md](nostr.md) | Signing key and relay list |
-| `reddit` | `reddit-refresh-token` skill, section "Required reddit app setup" | Reddit app, then a refresh token from the helper |
-| `threads` | `threads-refresh-token` skill, section "Required threads app setup" | Meta app with the Threads API, then a long-lived token from the helper |
-| `tumblr` | `tumblr-refresh-token` skill, section "Required tumblr app setup" | Tumblr app, then access and refresh tokens from the helper |
+| `reddit` | `refresh-token` skill, `references/reddit.md`, section "Required reddit app setup" | Reddit app, then a refresh token from the helper |
+| `threads` | `refresh-token` skill, `references/threads.md`, section "Required threads app setup" | Meta app with the Threads API, then a long-lived token from the helper |
+| `tumblr` | `refresh-token` skill, `references/tumblr.md`, section "Required tumblr app setup" | Tumblr app, then access and refresh tokens from the helper |
 | `facebook`, `instagram` | [meta.md](meta.md) | Page access token, Page ID, and Instagram account ID |
 
 Variable names in the guides are the defaults. A project can rename them in `[networks.<network>.env]`; the readiness check shows the names that the project uses.

@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.14.1"
+  version: "1.14.2"
 ---
 
 Turn a single URL into one confirmed social post: fetch the page's own metadata and article image (a screenshot only as a fallback), draft an interesting long-form post in Patrick's voice with topic hashtags, attach the selected image on networks that support images, publish through `@humanwhocodes/crosspost` or direct platform APIs only after explicit confirmation, and log each network so the URL does not get reposted to the same place later.
@@ -309,7 +309,7 @@ Use the manifest whenever time passes between approval and publishing, for examp
 
 ## Publishing
 
-Credentials come from the dotenv files and the process environment, as described in [Credential file precedence](#credential-file-precedence). The default variable names, renaming through TOML, and the Reddit, Threads, and Tumblr token details are in [`resources/network-reference.md`](resources/network-reference.md#environment-variables). When a token is missing or expired, use the companion skill in the main conversation: `reddit-refresh-token`, `threads-refresh-token` (an expired Threads token needs the browser flow), or `tumblr-refresh-token` (try `--refresh-existing` first). Before it publishes to Tumblr, the coordinator refreshes a token that expires within 15 minutes by itself.
+Credentials come from the dotenv files and the process environment, as described in [Credential file precedence](#credential-file-precedence). The default variable names, renaming through TOML, and the Reddit, Threads, and Tumblr token details are in [`resources/network-reference.md`](resources/network-reference.md#environment-variables). When a token is missing or expired, use the companion `refresh-token` skill in the main conversation with `--network reddit`, `--network threads` (an expired Threads token needs the browser flow), or `--network tumblr` (try `--refresh-existing` first). Before it publishes to Tumblr, the coordinator refreshes a token that expires within 15 minutes by itself.
 
 ```bash
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" \

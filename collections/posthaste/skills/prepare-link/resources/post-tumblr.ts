@@ -148,7 +148,7 @@ function assertTumblrTokenNotExpired(
 
   if (timestamp <= Date.now()) {
     throw new Error(
-      "TUMBLR_ACCESS_TOKEN_EXPIRES_AT is in the past. Refresh Tumblr credentials with tumblr-refresh-token before posting.",
+      "TUMBLR_ACCESS_TOKEN_EXPIRES_AT is in the past. Refresh Tumblr credentials with refresh-token --network tumblr before posting.",
     );
   }
 }

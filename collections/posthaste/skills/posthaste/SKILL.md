@@ -2,7 +2,7 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 Use this router skill to choose the right Posthaste workflow.
@@ -23,8 +23,7 @@ because no config file exists; consuming-skill defaults remain valid.
   published after explicit confirmation.
 * Use the `prepare-link` readiness check when the user asks whether everything is ready or set up to post, or before a publishing run. See [Readiness, setup, and reauthentication](#readiness-setup-and-reauthentication).
 * Hand every hashtag or tag request to `hashtags`. This includes requests for hashtags for a URL or supplied text, a specific number of tags, full mode, tag lists supplied for consistency, and the `extract` command.
-* Use `reddit-refresh-token`,
-  `threads-refresh-token`, or `tumblr-refresh-token` when a
+* Use `refresh-token` with `--network reddit`, `threads`, or `tumblr` when a
   direct network integration needs credentials refreshed or created.
 
 Never publish, write credentials, automate login, or click final publish

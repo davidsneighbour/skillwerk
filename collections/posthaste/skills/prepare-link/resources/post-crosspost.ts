@@ -1500,15 +1500,15 @@ const TUMBLR_REFRESH_HELPER = join(
   RESOURCE_DIR,
   "..",
   "..",
-  "tumblr-refresh-token",
+  "refresh-token",
   "scripts",
-  "create-tumblr-refresh-token.ts",
+  "refresh-token.ts",
 );
 
 /**
  * Tumblr access tokens last about 40 minutes. When the stored token is
  * expired or expires within 15 minutes, refresh it with the
- * tumblr-refresh-token helper before publishing. The helper also stores the
+ * refresh-token helper before publishing. The helper also stores the
  * new refresh token, because Tumblr returns "a new OAuth2 access token and
  * refresh token" and does not say whether the old refresh token stays valid.
  */
@@ -1531,24 +1531,26 @@ export async function refreshTumblrToken(
   if (missing.length > 0)
     return {
       refreshed: false,
-      failure: `The access token ${expiry.state === "expired" ? "expired" : "expires soon"}, and it cannot be refreshed without ${missing.join(", ")}. Run the tumblr-refresh-token browser flow.`,
+      failure: `The access token ${expiry.state === "expired" ? "expired" : "expires soon"}, and it cannot be refreshed without ${missing.join(", ")}. Run the refresh-token --network tumblr browser flow.`,
     };
   if (dryRun)
     return {
       refreshed: false,
       message:
-        "Dry run: a real run refreshes the access token first with tumblr-refresh-token --refresh-existing --write-env.",
+        "Dry run: a real run refreshes the access token first with refresh-token --network tumblr --refresh-existing --write-env.",
     };
   if (!existsSync(helper))
     return {
       refreshed: false,
       failure:
-        "The access token needs a refresh, but the tumblr-refresh-token skill is not installed. Run its --refresh-existing --write-env step.",
+        "The access token needs a refresh, but the refresh-token skill is not installed. Run refresh-token --network tumblr --refresh-existing --write-env.",
     };
   const result = await run(
     "node",
     [
       helper,
+      "--network",
+      "tumblr",
       "--refresh-existing",
       "--write-env",
       "--dotenv",
@@ -1564,10 +1566,10 @@ export async function refreshTumblrToken(
     return {
       refreshed: false,
       failure: /HTTP 40[01]|invalid_grant|expired/iu.test(result.stderr)
-        ? "The refresh token was rejected. Run the tumblr-refresh-token browser flow."
+        ? "The refresh token was rejected. Run the refresh-token --network tumblr browser flow."
         : /group\/other|0600|permission/iu.test(result.stderr)
           ? "The dotenv file is readable by other users, so the refreshed token was not stored. Make it private (chmod 600), then run again."
-          : "The access token refresh failed. Run tumblr-refresh-token --refresh-existing --write-env to see the cause.",
+          : "The access token refresh failed. Run refresh-token --network tumblr --refresh-existing --write-env to see the cause.",
     };
   return {
     refreshed: true,

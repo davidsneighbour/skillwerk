@@ -15,11 +15,11 @@
     },
     "posthaste/posthaste": {
       "review": {
-        "reviewed_on": "2026-12-04",
+        "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
-        "reviewed_content_hash": "29b89a3f14389d442da791869c75aac4093fea802b62faf1082551441d18e6e0",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
+        "reviewed_commit": "1c1d768b7551dfe9e492e2985cfa4913550fc1fb",
+        "reviewed_content_hash": "85a0e2a55b49e619123eab47facb5fb9afb7d6738a0ddb77d7d35a0bfaf9d28a",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #152."
       }
     },
     "idiolect/idiolect-voice": {
@@ -213,11 +213,11 @@
     },
     "clerkwork/coadjutor": {
       "review": {
-        "reviewed_on": "2026-12-04",
+        "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "62d8c16660899916914baa896c5f1979b41e952a",
-        "reviewed_content_hash": "386ea33c8e174523b4a2cfb082080cc7b43a0af378854f9117ed8e36ddfe6b71",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #134."
+        "reviewed_commit": "1c1d768b7551dfe9e492e2985cfa4913550fc1fb",
+        "reviewed_content_hash": "1a5b676a5c4b0138f1a96778956b3bd6cbc3ce99a522eda72bf0dc10f8bebe1c",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #152."
       }
     },
     "apparatus/web-screenshot": {
@@ -503,18 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-05",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "6196e71a9b6af3dc183b37c04ad1bc115b9ce5fb",
-        "reviewed_content_hash": "2d4fcca399e02d00d1bf6792af02a4932257775d6bd19babf447c5e8f3a75d02",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #151."
-      }
-    },
-    "posthaste/reddit-refresh-token": {
-      "review": {
-        "reviewed_on": "2026-12-04",
-        "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "89464742059154cce0d74e07e8d0b26cad877796",
-        "reviewed_content_hash": "87e4e2eec1b5c85fcdd0938af0b7aace01e5d2c08f2339f7d554b7e5386350fb",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #138."
+        "reviewed_commit": "1c1d768b7551dfe9e492e2985cfa4913550fc1fb",
+        "reviewed_content_hash": "1c4ec414e911295e9d8d6943a7caadf66e260203e56f0b593fe5689a8661a511",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #152."
       }
     },
     "posthaste/structure": {
@@ -524,24 +515,6 @@
         "reviewed_commit": "0c8bfd66ef0bec62b5a323b27524c431dabf6b49",
         "reviewed_content_hash": "60a1415b2ed8d0ff7d26e3c48abcdd192ca0f6d7eacf267eaaacaf8e9dbfd2bc",
         "evidence": "Patrick explicitly approved the completed frontmatter migration for all 61 changed skills and requested the commit. Scope: remove legacy skill id, type, and title; preserve canonical name, descriptions, operating instruction bodies, and resource metadata; update the Fettle schema and versioning guidance. Full repository checks, regression tests, schema checks, and staged version checks passed. Archive checks passed with the existing Fettle exception. See https://github.com/davidsneighbour/skillwerk/issues/105."
-      }
-    },
-    "posthaste/threads-refresh-token": {
-      "review": {
-        "reviewed_on": "2026-12-04",
-        "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
-        "reviewed_content_hash": "fe4549df50c11fd640a97ae8d503faa382974b619e6bbfcf202c5f68ad2e1ac9",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
-      }
-    },
-    "posthaste/tumblr-refresh-token": {
-      "review": {
-        "reviewed_on": "2026-12-04",
-        "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "6e6a8e8b03bf6a1ca31df435fc0e8bc351afb7dc",
-        "reviewed_content_hash": "2ea031591b74ed709fefa72c6398304794716b29f838de6e2a89f570b25d6973",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-04; see #133."
       }
     },
     "posthaste/voice": {

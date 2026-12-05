@@ -56,16 +56,7 @@ function fixture() {
     }
   };
   for (const name of collections) {
-    collection(
-      name,
-      name === "posthaste"
-        ? [
-            "reddit-refresh-token",
-            "threads-refresh-token",
-            "tumblr-refresh-token",
-          ]
-        : [],
-    );
+    collection(name, name === "posthaste" ? ["refresh-token"] : []);
   }
   return {
     root,

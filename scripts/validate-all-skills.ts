@@ -29,11 +29,7 @@ for (const collection of targets) {
     }
   }
 }
-const explicitOnlySkills = [
-  "reddit-refresh-token",
-  "threads-refresh-token",
-  "tumblr-refresh-token",
-];
+const explicitOnlySkills = ["refresh-token"];
 const validator = fileURLToPath(
   new URL("./validate-skills.ts", import.meta.url),
 );

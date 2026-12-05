@@ -71,13 +71,13 @@ const SETUP_ACTIONS: Record<string, string[]> = {
     "Follow the prepare-link guide resources/network-setup/nostr.md: set the private key (64 hex characters or nsec1) and the relays as comma-separated wss:// URLs without quotes around each relay.",
   ],
   reddit: [
-    'Follow "Required reddit app setup" in the reddit-refresh-token skill, then use that skill to create the refresh token; set the client ID, client secret, user agent, and subreddit first.',
+    'Follow "Required reddit app setup" in the refresh-token skill reference references/reddit.md, then run refresh-token --network reddit to create the refresh token; set the client ID, client secret, user agent, and subreddit first.',
   ],
   threads: [
-    "Use the threads-refresh-token skill to create the access token and user ID; set the app ID and app secret first.",
+    "Follow references/threads.md in the refresh-token skill, then run refresh-token --network threads to create the access token and user ID; set the app ID and app secret first.",
   ],
   tumblr: [
-    "Use the tumblr-refresh-token skill to create the access and refresh tokens; set the consumer key, consumer secret, and blog identifier first.",
+    "Follow references/tumblr.md in the refresh-token skill, then run refresh-token --network tumblr to create the access and refresh tokens; set the consumer key, consumer secret, and blog identifier first.",
   ],
   facebook: [
     "Follow parts 2 to 4 of the prepare-link guide resources/network-setup/meta.md: create the Meta app, then copy the long-lived Page access token and the numeric Page ID into the dotenv file.",
@@ -98,7 +98,7 @@ const REAUTH_ACTIONS: Record<string, string[]> = {
     "Create a new access token: repeat part 2 of the prepare-link guide resources/network-setup/linkedin.md. LinkedIn tokens last 60 days.",
   ],
   reddit: [
-    "Run the reddit-refresh-token skill to authorise again in the browser. With REDDIT_AUTO_APPROVE=true it also requests the read and modposts scopes.",
+    "Run refresh-token --network reddit to authorise again in the browser. With REDDIT_AUTO_APPROVE=true it also requests the read and modposts scopes.",
   ],
   facebook: [
     "Get a new Page access token: repeat part 3 of the prepare-link guide resources/network-setup/meta.md from step 3.",
@@ -133,20 +133,20 @@ function refreshActions(network: string, input: NetworkReadinessInput) {
   if (network === "tumblr") {
     return input.canRefreshWithoutBrowser
       ? [
-          "Run tumblr-refresh-token with --refresh-existing --write-env. No browser is needed.",
+          "Run refresh-token --network tumblr --refresh-existing --write-env. No browser is needed.",
         ]
       : [
-          "Run the tumblr-refresh-token browser flow; no refresh token is stored.",
+          "Run the refresh-token --network tumblr browser flow; no refresh token is stored.",
         ];
   }
 
   if (network === "threads") {
     return input.expiry.state === "expired"
       ? [
-          "Run the threads-refresh-token browser flow. An expired Threads token cannot be refreshed with --refresh-existing.",
+          "Run the refresh-token --network threads browser flow. An expired Threads token cannot be refreshed with --refresh-existing.",
         ]
       : [
-          "Run threads-refresh-token with --refresh-existing --write-env before the token expires. No browser is needed.",
+          "Run refresh-token --network threads --refresh-existing --write-env before the token expires. No browser is needed.",
         ];
   }
 

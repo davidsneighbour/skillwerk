@@ -29,28 +29,16 @@ After the user approves a post, `node resources/post-crosspost.ts --record-appro
 Reddit uses:
 
 ```bash
-node skills/reddit-refresh-token/scripts/create-reddit-refresh-token.ts \
-  --write-env
+node skills/refresh-token/scripts/refresh-token.ts --network reddit --write-env
 ```
 
 It stores `REDDIT_REFRESH_TOKEN` in `~/.env` without printing it.
 
-Threads and Tumblr both reject `localhost`/`127.0.0.1` OAuth redirect URIs,
-so their token helpers use a hosted Netlify callback microsite instead of a
-local loopback server. See each skill's `auth-site/README.md` for the
-current deployed callback URL and deploy commands:
-
-* `skills/threads-refresh-token/auth-site/README.md`
-* `skills/tumblr-refresh-token/auth-site/README.md`
+Threads and Tumblr both reject `localhost`/`127.0.0.1` OAuth redirect URIs, so the same helper uses one shared hosted Netlify callback page for them instead of a local loopback server. See `skills/refresh-token/auth-site/README.md` for the deployed callback URL and deploy commands.
 
 ```bash
-node skills/threads-refresh-token/scripts/create-threads-refresh-token.ts \
-  --write-env \
-  --redirect-uri "<threads auth-site URL>/callback"
-
-node skills/tumblr-refresh-token/scripts/create-tumblr-refresh-token.ts \
-  --write-env \
-  --redirect-uri "<tumblr auth-site URL>/callback"
+node skills/refresh-token/scripts/refresh-token.ts --network threads --write-env
+node skills/refresh-token/scripts/refresh-token.ts --network tumblr --write-env
 ```
 
 Both store their tokens in `~/.env` without printing them. The hosted

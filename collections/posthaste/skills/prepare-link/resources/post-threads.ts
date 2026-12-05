@@ -147,12 +147,12 @@ function checkThreadsTokenExpiry(
 
   if (expiry.state === "expired") {
     throw new Error(
-      "THREADS_ACCESS_TOKEN_EXPIRES_AT is in the past. Run the threads-refresh-token browser flow before posting; --refresh-existing cannot renew an expired token.",
+      "THREADS_ACCESS_TOKEN_EXPIRES_AT is in the past. Run the refresh-token --network threads browser flow before posting; --refresh-existing cannot renew an expired token.",
     );
   }
 
   return expiry.state === "expiring"
-    ? `The Threads token expires at ${expiry.expiresAt}. Refresh it with threads-refresh-token --refresh-existing before it expires; after that, only the browser flow works.`
+    ? `The Threads token expires at ${expiry.expiresAt}. Refresh it with refresh-token --network threads --refresh-existing before it expires; after that, only the browser flow works.`
     : undefined;
 }
 

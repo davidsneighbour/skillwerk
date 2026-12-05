@@ -151,11 +151,11 @@ Review the opened X/Twitter compose window, attach the image manually if needed,
 
 ### Token-authenticated networks
 
-Reddit, Threads, Tumblr, Facebook Pages, and Instagram professional accounts use direct API integrations instead of Crosspost. Reddit, Threads, and Tumblr have companion refresh-token skills. Meta app authorisation and a Page access token are separate setup steps.
+Reddit, Threads, Tumblr, Facebook Pages, and Instagram professional accounts use direct API integrations instead of Crosspost. Reddit, Threads, and Tumblr share the companion `refresh-token` skill. Meta app authorisation and a Page access token are separate setup steps.
 
-* Reddit uses `reddit-refresh-token` to create a refresh token through a local loopback server. Posting needs either `REDDIT_ACCESS_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`, or `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REFRESH_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`.
-* Threads uses `threads-refresh-token` to create or refresh a long-lived access token. Posting needs `THREADS_ACCESS_TOKEN` and `THREADS_USER_ID`; app setup also uses `THREADS_APP_ID` and `THREADS_APP_SECRET`.
-* Tumblr uses `tumblr-refresh-token` to create or refresh OAuth2 credentials. Posting needs `TUMBLR_ACCESS_TOKEN` and `TUMBLR_BLOG_IDENTIFIER`; app setup also uses `TUMBLR_CONSUMER_KEY`, `TUMBLR_CONSUMER_SECRET`, and often `TUMBLR_REFRESH_TOKEN`.
+* Reddit uses `refresh-token --network reddit` to create a refresh token through a local loopback server. Posting needs either `REDDIT_ACCESS_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`, or `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REFRESH_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`.
+* Threads uses `refresh-token --network threads` to create or refresh a long-lived access token through the shared hosted callback page. Posting needs `THREADS_ACCESS_TOKEN` and `THREADS_USER_ID`; app setup also uses `THREADS_APP_ID` and `THREADS_APP_SECRET`.
+* Tumblr uses `refresh-token --network tumblr` to create or refresh OAuth2 credentials through the shared hosted callback page. Posting needs `TUMBLR_ACCESS_TOKEN` and `TUMBLR_BLOG_IDENTIFIER`; app setup also uses `TUMBLR_CONSUMER_KEY`, `TUMBLR_CONSUMER_SECRET`, and often `TUMBLR_REFRESH_TOKEN`.
 
 After setting up any of these networks, verify what Posthaste can see:
 
@@ -174,9 +174,7 @@ node skills/prepare-link/resources/post-crosspost.ts --info
 * `hashtags` generates hashtags from a URL or supplied text: 5 by default, a requested number, or all relevant tags in full mode, as plain tags or social-ready `#` hashtags. The `posthaste` router hands all hashtag requests to this skill.
 * `unsplash` searches, previews, selects, and tracks Unsplash photos with required attribution.
 * `voice` edits, rewrites, and reviews prose so it keeps the author's voice.
-* `reddit-refresh-token` creates Reddit OAuth credentials for direct Reddit posting.
-* `threads-refresh-token` creates or refreshes Threads API credentials.
-* `tumblr-refresh-token` creates or refreshes Tumblr OAuth2 credentials.
+* `refresh-token` creates or refreshes OAuth credentials for direct Reddit, Threads, and Tumblr posting. Each network has a provider module and a setup reference, so new networks can be added.
 
 ## The cabinet of @davidsneighbour's skills
 

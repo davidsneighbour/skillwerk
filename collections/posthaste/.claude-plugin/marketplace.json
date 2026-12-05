@@ -20,9 +20,7 @@
         "./skills/hashtags",
         "./skills/unsplash",
         "./skills/voice",
-        "./skills/reddit-refresh-token",
-        "./skills/threads-refresh-token",
-        "./skills/tumblr-refresh-token"
+        "./skills/refresh-token"
       ]
     }
   ]

@@ -18,11 +18,7 @@
     {
       "title": "Credential Helpers",
       "description": "OAuth setup skills for direct social network publishing.",
-      "skills": [
-        "reddit-refresh-token",
-        "threads-refresh-token",
-        "tumblr-refresh-token"
-      ]
+      "skills": ["refresh-token"]
     }
   ]
 }

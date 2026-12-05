@@ -183,7 +183,7 @@ function baseExplanation(network: string, error: unknown): string {
     return "A Meta permission is missing. Add it and generate the token again (see resources/network-setup/meta.md, part 3).";
   const scopes = /missing scopes: ([a-z, ]+) \(needs: ([a-z ]+)\)/.exec(raw);
   if (network === "reddit" && scopes)
-    return `The Reddit grant is missing scopes: ${scopes[1]}. Renew it: run the reddit-refresh-token skill again with --scope "${scopes[2]}". A refresh does not add scopes.`;
+    return `The Reddit grant is missing scopes: ${scopes[1]}. Renew it: run the refresh-token skill again with --network reddit --scope "${scopes[2]}". A refresh does not add scopes.`;
   if (network === "instagram" && /aspect ratio/.test(raw))
     return "Instagram requires a JPEG with an aspect ratio between 4:5 and 1.91:1; prepare and approve a suitable image.";
   if (/(?:EAI_AGAIN|ENOTFOUND)\s+https\b/i.test(raw))
@@ -199,7 +199,7 @@ function baseExplanation(network: string, error: unknown): string {
       return "Access token expired or invalid. Follow the LinkedIn token renewal section in SKILL.md.";
     if (network === "mastodon")
       return "Token revoked or for another instance. Create a new token on the instance named by MASTODON_HOST.";
-    return "Token expired or invalid. Renew credentials with the network's refresh-token skill.";
+    return "Token expired or invalid. Renew credentials with the refresh-token skill for this network.";
   }
   if (network === "mastodon" && /403/.test(raw))
     return "The Mastodon token cannot read the account. Add the profile or read:accounts scope to the application and copy the new token (see resources/network-setup/mastodon.md).";

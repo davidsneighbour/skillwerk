@@ -29,7 +29,7 @@ What each network reads:
 | Instagram | media fields `media_type`, `permalink`, `owner`, `alt_text` | owner equals `INSTAGRAM_USER_ID`; captions have no links, so the link is not checked |
 | Nostr | `REQ` by event ID on each relay in `NOSTR_RELAYS` | event `pubkey` equals the public key of `NOSTR_PRIVATE_KEY` |
 
-Reddit refuses the read with HTTP 403 when the grant has no `read` scope; the result then names the `reddit-refresh-token` command with the right scopes.
+Reddit refuses the read with HTTP 403 when the grant has no `read` scope; the result then names the `refresh-token --network reddit` command with the right scopes.
 
 `--record` appends one line with the results to the posted log. That line has a `verification` object and no `networks` object, so the duplicate check ignores it. The exit code is 3 when a network is `ambiguous` or `unverified`. Report:
 
