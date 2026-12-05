@@ -7,7 +7,7 @@ Network id: `tumblr`. Flow: hosted callback page (paste flow). `--refresh-existi
 The user needs a Tumblr app at [tumblr.com/oauth/apps](https://www.tumblr.com/oauth/apps). Tumblr does not accept `localhost` or `127.0.0.1` redirect URIs for this app, so the app's OAuth2 redirect URL must be the shared hosted callback page in [`../auth-site/`](../auth-site/README.md):
 
 ```text
-https://cute-starlight-2d4b0e.netlify.app/callback
+https://posthaste-tokenrefresh.netlify.app/callback
 ```
 
 The helper uses this URI by default. Tumblr requires the redirect URI in the authorization request to match the app registration exactly, including host, path, and trailing slash. If Tumblr shows a redirect URI error, ask the user for the registered redirect URI and rerun with `--redirect-uri` set to exactly that URI. The helper stores the URI it used as `TUMBLR_REDIRECT_URI`, so later runs reuse it.

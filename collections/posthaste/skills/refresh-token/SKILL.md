@@ -2,7 +2,7 @@
 name: refresh-token
 description: Create or refresh OAuth credentials for the prepare-link direct publishers on Reddit, Threads, and Tumblr, through a local loopback server or the shared hosted callback page, without printing tokens. Use when a network is missing its token values, when a Threads or Tumblr token has expired or is close to expiry, when a Reddit grant lacks scopes, or when the user asks to set up or renew credentials for one of these networks.
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
 ---
 
 Create or refresh OAuth credentials for one network of the `prepare-link` direct publishers, without exposing tokens in chat or terminal output. One helper serves all networks; the network is chosen with `--network`.
@@ -53,7 +53,7 @@ blog_identifier = "TUMBLR_BLOG_IDENTIFIER"
 
 The redirect URI comes from `--redirect-uri`, then the saved `<NETWORK>_REDIRECT_URI`, then the network default. The helper prints the URI and its source before it opens the browser, and stores the URI it used after a successful browser flow, so later runs use the same one. The helper never changes the URI by itself.
 
-The hosted networks share one callback page in [`auth-site/`](auth-site/README.md), deployed at `https://cute-starlight-2d4b0e.netlify.app/callback`. Register that URI in each hosted network's app.
+The hosted networks share one callback page in [`auth-site/`](auth-site/README.md), deployed at `https://posthaste-tokenrefresh.netlify.app/callback`. Register that URI in each hosted network's app.
 
 ## Workflow
 

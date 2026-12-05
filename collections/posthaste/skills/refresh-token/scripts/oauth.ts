@@ -29,7 +29,7 @@ import { expandHomePath } from "../../posthaste-config/resources/config.ts";
 
 /** Hosted callback page in `auth-site/`, shared by all hosted networks. */
 export const HOSTED_CALLBACK_URI =
-  "https://cute-starlight-2d4b0e.netlify.app/callback";
+  "https://posthaste-tokenrefresh.netlify.app/callback";
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 

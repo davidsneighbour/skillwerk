@@ -13,13 +13,13 @@ Static OAuth callback microsite for the `refresh-token` skill, deployed as one N
 ## Currently deployed at
 
 ```text
-https://cute-starlight-2d4b0e.netlify.app
+https://posthaste-tokenrefresh.netlify.app
 ```
 
 This URL is the `HOSTED_CALLBACK_URI` default in `scripts/oauth.ts`. Register its `/callback` path as the redirect URI in each hosted network's app:
 
 ```text
-https://cute-starlight-2d4b0e.netlify.app/callback
+https://posthaste-tokenrefresh.netlify.app/callback
 ```
 
 Netlify account: `quickies`. The `.netlify/` link state in this folder is ignored by Git. On a new machine, run `netlify link --id c77b009c-2b09-43dd-b807-019513602ba1` to reuse this site. A fresh `netlify sites:create` mints a new URL; if you do that, update `HOSTED_CALLBACK_URI`, this file, the network references, and the redirect URI in every hosted network's app.

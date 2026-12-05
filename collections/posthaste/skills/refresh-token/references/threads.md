@@ -7,7 +7,7 @@ Network id: `threads`. Flow: hosted callback page (paste flow). `--refresh-exist
 The user needs a Meta app with the Threads API enabled. Meta rejects `localhost` and `127.0.0.1` redirect URIs for this app type (`URL Blocked: This redirect failed because the redirect URI is not whitelisted`), so the app's OAuth redirect URI must be the shared hosted callback page in [`../auth-site/`](../auth-site/README.md):
 
 ```text
-https://cute-starlight-2d4b0e.netlify.app/callback
+https://posthaste-tokenrefresh.netlify.app/callback
 ```
 
 The helper uses this URI by default. Threads requires the redirect URI in the authorization request to match the app registration exactly, including host, path, and trailing slash. If Threads shows a redirect URI error, ask the user for the registered redirect URI and rerun with `--redirect-uri` set to exactly that URI. The helper stores the URI it used as `THREADS_REDIRECT_URI`, so later runs reuse it.
