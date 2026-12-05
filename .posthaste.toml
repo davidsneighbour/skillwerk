@@ -1,0 +1,10 @@
+version = 1
+
+[credentials]
+use_global = false
+
+[posting]
+default_networks = ["mastodon", "bluesky"]
+
+[paths]
+posted_log = ".posthaste/posted.jsonl"
