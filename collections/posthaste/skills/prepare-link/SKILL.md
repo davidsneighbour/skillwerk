@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "1.14.2"
+  version: "1.15.0"
 ---
 
 Turn a single URL into one confirmed social post: fetch the page's own metadata and article image (a screenshot only as a fallback), draft an interesting long-form post in Patrick's voice with topic hashtags, attach the selected image on networks that support images, publish through `@humanwhocodes/crosspost` or direct platform APIs only after explicit confirmation, and log each network so the URL does not get reposted to the same place later.
@@ -61,7 +61,7 @@ If the user runs `/prepare-link info` or asks for the current posting setup, pri
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" --info
 ```
 
-The output shows the configuration files, the dotenv and posted-log paths, the default networks, and the settings and environment variable names of each network. The full list is in [`resources/network-reference.md`](resources/network-reference.md#info-output).
+The output shows the configuration files, the dotenv and posted-log paths, the default networks, the settings, environment variable names, and public profile link of each network, and the OAuth redirect URIs of the `refresh-token` helper, including the shared hosted callback URL. The `posthaste` router turns it into an overview for `/posthaste info`. The full list is in [`resources/network-reference.md`](resources/network-reference.md#info-output).
 
 Never print environment variable values, access tokens, private keys, relay URLs if they contain credentials, or other secret material.
 

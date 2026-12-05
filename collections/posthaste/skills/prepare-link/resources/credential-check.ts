@@ -31,6 +31,10 @@ export function credentialRule(
   key: string,
   value: string,
 ): { error?: string; warning?: string } {
+  if (key === "profile_url" && !/^https:\/\/[^\s/]+/iu.test(value))
+    return {
+      error: "Use the full public profile URL, starting with https://.",
+    };
   const host =
     /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?::[0-9]{1,5})?$/i;
   if (key === "host" && ["mastodon", "bluesky"].includes(network)) {

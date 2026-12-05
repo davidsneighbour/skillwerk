@@ -94,6 +94,8 @@ INSTAGRAM_USER_ID
 META_GRAPH_API_VERSION
 ```
 
+Every network also accepts an optional public profile link, `<NETWORK>_PROFILE_URL` (semantic key `profile_url`, for example `MASTODON_PROFILE_URL`). It must be a full `https://` URL. `--info` shows it, or a link derived from stored public values when it is not set.
+
 The default dotenv path is `~/.env`. The TOML key `[paths].dotenv` overrides it, a `CROSSPOST_DOTENV` value already set in the environment overrides the TOML value, and the explicit `--dotenv` argument overrides all of them. The helper then runs Crosspost with `CROSSPOST_DOTENV` set to this effective path, so Crosspost and the direct scripts read the same file.
 
 Crosspost reads fixed variable names such as `MASTODON_ACCESS_TOKEN`. When TOML renames one of these variables, for example `[networks.mastodon.env] access_token = "POSTHASTE_MASTODON_TOKEN"`, the helper copies the value of the configured variable to the name Crosspost reads, in the Crosspost child process only. `--dry-run` prints the name mapping, never the value.
@@ -165,5 +167,7 @@ The info output must include:
 * Crosspost-backed network names
 * direct API network names
 * unsupported network names, currently an empty list
+* `profileLink` for each network: a public `url` with `kind` (`profile`, or `target` for the Reddit subreddit) and `source` (`configured` from `<NETWORK>_PROFILE_URL`, or `derived` from the stored Bluesky handle, Threads username, Tumblr blog, or Facebook Page ID), or a `note` that names the variable to set
+* `oauthRedirects`: whether the `refresh-token` skill is installed, the shared hosted callback URLs, and for each network its redirect URI, flow (`loopback` or `hosted`), source (`default` or the saved variable), whether `--refresh-existing` works, and where to register the URI
 
-Never print environment variable values, access tokens, private keys, relay URLs if they contain credentials, or other secret material.
+Profile links and redirect URIs are public and may be printed. Never print other environment variable values, access tokens, private keys, relay URLs if they contain credentials, or other secret material.

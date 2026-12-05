@@ -1,8 +1,8 @@
 ---
 name: posthaste
-description: Route the Posthaste social publishing skill set. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
+description: Route the Posthaste social publishing skill set and show the Posthaste setup overview with `info`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
 Use this router skill to choose the right Posthaste workflow.
@@ -14,6 +14,7 @@ skill. Explicit values in the current user request always take precedence over
 configuration. Do not turn this implicit lookup into a questionnaire merely
 because no config file exists; consuming-skill defaults remain valid.
 
+* Answer `/posthaste info`, and questions about which networks, accounts, or OAuth callback URLs Posthaste uses, with the [Info command](#info-command).
 * Use `structure` when the user supplies a draft or notes and wants help choosing a post type, cleaning up the material, or applying a structured layout. It produces drafts only and does not start publication.
 * Use `posthaste-config` when the user wants to inspect, validate, initialise,
   or edit Posthaste configuration, or when another Posthaste skill needs
@@ -28,6 +29,22 @@ because no config file exists; consuming-skill defaults remain valid.
 
 Never publish, write credentials, automate login, or click final publish
 controls without explicit confirmation from the user.
+
+## Info command
+
+For `/posthaste info`, show an overview of the Posthaste setup. Do not start a draft or a publishing run. Run the `prepare-link` info helper; it works offline and makes no network requests:
+
+```bash
+node "$POSTHASTE_RESOURCES/post-crosspost.ts" --info
+```
+
+Present the JSON result in this order:
+
+1. **Configuration**: global and project config paths and whether they exist, the dotenv path, the posted-log path, the workspace, the default networks, and any `warnings`.
+2. **Networks**: a table with one row for each network in `supportedNetworks`: enabled, configured (or the `missingEnv` names), transport, and the link from `profileLink`. Show a `target` link as the posting target (for Reddit, the subreddit), not as a profile. When `profileLink` has no URL, show its `note`.
+3. **OAuth callback**: from `oauthRedirects`. Show every URL in `hostedCallbackUrls` as the URL to register as the OAuth redirect URI in the hosted networks' apps, then one row for each network: redirect URI, flow (`loopback` or `hosted`), source, whether `--refresh-existing` works, and the `registerAt` link. If `installed` is false, say that the `refresh-token` skill is not installed.
+
+Offer the readiness check as the next step when a network is not configured. Profile links, redirect URIs, and environment variable names are not secret; never show token, secret, or key values.
 
 ## Ask every question in the main conversation
 

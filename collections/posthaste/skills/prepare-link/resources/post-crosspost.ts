@@ -5,7 +5,7 @@ import { existsSync, constants as fsConstants } from "node:fs";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   expandHomePath,
   fileExists,
@@ -46,6 +46,7 @@ import {
   type PostedRecord,
   readLog,
 } from "./posted-log.ts";
+import { type ProfileLink, profileLink } from "./profile-links.ts";
 import {
   checkNpmCache,
   classifyNetwork,
@@ -241,7 +242,7 @@ const CROSSPOST_NETWORKS = (
 const DIRECT_NETWORKS = (Object.keys(SUPPORTED_NETWORKS) as Network[]).filter(
   (network) => SUPPORTED_NETWORKS[network].transport === "direct",
 );
-const DEFAULT_NETWORK_ENV: Record<Network, Record<string, string>> = {
+const BASE_NETWORK_ENV: Record<Network, Record<string, string>> = {
   facebook: META_ENV.facebook,
   instagram: META_ENV.instagram,
   mastodon: {
@@ -285,6 +286,18 @@ const DEFAULT_NETWORK_ENV: Record<Network, Record<string, string>> = {
     refresh_token: "TUMBLR_REFRESH_TOKEN",
   },
 };
+/** Every network also accepts an optional public `profile_url` for `--info`. */
+const DEFAULT_NETWORK_ENV = Object.fromEntries(
+  (Object.keys(BASE_NETWORK_ENV) as Network[]).map(
+    (network): [Network, Record<string, string>] => [
+      network,
+      {
+        ...BASE_NETWORK_ENV[network],
+        profile_url: `${network.toUpperCase()}_PROFILE_URL`,
+      },
+    ],
+  ),
+) as Record<Network, Record<string, string>>;
 const PREPARE_LINK_DEFAULTS: PosthasteConfigDefaults = {
   paths: {
     dotenv: DEFAULT_DOTENV_PATH,
@@ -944,6 +957,85 @@ function getConfiguredNetworks(
   );
 }
 
+interface RefreshTokenProvider {
+  id: string;
+  label: string;
+  appSettingsUrl: string;
+  defaultRedirectUri: string;
+  envDefaults: Record<string, string>;
+  refresh?: unknown;
+}
+
+const REFRESH_TOKEN_PROVIDERS = join(
+  RESOURCE_DIR,
+  "..",
+  "..",
+  "refresh-token",
+  "scripts",
+  "providers",
+  "index.ts",
+);
+
+/**
+ * OAuth redirect URIs of the refresh-token helper: the URI each network
+ * uses, where it comes from, and where to register it. Redirect URIs are
+ * not secrets.
+ */
+export async function oauthRedirectInfo(
+  config: ResolvedPosthasteConfig,
+  dotenvValues: Record<string, string>,
+  providersPath = REFRESH_TOKEN_PROVIDERS,
+): Promise<Record<string, unknown>> {
+  if (!existsSync(providersPath))
+    return {
+      helper: "refresh-token",
+      installed: false,
+      note: "The refresh-token skill is not installed, so no OAuth redirect URIs are known.",
+    };
+
+  const { PROVIDERS } = (await import(pathToFileURL(providersPath).href)) as {
+    PROVIDERS: Record<string, RefreshTokenProvider>;
+  };
+  const networks = Object.fromEntries(
+    Object.values(PROVIDERS).map((provider) => {
+      const envName =
+        config.networks[provider.id]?.env.redirect_uri ??
+        provider.envDefaults.redirect_uri ??
+        `${provider.id.toUpperCase()}_REDIRECT_URI`;
+      const saved = getEnvValue(envName, dotenvValues);
+      const redirectUri = saved || provider.defaultRedirectUri;
+      const hostname = new URL(redirectUri).hostname;
+      return [
+        provider.id,
+        {
+          label: provider.label,
+          redirectUri,
+          source: saved ? `saved in ${envName}` : "default",
+          flow: ["127.0.0.1", "localhost", "[::1]", "::1"].includes(hostname)
+            ? "loopback"
+            : "hosted",
+          refreshWithoutBrowser: Boolean(provider.refresh),
+          registerAt: provider.appSettingsUrl,
+        },
+      ];
+    }),
+  );
+  const hostedCallbackUrls = [
+    ...new Set(
+      Object.values(networks)
+        .filter((entry) => entry.flow === "hosted")
+        .map((entry) => entry.redirectUri),
+    ),
+  ];
+
+  return {
+    helper: "refresh-token",
+    installed: true,
+    hostedCallbackUrls,
+    networks,
+  };
+}
+
 async function printInfo(
   cliConfig: CliConfig,
   config: ResolvedPosthasteConfig,
@@ -959,6 +1051,16 @@ async function printInfo(
       const networkConfig = SUPPORTED_NETWORKS[network];
       const missingEnv = bestMissingEnv(config, network, dotenvValues);
       const env = config.networks[network]?.env ?? {};
+      const link: ProfileLink = profileLink(
+        network,
+        Object.fromEntries(
+          Object.keys(DEFAULT_NETWORK_ENV[network]).map((key) => [
+            key,
+            getEnvValue(configuredEnvName(config, network, key), dotenvValues),
+          ]),
+        ),
+        configuredEnvName(config, network, "profile_url"),
+      );
 
       return [
         network,
@@ -984,6 +1086,7 @@ async function printInfo(
           ),
           requiredEnvOptions: envRequirementGroups(config, network),
           missingEnv,
+          profileLink: link,
           networkSpecificDraftSuffix: `.${network}.md`,
         },
       ];
@@ -1015,6 +1118,7 @@ async function printInfo(
             ? cliConfig.targetNetworks
             : undefined,
         configuredNetworks,
+        oauthRedirects: await oauthRedirectInfo(config, dotenvValues),
         supportedNetworks: networkInfo,
         crosspostNetworks: CROSSPOST_NETWORKS,
         directApiNetworks: DIRECT_NETWORKS,
