@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
-import { platform } from "node:os";
 import { resolve } from "node:path";
 import type twitterText from "twitter-text";
+import { openBrowser } from "../../posthaste-config/resources/browser.ts";
+import { loadPosthasteConfig } from "../../posthaste-config/resources/config.ts";
 import {
   expandHomePath,
   printJson,
@@ -45,7 +45,7 @@ Options:
                            image file through this link.
   --message-file <path>   File containing the post text.
   --max-chars <n>         Weighted-length limit to validate against. Default: ${DEFAULT_MAX_CHARS}.
-  --open                  Try to open the link in the default browser.
+  --open                  Open using the configured launcher or system browser.
   --help                  Show this help text.
 
 Output:
@@ -160,34 +160,6 @@ function buildIntentUrl(message: string): string {
   return `${INTENT_BASE_URL}?${params.toString()}`;
 }
 
-function openCommandForPlatform(): { command: string; args: string[] } {
-  switch (platform()) {
-    case "darwin":
-      return { command: "open", args: [] };
-    case "win32":
-      return { command: "cmd", args: ["/c", "start", ""] };
-    default:
-      return { command: "xdg-open", args: [] };
-  }
-}
-
-async function tryOpen(url: string): Promise<boolean> {
-  const openCommand = openCommandForPlatform();
-
-  return new Promise((resolvePromise) => {
-    const child = spawn(openCommand.command, [...openCommand.args, url], {
-      stdio: "ignore",
-      detached: true,
-    });
-
-    child.on("error", () => resolvePromise(false));
-    child.on("spawn", () => {
-      child.unref();
-      resolvePromise(true);
-    });
-  });
-}
-
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const message = await readMessageText(config);
@@ -212,7 +184,9 @@ async function main(): Promise<void> {
   }
 
   const intentUrl = buildIntentUrl(message);
-  const opened = config.open ? await tryOpen(intentUrl) : false;
+  if (config.open)
+    await openBrowser(intentUrl, await loadPosthasteConfig(), "x");
+  const opened = config.open;
 
   printJson({
     network: "twitter",

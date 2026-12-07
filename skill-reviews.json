@@ -501,11 +501,11 @@
     },
     "posthaste/prepare-link": {
       "review": {
-        "reviewed_on": "2026-12-05",
+        "reviewed_on": "2026-12-07",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "9588293897035f993f65f63a7e3c3afd8a4a4eb6",
-        "reviewed_content_hash": "5ef1d538770a95fb083e794f86f306b0303ceffa03a13b13d27cc91e48810497",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #157."
+        "reviewed_commit": "24464314831080b1ce689a51aaee95addd599bc2",
+        "reviewed_content_hash": "b76e22afbee30cb9a107019a0420715b33fe24b5c2bc6b66f573c1cbbc9ecf22",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-07; see #160."
       }
     },
     "posthaste/structure": {
