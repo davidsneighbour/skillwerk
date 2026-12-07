@@ -2,7 +2,7 @@
 
 # Skillwerk documentation website
 
-Static Astro documentation for `https://skillwerk.dnbhub.xyz`. Netlify account setup, domain configuration, and production deployment remain with the site owner.
+Static Astro documentation for `https://skillwerk.dnbhub.xyz`. The documentation deploys to the dedicated `skillwerk-dnbhub` Netlify site. The intended custom domain is `https://skillwerk.dnbhub.xyz`.
 
 ## Local development
 
@@ -35,4 +35,22 @@ Collection headers and cards import the existing images from `.github/assets/ima
 
 The root `netlify.toml` selects `website/` as the base, runs the Astro check and static build, and publishes `dist/` relative to that base. Use a full checkout: catalogue generation needs the sibling `collections/` directory and repository artwork. The site needs no server adapter, API keys, or environment secrets.
 
-Connect this repository in Netlify, then assign `skillwerk.dnbhub.xyz` and complete the domain's DNS setup. Those external steps have not been performed. Local builds use the intended production URL for canonical links.
+### Deploy from the command line
+
+The deployment task uses the installed Netlify CLI (verified with version 27.23.0). Sign in to the `dnb@davids-neighbour.com` account, or select that existing session:
+
+```sh
+netlify switch --email dnb@davids-neighbour.com
+npm run docs:deploy
+```
+
+Run these commands from the repository root. `docs:deploy` checks the Astro source, builds the current documentation, and uploads only `website/dist/` as a production deployment. A failed check or build stops the upload. The task names the site ID explicitly, so it does not depend on an ignored machine-local site link.
+
+* Site: `skillwerk-dnbhub`
+* Site ID: `5eee7648-6e41-46ec-a1aa-547cf2dc7d62`
+* Published URL: [Skillwerk documentation](https://skillwerk-dnbhub.netlify.app)
+* Dashboard: [Netlify site dashboard](https://app.netlify.com/projects/skillwerk-dnbhub)
+
+The task publishes the current working collection metadata, including local edits; review the worktree before deploying. It does not commit or push source files. Netlify authentication stays in the CLI's local account store and is never added to the repository.
+
+Custom-domain and DNS setup for `skillwerk.dnbhub.xyz` are separate from this command. Canonical links use that intended production domain. The site currently uses manual CLI deployments; repository-triggered builds have not been connected.

@@ -43,7 +43,8 @@
     "docs:dev": "npm --prefix website run dev",
     "docs:check": "npm --prefix website run check",
     "docs:build": "npm --prefix website run build",
-    "docs:preview": "npm --prefix website run preview"
+    "docs:preview": "npm --prefix website run preview",
+    "docs:deploy": "npm --prefix website run deploy"
   },
   "workspaces": [
     "collections/*"

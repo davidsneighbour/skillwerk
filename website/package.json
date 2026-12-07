@@ -6,7 +6,8 @@
     "dev": "astro dev --host 0.0.0.0",
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0",
-    "check": "astro check"
+    "check": "astro check",
+    "deploy": "npm run check && npm run build && netlify deploy --no-build --prod --dir dist --site 5eee7648-6e41-46ec-a1aa-547cf2dc7d62"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.1",
