@@ -40,6 +40,13 @@ const previous = index > 0 ? pageNavigation[index - 1] : undefined;
 const next = index >= 0 ? pageNavigation[index + 1] : undefined;
 const active = (href: string) =>
   pathname === href ? ("page" as const) : undefined;
+const activeCollection = collections.find((item) => item.id === collection);
+const activeSkills = skills.filter((skill) => skill.collection === collection);
+// The collection link is the current page on its overview, and the current
+// section on its skill and guide pages.
+const collectionCurrent = (id: string) =>
+  active(`/collections/${id}/`) ??
+  (id === collection ? ("true" as const) : undefined);
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -64,9 +71,9 @@ const active = (href: string) =>
           <summary>Browse documentation</summary>
           <nav aria-label="Documentation">
             <div class="nav-group"><p>Start here</p><a href="/" aria-current={active('/')}>Welcome to Skillwerk</a><a href="/getting-started/" aria-current={active('/getting-started/')}>Install and first steps</a><a href="/skills/" aria-current={active('/skills/')}>All {skills.length} skills</a></div>
-            <div class="nav-group"><p>The collections</p>{collections.map((item) => <a href={`/collections/${item.id}/`} aria-current={active(`/collections/${item.id}/`)}><span class={`collection-dot ${item.id}`}></span>{item.name}<span class="nav-count">{skills.filter((skill) => skill.collection === item.id).length}</span></a>)}</div>
-            <div class="nav-group"><p>Posthaste handbook</p>{guides.map((guide) => <a href={`/posthaste/${guide.slug}/`} aria-current={active(`/posthaste/${guide.slug}/`)}>{guide.title}</a>)}</div>
-            {collection && <div class="nav-group skill-nav"><p>{collections.find((item) => item.id === collection)?.name} skills</p>{skills.filter((skill) => skill.collection === collection).map((skill) => <a href={skill.href} aria-current={active(skill.href)}>{skill.name}</a>)}</div>}
+            <div class="nav-group"><p>The collections</p>{collections.map((item) => <a href={`/collections/${item.id}/`} aria-current={collectionCurrent(item.id)}><span class={`collection-dot ${item.id}`}></span>{item.name}<span class="nav-count">{skills.filter((skill) => skill.collection === item.id).length}</span></a>)}</div>
+            {activeCollection?.id === "posthaste" && <div class="nav-group"><p>Posthaste handbook</p>{guides.map((guide) => <a href={`/posthaste/${guide.slug}/`} aria-current={active(`/posthaste/${guide.slug}/`)}>{guide.title}</a>)}</div>}
+            {activeCollection && <div class="nav-group skill-nav"><p>{activeCollection.name} skills</p>{activeSkills.map((skill) => <a href={skill.href} aria-current={active(skill.href)}>{skill.name}</a>)}</div>}
           </nav>
         </details>
         <div class="sidebar-note">A cabinet of useful skills.<br />By <a href="https://github.com/davidsneighbour">@davidsneighbour</a></div>
