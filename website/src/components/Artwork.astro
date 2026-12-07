@@ -1,0 +1,42 @@
+---
+import { Picture } from "astro:assets";
+import { artworkFor, type Crop, cropRatio } from "../data/artwork";
+
+interface Props {
+  collection: string;
+  crop: Crop;
+  /** Rendered widths for srcset; each is cropped to the exact ratio. */
+  widths: number[];
+  sizes: string;
+  alt: string;
+  class?: string;
+  loading?: "eager" | "lazy";
+}
+
+const {
+  collection,
+  crop,
+  widths,
+  sizes,
+  alt,
+  class: className,
+  loading = "lazy",
+} = Astro.props;
+const { src, position = "centre" } = artworkFor(collection, crop);
+const width = Math.max(...widths);
+const height = Math.round(width / cropRatio[crop]);
+---
+<Picture
+  src={src}
+  width={width}
+  height={height}
+  widths={widths}
+  sizes={sizes}
+  fit="cover"
+  position={position}
+  formats={["avif"]}
+  fallbackFormat="webp"
+  alt={alt}
+  class={className}
+  loading={loading}
+/>

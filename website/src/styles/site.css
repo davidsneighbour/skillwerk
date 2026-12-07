@@ -341,10 +341,17 @@ li {
   font-size: 15px;
   font-weight: 500;
 }
+.featured picture,
+.collection-card picture {
+  display: block;
+}
+/* Portrait (4:5) artwork with a centred subject fills the image half. */
 .featured img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 .section-heading {
   display: flex;
@@ -378,11 +385,14 @@ li {
 .collection-card:hover {
   border-color: #957747;
 }
+/* Wide (3:1) artwork. Cover keeps the centred subject if a source differs. */
 .collection-card img {
   display: block;
   width: 100%;
-  height: 165px;
+  height: auto;
+  aspect-ratio: 3 / 1;
   object-fit: cover;
+  object-position: center;
 }
 .collection-card > div {
   padding: 22px 24px;
@@ -400,8 +410,9 @@ li {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 310px;
+  aspect-ratio: 3 / 1;
   object-fit: cover;
+  object-position: center;
   border-radius: 10px;
   margin: 24px 0 40px;
 }
@@ -659,14 +670,8 @@ th {
   .featured h2 {
     font-size: 32px;
   }
-  .featured img {
-    object-position: center;
-  }
   .collection-grid {
     gap: 18px;
-  }
-  .collection-card img {
-    height: 130px;
   }
   .collection-card > div {
     padding: 18px;
@@ -681,14 +686,10 @@ th {
     flex-direction: column-reverse;
   }
   .featured img {
-    height: 160px;
-    object-position: center 40%;
+    height: 240px;
   }
   .collection-grid {
     grid-template-columns: 1fr;
-  }
-  .collection-card img {
-    height: 180px;
   }
   .hero-actions {
     gap: 18px;

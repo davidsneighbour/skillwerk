@@ -28,6 +28,12 @@ Use `src/components/CodeBlock.astro` for every code block. It renders at build t
 
 Scrollbars use the standard `scrollbar-color` and `scrollbar-width` properties, with a `::-webkit-scrollbar` fallback for browsers that do not support them. The page uses a full-width scrollbar; the sidebar, code blocks, and tables use thin ones. The thumb keeps a contrast ratio of at least 3:1 on the paper.
 
+## Collection artwork
+
+Each collection has two crops with the subject centred: a 3:1 wide crop for banners and card headers, and a 4:5 portrait crop for the image half of a split card, such as the Posthaste introduction on the home page. The `Artwork` component renders them with Astro's `<Picture>` as AVIF with a WebP fallback, at several widths for `srcset`. It crops every width to the exact ratio, so a correct source file passes through unchanged.
+
+Import only artwork that a page renders. Astro copies every imported image that it does not resize into the build unchanged, several megabytes each. The sized files for Fettle, Gallimaufry, and Posthaste are not usable yet: Fettle's are copies of Gallimaufry's, and the Gallimaufry and Posthaste crops repeat or stretch parts of the scene. Until new crops exist, these collections use their original images, cropped during the build.
+
 ## Logo placements
 
 The top-left home link uses the canonical horizontal book-and-quill SVG with its uppercase lettering and flourish. It scales down on narrow screens to leave room for the navigation links. Each page ends its article with the canonical square logo, centred before previous/next navigation as a decorative end-mark. Both SVGs are imported from `.github/assets/images/skillwerk/brand/masters/`; the website does not maintain separate copies. The end-mark has empty alternative text and is hidden from assistive technology because it adds no new content. The browser favicon imports the kit's simplified book-and-quill app icon, using a parchment tile for visibility in light and dark browser tabs.

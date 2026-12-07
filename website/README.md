@@ -29,7 +29,7 @@ The production output is `website/dist/`. The website has its own pinned depende
 
 The skill references summarise metadata and link to the full source instructions on GitHub. They do not reproduce bundled operating instructions. Private configuration, credential files, voice profiles, and local workspaces are not content sources.
 
-Collection headers and cards import the existing images from `.github/assets/images/skillwerk/`. Astro generates optimised images; do not duplicate the original artwork into `public/`. Fontsource packages supply locally served Bricolage Grotesque and Fraunces fonts.
+Collection banners, cards, and split cards use the artwork in `.github/assets/images/skillwerk/<collection>/`, registered in `src/data/artwork.ts` and rendered with `src/components/Artwork.astro`. Do not duplicate the original artwork into `public/`. Fontsource packages supply locally served Bricolage Grotesque and Fraunces fonts.
 
 ## Netlify
 
