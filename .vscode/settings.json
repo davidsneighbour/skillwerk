@@ -6,6 +6,7 @@
       "path": "${workspaceFolder}/.vscode/dictionary.txt"
     }
   },
+  "vale.valeCLI.config": "${workspaceFolder}/.vale.ini",
   "workbench.colorCustomizations": {
     "activityBar.activeBackground": "#ff7d33",
     "activityBar.activeBorder": "#15202b",
@@ -35,7 +36,7 @@
     "statusBar.inactiveBackground": "#ff5c00",
     "activityBarTop.activeBorder": "#e7e7e7",
     "activityBarTop.foreground": "#e7e7e7",
-    "activityBarTop.inactiveForeground": "#e7e7e799",
+    "activityBarTop.inactiveForeground": "#e7e7e799"
   },
   "peacock.color": "#ff5c00"
 }
