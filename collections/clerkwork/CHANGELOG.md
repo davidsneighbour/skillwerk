@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.0.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv2.10.0...clerkwork%2Fv3.0.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* **posthaste-config:** publishing, credential checks, and token helpers stop
+  in projects without a .posthaste.toml that sets
+  [credentials].use_global, and the global ~/.env loads only with
+  use_global = true.
+
+### Feat
+
+* **posthaste-config:** require per-project setup and credential source ([14fe5ea](https://github.com/davidsneighbour/skillwerk/commit/14fe5eae8ba8663056dda9504f11fad7c9968dd8)), closes [#154](https://github.com/davidsneighbour/skillwerk/issues/154)
+* **posthaste:** add a doctor command that checks system and project requirements ([d9705d8](https://github.com/davidsneighbour/skillwerk/commit/d9705d866066e78a864d6d4d7864362156a90989)), closes [#157](https://github.com/davidsneighbour/skillwerk/issues/157)
+* **posthaste:** show profile links and OAuth callback in info ([e9efe2b](https://github.com/davidsneighbour/skillwerk/commit/e9efe2bf3294e82ed725d1526b23c9ff407c8d9d)), closes [#153](https://github.com/davidsneighbour/skillwerk/issues/153)
+
+### Refactor
+
+* **refresh-token:** merge network token helpers into one skill ([9647306](https://github.com/davidsneighbour/skillwerk/commit/964730603c068232aa05a81a422208c16813515c)), closes [#152](https://github.com/davidsneighbour/skillwerk/issues/152)
+
 ## [2.10.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv2.9.0...clerkwork%2Fv2.10.0) (2026-12-04)
 
 ### Feat
