@@ -9,3 +9,6 @@
 (?i)Posthaste
 (?i)Skillwerk
 (?i)Synchwork
+bootstrap(per)?
+Docker
+Dependabot
