@@ -9,6 +9,8 @@
   --line: #cfbea0;
   --accent: #70451f;
   --wash: #e9dcc0;
+  --scroll-thumb: #8b7252;
+  --scroll-thumb-hover: #87552b;
   font-family: "Bricolage Grotesque Variable", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -17,10 +19,54 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scrollbar-color: var(--scroll-thumb) var(--paper);
+}
 body {
+  /* Lengths in ch resolve against the 17px body text, so 60ch is the reading measure. */
+  --rail: 276px;
+  --measure: 60ch;
+  --gutter: 56px;
+  --layout: calc(var(--rail) + var(--measure) + 2 * var(--gutter));
   margin: 0;
   font-size: 17px;
   line-height: 1.65;
+}
+.sidebar,
+pre,
+.table-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+/* Fallback for browsers without the standard scrollbar properties. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--paper);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 3px solid var(--paper);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+  }
+  :is(.sidebar, pre, .table-wrap)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  :is(.sidebar, pre, .table-wrap)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :is(.sidebar, pre, .table-wrap)::-webkit-scrollbar-thumb {
+    border-width: 2px;
+    border-color: transparent;
+    background-clip: padding-box;
+  }
 }
 a {
   color: var(--accent);
@@ -54,7 +100,7 @@ input {
 }
 .topbar {
   height: 88px;
-  padding: 0 42px;
+  padding: 0 max(42px, calc((100% - var(--layout)) / 2));
   background: var(--paper);
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -89,17 +135,19 @@ input {
 }
 .workspace {
   display: grid;
-  grid-template-columns: 276px minmax(0, 1fr);
+  grid-template-columns: var(--rail) minmax(
+      0,
+      calc(var(--measure) + 2 * var(--gutter))
+    );
+  justify-content: center;
 }
 .sidebar {
   position: sticky;
   top: 88px;
   height: calc(100dvh - 88px);
   overflow-y: auto;
-  background: var(--sidebar);
   border-right: 1px solid var(--line);
   padding: 30px 22px;
-  scrollbar-width: thin;
 }
 .browse summary {
   cursor: pointer;
@@ -170,9 +218,7 @@ input {
   color: inherit;
 }
 main {
-  width: 100%;
-  max-width: 1300px;
-  padding: 35px clamp(26px, 5.5vw, 94px) 0;
+  padding: 35px var(--gutter) 0;
   min-width: 0;
 }
 .breadcrumb {
@@ -208,7 +254,7 @@ h2 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(46px, 5.5vw, 84px);
+  font-size: clamp(44px, 5vw, 64px);
   margin: 0 0 28px;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -390,7 +436,7 @@ li {
   margin-top: 12px;
 }
 .skill-title {
-  font-size: clamp(36px, 4.3vw, 66px);
+  font-size: clamp(36px, 4vw, 54px);
 }
 pre {
   border: 1px solid var(--line);
@@ -526,20 +572,13 @@ th {
 :target {
   scroll-margin-top: 110px;
 }
-@media (min-width: 1700px) {
-  main {
-    margin-inline: auto;
-  }
-}
 @media (max-width: 1100px) {
-  .workspace {
-    grid-template-columns: 240px minmax(0, 1fr);
+  body {
+    --rail: 240px;
+    --gutter: 32px;
   }
   .sidebar {
     padding: 26px 14px;
-  }
-  main {
-    padding-inline: 32px;
   }
   .featured {
     grid-template-columns: 1.4fr 1fr;
@@ -579,6 +618,7 @@ th {
   .sidebar {
     position: static;
     height: auto;
+    background: var(--sidebar);
     padding: 16px 20px;
     border-right: 0;
     border-bottom: 1px solid var(--line);

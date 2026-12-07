@@ -1,4 +1,4 @@
-<!-- cspell:words Fraunces -->
+<!-- cspell:words Fraunces Shiki -->
 
 # Skillwerk documentation design
 
@@ -16,8 +16,17 @@ An old-time cabinet on parchment: warm paper surfaces, brown ink, quiet navigati
 | Secondary text | `#6b5945` |
 | Link and action | `#70451f` |
 | Borders | `#cfbea0` |
+| Scrollbar thumb | `#8b7252` |
 
 Fraunces provides large headings. Bricolage Grotesque provides body text, navigation, and controls. Both use locally served Fontsource variable font packages. Use system monospace for commands.
+
+## Code blocks
+
+Use `src/components/CodeBlock.astro` for every code block. It renders at build time with Astro's Shiki `<Code>` component and the parchment theme in `src/components/code-highlighting.ts`; no highlighting script ships to the browser. Set `lang` to `bash` for shell commands, `toml` for configuration, or `command` for assistant slash commands. Every token colour keeps a contrast ratio of at least 4.5:1 on the code background.
+
+## Scrollbars
+
+Scrollbars use the standard `scrollbar-color` and `scrollbar-width` properties, with a `::-webkit-scrollbar` fallback for browsers that do not support them. The page uses a full-width scrollbar; the sidebar, code blocks, and tables use thin ones. The thumb keeps a contrast ratio of at least 3:1 on the paper.
 
 ## Logo placements
 
@@ -25,7 +34,7 @@ The top-left home link uses the canonical horizontal book-and-quill SVG with its
 
 ## Layout
 
-A sticky top bar sits over a left navigation rail and an independently sized reading column. The document scrolls normally; the sidebar has its own overflow for long collection lists. On small screens, a native disclosure replaces the persistent rail. A skip link leads to the main content. Previous and next links follow the handbook order at the bottom of each page.
+A sticky top bar sits over a left navigation rail and a reading column. The rail sits directly next to the reading column, and the two are centred together; the top bar aligns its logo and links to the same width. The reading column is 60ch wide (about 660 pixels at the 17-pixel body size), which keeps lines readable. Wide content, such as long commands and tables, scrolls inside its own box. The document scrolls normally; the sidebar has its own overflow for long collection lists. On small screens, a native disclosure replaces the persistent rail. A skip link leads to the main content. Previous and next links follow the handbook order at the bottom of each page.
 
 ```text
 +-------------------------------------------------------+

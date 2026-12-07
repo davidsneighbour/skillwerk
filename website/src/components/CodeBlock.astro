@@ -1,0 +1,15 @@
+---
+// cspell:words Shiki
+import { Code } from "astro:components";
+import { parchmentTheme, skillCommand } from "./code-highlighting";
+
+interface Props {
+  /** The code to show. */
+  code: string;
+  /** `command` is an assistant slash command; the others are Shiki languages. */
+  lang?: "command" | "bash" | "toml";
+}
+
+const { code, lang = "bash" } = Astro.props;
+---
+<Code code={code} lang={lang === "command" ? skillCommand : lang} theme={parchmentTheme} />
