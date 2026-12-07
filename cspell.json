@@ -37,6 +37,10 @@
     {
       "filename": ["cspell.json", "website/package.json"],
       "words": ["fraunces"]
+    },
+    {
+      "filename": ["cspell.json", ".github/assets/images/skillwerk/brand/**"],
+      "words": ["wordmark", "wordmarks", "evenodd", "maskable"]
     }
   ]
 }
