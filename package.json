@@ -39,7 +39,11 @@
     "validate:versions": "node scripts/check-staged-versions.ts",
     "lint:staged": "lint-staged",
     "prepare": "simple-git-hooks",
-    "postinstall": "biome migrate --write"
+    "postinstall": "biome migrate --write",
+    "docs:dev": "npm --prefix website run dev",
+    "docs:check": "npm --prefix website run check",
+    "docs:build": "npm --prefix website run build",
+    "docs:preview": "npm --prefix website run preview"
   },
   "workspaces": [
     "collections/*"

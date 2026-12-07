@@ -1,0 +1,89 @@
+---
+// cspell:words fontsource fraunces topbar wordmark
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/fraunces";
+import "../styles/site.css";
+import {
+  collections,
+  guides,
+  navigation,
+  repository,
+  skills,
+} from "../data/catalogue";
+
+interface Props {
+  title: string;
+  description: string;
+  collection?: string;
+}
+const { title, description, collection } = Astro.props;
+const pathname = Astro.url.pathname;
+const pageNavigation =
+  collection && pathname.startsWith("/skills/")
+    ? [
+        {
+          title:
+            collections.find((item) => item.id === collection)?.name ??
+            collection,
+          href: `/collections/${collection}/`,
+        },
+        ...skills
+          .filter((skill) => skill.collection === collection)
+          .map((skill) => ({ title: skill.name, href: skill.href })),
+      ]
+    : navigation;
+const index = pageNavigation.findIndex((item) => item.href === pathname);
+const previous = index > 0 ? pageNavigation[index - 1] : undefined;
+const next = index >= 0 ? pageNavigation[index + 1] : undefined;
+const active = (href: string) =>
+  pathname === href ? ("page" as const) : undefined;
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title} | Skillwerk</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f4ecdb" />
+    <link rel="canonical" href={new URL(pathname, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="Skillwerk home"><span class="monogram" aria-hidden="true">s</span>skillwerk<span class="wordmark-dot">.</span></a>
+      <nav aria-label="Main navigation"><a href="/" aria-current={pathname === '/' ? 'page' : undefined}>Documentation</a><a href="/skills/" aria-current={active('/skills/')}>Skill index</a><a href={repository}>GitHub</a></nav>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <details class="browse" open>
+          <summary>Browse documentation</summary>
+          <nav aria-label="Documentation">
+            <div class="nav-group"><p>Start here</p><a href="/" aria-current={active('/')}>Welcome to Skillwerk</a><a href="/getting-started/" aria-current={active('/getting-started/')}>Install and first steps</a><a href="/skills/" aria-current={active('/skills/')}>All {skills.length} skills</a></div>
+            <div class="nav-group"><p>The collections</p>{collections.map((item) => <a href={`/collections/${item.id}/`} aria-current={active(`/collections/${item.id}/`)}><span class={`collection-dot ${item.id}`}></span>{item.name}<span class="nav-count">{skills.filter((skill) => skill.collection === item.id).length}</span></a>)}</div>
+            <div class="nav-group"><p>Posthaste handbook</p>{guides.map((guide) => <a href={`/posthaste/${guide.slug}/`} aria-current={active(`/posthaste/${guide.slug}/`)}>{guide.title}</a>)}</div>
+            {collection && <div class="nav-group skill-nav"><p>{collections.find((item) => item.id === collection)?.name} skills</p>{skills.filter((skill) => skill.collection === collection).map((skill) => <a href={skill.href} aria-current={active(skill.href)}>{skill.name}</a>)}</div>}
+          </nav>
+        </details>
+        <div class="sidebar-note">A cabinet of useful skills.<br />By <a href="https://github.com/davidsneighbour">@davidsneighbour</a></div>
+      </aside>
+      <main id="content" tabindex="-1">
+        <div class="breadcrumb"><a href="/">Documentation</a><span aria-hidden="true">/</span>{collection ? <a href={`/collections/${collection}/`}>{collections.find((item) => item.id === collection)?.name}</a> : <span>{title}</span>}</div>
+        <article><slot /></article>
+        <nav class="page-nav" aria-label="Page navigation">
+          {index === 0 ? <span></span> : previous ? <a href={previous.href}><span>Previous</span><strong>{previous.title}</strong></a> : <a href={collection ? `/collections/${collection}/` : "/"}><span>{collection ? "Back to collection" : "Handbook"}</span><strong>{collection ? collections.find((item) => item.id === collection)?.name : "Welcome to Skillwerk"}</strong></a>}
+          {next ? <a href={next.href}><span>Next</span><strong>{next.title}</strong></a> : <a href={collection ? `/collections/${collection}/` : '/skills/'}><span>Keep exploring</span><strong>{collection ? 'Collection overview' : 'All skills'}</strong></a>}
+        </nav>
+        <footer><span>Skillwerk documentation</span><a href={`${repository}/tree/main/website`}>Improve these docs</a></footer>
+      </main>
+    </div>
+  </body>
+</html>
+<script>
+  const browse = document.querySelector<HTMLDetailsElement>('.browse');
+  const mobile = window.matchMedia('(max-width: 760px)');
+  const setNavigation = () => { if (browse) browse.open = !mobile.matches; };
+  setNavigation();
+  mobile.addEventListener('change', setNavigation);
+</script>

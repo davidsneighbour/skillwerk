@@ -32,5 +32,11 @@
       "addWords": true
     }
   ],
-  "dictionaries": ["workspace-words"]
+  "dictionaries": ["workspace-words"],
+  "overrides": [
+    {
+      "filename": ["cspell.json", "website/package.json"],
+      "words": ["fraunces"]
+    }
+  ]
 }

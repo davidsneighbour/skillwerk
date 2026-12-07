@@ -1,0 +1,24 @@
+---
+import { collections, skills } from "../../data/catalogue";
+import Docs from "../../layouts/Docs.astro";
+---
+<Docs title="All skills" description="Find every public skill across the eight Skillwerk collections.">
+  <h1>Find your next tool.</h1><p class="lead">{skills.length} public skills across eight collections. Search by name, collection, or the work you want to do.</p>
+  <div class="search-box"><label for="skill-search">Filter skills</label><input id="skill-search" type="search" placeholder="Try publishing, accessibility, or GitHub…" /><p id="search-status" aria-live="polite">Showing {skills.length} skills</p></div>
+  {collections.map((collection) => <section class="search-group"><h2><a href={`/collections/${collection.id}/`}>{collection.name}</a></h2><div class="skill-list">{skills.filter((skill) => skill.collection === collection.id).map((skill) => <a href={skill.href} data-search={`${collection.name} ${skill.name} ${skill.description}`.toLowerCase()}><h3>{skill.name}</h3><p>{skill.description}</p></a>)}</div></section>)}
+  <p id="no-results" hidden>No matching skills. Try a broader term or browse a collection in the sidebar.</p>
+</Docs>
+<script>
+  const input = document.querySelector<HTMLInputElement>('#skill-search');
+  const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
+  input?.addEventListener('input', () => {
+    const query = input.value.trim().toLowerCase();
+    for (const entry of entries) entry.hidden = !entry.dataset.search?.includes(query);
+    for (const group of document.querySelectorAll<HTMLElement>('.search-group')) group.hidden = !group.querySelector('[data-search]:not([hidden])');
+    const count = entries.filter((entry) => !entry.hidden).length;
+    const status = document.querySelector('#search-status');
+    if (status) status.textContent = `Showing ${count} ${count === 1 ? 'skill' : 'skills'}`;
+    const empty = document.querySelector<HTMLElement>('#no-results');
+    if (empty) empty.hidden = count > 0;
+  });
+</script>

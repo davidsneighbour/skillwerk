@@ -1,0 +1,18 @@
+---
+import { Image } from "astro:assets";
+import { collections, skills } from "../data/catalogue";
+import Docs from "../layouts/Docs.astro";
+
+const artwork = import.meta.glob<{ default: ImageMetadata }>(
+  "../../../.github/assets/images/skillwerk/*-thumb.png",
+  { eager: true },
+);
+
+import type { ImageMetadata } from "astro";
+---
+<Docs title="Welcome to Skillwerk" description="Eight collections of useful AI skills. Find the right workflow, install what you need, and make it your own.">
+  <div class="welcome"><p class="intro-label">The Skillwerk handbook</p><h1>Good tools.<br />Better ways to work.</h1><p class="lead">A cabinet of useful AI skills, organised around the work you do. Find a collection, pick a skill, and get started.</p><div class="hero-actions"><a class="button" href="/getting-started/">Install your first collection</a><a href="/skills/">Browse all {skills.length} skills</a></div></div>
+  <section class="featured"><div><p class="intro-label">Explore the handbook</p><h2>Meet Posthaste.</h2><p>From an interesting link to a reviewed social post. A practical guide to setup, drafting, networks, and publishing with your approval.</p><a href="/collections/posthaste/">Open the Posthaste handbook</a></div><Image src={artwork['../../../.github/assets/images/skillwerk/posthaste-thumb.png'].default} alt="Posthaste collection artwork" width={420} /></section>
+  <section id="collections"><div class="section-heading"><h2>Eight collections.<br />A place for every job.</h2><p>Install a collection on its own.<br />Keep only what you need.</p></div><div class="collection-grid">{collections.map((collection) => <a class="collection-card" href={`/collections/${collection.id}/`}><Image src={artwork[`../../../.github/assets/images/skillwerk/${collection.id}-thumb.png`].default} alt="" width={500} loading="lazy" /><div><h3>{collection.name}</h3><p>{collection.purpose}</p><span>{skills.filter((skill) => skill.collection === collection.id).length} {skills.filter((skill) => skill.collection === collection.id).length === 1 ? 'skill' : 'skills'}</span></div></a>)}</div></section>
+  <section class="note"><h2>Not sure where to start?</h2><p>Clerkwork's <a href="/skills/clerkwork/coadjutor/">Coadjutor</a> finds matching skills across all eight collections. Describe the task, compare the options, and install the skill you choose.</p><pre><code>/coadjutor overview</code></pre><p class="small">Examples use slash commands. Your assistant may use a different prefix; in Codex, use <code>$coadjutor</code> or name the skill in your request.</p></section>
+</Docs>
