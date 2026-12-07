@@ -13,7 +13,15 @@ npm --prefix website ci
 npm run docs:dev
 ```
 
-The development server uses port 4321 by default. To check and build:
+The development server uses port 4321 by default. The development and preview servers listen on one address only: `127.0.0.1` by default. To serve on another single address, such as a LAN address, set `DOCS_HOST` in the Git-ignored `website/.env.local`:
+
+```sh
+DOCS_HOST=192.0.2.10
+```
+
+An existing `DOCS_HOST` environment variable takes precedence over the file. Do not commit machine-specific addresses.
+
+To check and build:
 
 ```sh
 npm run docs:check

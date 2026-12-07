@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev --host 0.0.0.0",
+    "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview --host 0.0.0.0",
+    "preview": "astro preview",
     "check": "astro check",
     "deploy": "npm run check && npm run build && netlify deploy --no-build --prod --dir dist --site 3b1bba30-7642-4402-a304-99036cebfa52"
   },
