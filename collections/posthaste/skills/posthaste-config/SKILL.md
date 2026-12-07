@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 Manage persistent, non-secret configuration shared by Posthaste skills.
@@ -474,3 +474,28 @@ Credential layers load in this order: global `~/.env` (only with `use_global = t
 Project dotenv files written for other tools often use full URLs where Posthaste requires bare hosts. Delete duplicate project keys when they should use the global defaults. Add format examples to `.env.template`, such as `MASTODON_HOST="mas.to"` and `BLUESKY_HOST="bsky.social"`, and keep real credentials ignored by Git.
 
 For safe diagnosis, use `--dry-run` to check shape locally (scheme, trailing slash, full handle dot, DID prefix, and app-password pattern), `--info` to inspect provenance, and `--check` for non-publishing API checks. Never print dotenv contents or use shell tracing. If comparing files, parse them with `resources/dotenv.ts` and report only whether the selected values are equal; never report the values themselves. Use the parser so quotes and `export` prefixes are handled consistently. `--check` tests the host through a read endpoint and reports safe causes without response bodies or tokens.
+
+## Optional browser launcher
+
+Posthaste opens links with the system browser when `[browser].launcher` is absent. A configured launcher is an argument array executed directly, without a shell. Network-specific `[networks.<network>].browser` overrides `[browser].default`; use network key `x` for X/Twitter. See [the browser configuration](../posthaste-config/SKILL.md#browser-configuration) for validation and examples. Configured launch failures stop the command; they never fall back to another browser profile.
+
+The adapter opens links for OAuth and X web intents. `--no-open` still prints the OAuth link, and X opens only with `--open`. It does not attach browser automation tools to the selected profile. For browser-assisted Patreon work, select the configured profile in the available browser tool; do not claim that launching a URL gives the tool control of that browser.
+
+## Browser configuration
+
+The browser adapter is optional. Do not add local workstation commands or profile names to distributed defaults. A user or project can configure:
+
+```toml
+[browser]
+launcher = ["/absolute/path/to/browser-launcher", "--browser", "{browser}", "--url", "{url}"]
+default = "Social"
+
+[networks.reddit]
+browser = "Community"
+```
+
+`launcher` must be a non-empty array of non-empty strings, with a literal executable in its first entry and at least one `{url}` placeholder. Only `{url}` and `{browser}` are accepted; unmatched braces and other placeholders are errors. Placeholder values remain single arguments, including spaces, quotes, and shell punctuation. The executable must be available through `PATH` or an absolute path; shell functions, shell expansion, and `~` expansion are not supported. The executable must exit after handing the URL to the browser, and return a non-zero status on failure.
+
+`default` and each network's `browser` must be non-empty strings. When `{browser}` is used, the selected network must have a profile override or a default profile. A launcher that has no `{browser}` placeholder needs no profile. Without `launcher`, the system browser opens even if profile names are configured. Invalid configuration and launch failures are explicit errors. The existing global and project merge rules apply to this table and to network overrides.
+
+For a dotfiles browser starter, use its absolute `browser-starter.ts` path as the command, `--browser` with the configured label, and `--url` with the URL. Exact label matching lets a local configuration use `Poster` rather than `Profile 5`.

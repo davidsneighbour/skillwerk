@@ -4,6 +4,8 @@ import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { parse, TomlError, type TomlValue } from "smol-toml";
 
+import { type BrowserConfig, validateBrowserConfig } from "./browser.ts";
+
 export type ConfigSource =
   | "default"
   | "global"
@@ -45,11 +47,13 @@ export interface PosthasteConfigDefaults {
 }
 
 export interface ResolvedNetworkConfig {
+  browser?: string;
   enabled: boolean;
   env: Record<string, string>;
 }
 
 export interface ResolvedPosthasteConfig {
+  browser?: BrowserConfig;
   version: number;
   posting: {
     defaultNetworks: string[];
@@ -369,6 +373,7 @@ function validateRawConfig(
   const allowedTopLevel = new Set([
     "version",
     "posting",
+    "browser",
     "paths",
     "workspace",
     "networks",
@@ -393,6 +398,18 @@ function validateRawConfig(
     }
   }
 
+  validateBrowserConfig(raw.browser);
+  for (const [name, entry] of Object.entries(asPlainRecord(raw.networks))) {
+    const browser = asPlainRecord(entry).browser;
+    if (
+      browser !== undefined &&
+      (typeof browser !== "string" || !browser.trim() || browser.includes("\0"))
+    ) {
+      throw new Error(
+        `Invalid networks.${name}.browser: expected a non-empty profile string.`,
+      );
+    }
+  }
   validatePosting(raw.posting);
   validatePaths(raw.paths);
   validateWorkspace(raw.workspace);
@@ -541,7 +558,11 @@ function validateNetworks(
   const known = knownNetworks ? new Set(knownNetworks) : undefined;
 
   for (const [network, networkValue] of Object.entries(value)) {
-    if (known && !known.has(network)) {
+    const browserOnlyX =
+      network === "x" &&
+      isPlainRecord(networkValue) &&
+      Object.keys(networkValue).every((key) => key === "browser");
+    if (known && !known.has(network) && !browserOnlyX) {
       warnings.push(`Unknown network table: networks.${network}`);
     }
 
@@ -631,6 +652,9 @@ function rawToResolvedConfig(
   const credentials = asPlainRecord(raw.credentials);
 
   return {
+    ...(raw.browser !== undefined
+      ? { browser: raw.browser as unknown as BrowserConfig }
+      : {}),
     version:
       typeof raw.version === "number" && Number.isInteger(raw.version)
         ? raw.version
@@ -666,6 +690,9 @@ function rawToResolvedConfig(
         return [
           network,
           {
+            ...(typeof record.browser === "string"
+              ? { browser: record.browser }
+              : {}),
             enabled:
               typeof record.enabled === "boolean" ? record.enabled : true,
             env: Object.fromEntries(

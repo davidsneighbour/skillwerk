@@ -33,11 +33,11 @@
     },
     "posthaste/posthaste-config": {
       "review": {
-        "reviewed_on": "2026-12-05",
+        "reviewed_on": "2026-12-07",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "e9efe2bf3294e82ed725d1526b23c9ff407c8d9d",
-        "reviewed_content_hash": "6736e2d22ab234b55b649aec8a4b091259e328901aff95888a3c5c708c218d27",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #154."
+        "reviewed_commit": "2f0e7ce687be56ca82657780178d73ee57b345c9",
+        "reviewed_content_hash": "38d5a7534649d95e800f8fb5a7941872f854032eb9ace065a8e1aee48aca4429",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-07; see #160."
       }
     },
     "patternbook/accessible-design": {
