@@ -6,6 +6,8 @@
  * printed.
  */
 
+import { openBrowser } from "../../posthaste-config/resources/browser.ts";
+import type { ResolvedPosthasteConfig } from "../../posthaste-config/resources/config.ts";
 import {
   assertProjectSetup,
   envNameFor,
@@ -19,7 +21,6 @@ import {
   createState,
   isLoopbackHost,
   loopbackTlsOptions,
-  openBrowser,
   parseRedirectUri,
   promptForHostedCallbackCode,
   startAuthorizationServer,
@@ -237,6 +238,7 @@ async function browserFlow(
   provider: Provider,
   context: ProviderContext,
   options: CliOptions,
+  runtimeConfig: ResolvedPosthasteConfig,
 ): Promise<ProviderResult> {
   const redirectUrl = parseRedirectUri(context.redirectUri);
   const hosted = !isLoopbackHost(redirectUrl.hostname);
@@ -266,7 +268,12 @@ async function browserFlow(
     );
     console.log(authorizationUrl);
   } else {
-    openBrowser(authorizationUrl);
+    try {
+      await openBrowser(authorizationUrl, runtimeConfig, provider.id);
+    } catch (error) {
+      server?.cancel();
+      throw error;
+    }
     console.log(`Opened ${provider.label} authorization in your browser.`);
   }
 
@@ -390,7 +397,7 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
       `Redirect URI (${sourceLabel}): ${redirect.uri}. It must match a redirect URI of the ${provider.label} app exactly.`,
     );
     console.log(`Requested scopes: ${context.scope}.`);
-    result = await browserFlow(provider, context, options);
+    result = await browserFlow(provider, context, options, runtimeConfig);
   }
 
   const updates: Record<string, string> = {};

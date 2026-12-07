@@ -22,7 +22,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { platform, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { expandHomePath } from "../../posthaste-config/resources/config.ts";
@@ -229,6 +229,7 @@ const PASTED_STATE_MISMATCH =
 export interface AuthorizationServer {
   code: Promise<string>;
   ready: Promise<void>;
+  cancel: () => void;
 }
 
 export interface LoopbackServerOptions {
@@ -251,6 +252,7 @@ export function startAuthorizationServer(
     resolveReady = resolvePromise;
     rejectReady = rejectPromise;
   });
+  let cancel = (): void => {};
   const code = new Promise<string>((resolvePromise, rejectPromise) => {
     let settled = false;
     const timeout = setTimeout(() => {
@@ -348,6 +350,8 @@ export function startAuthorizationServer(
       resolvePromise(value as string);
     }
 
+    cancel = () => finish(new Error("Browser launch cancelled."));
+
     server.once("error", (error) => {
       const explained = explainListenError(
         error,
@@ -366,7 +370,7 @@ export function startAuthorizationServer(
   // reported as an unhandled rejection of `code`.
   code.catch(() => {});
 
-  return { code, ready };
+  return { code, ready, cancel };
 }
 
 /**
@@ -428,19 +432,6 @@ export async function promptForHostedCallbackCode(
   } finally {
     rl.close();
   }
-}
-
-export function openBrowser(url: string): void {
-  const opener =
-    platform() === "darwin"
-      ? "open"
-      : platform() === "win32"
-        ? "cmd"
-        : "xdg-open";
-  const args = platform() === "win32" ? ["/c", "start", "", url] : [url];
-  const child = spawn(opener, args, { detached: true, stdio: "ignore" });
-  child.on("error", () => {});
-  child.unref();
 }
 
 /** Turn a lifetime in seconds into an ISO timestamp. */

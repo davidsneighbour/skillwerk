@@ -270,3 +270,17 @@ test("the helper stops with the port message when the port is taken", async () =
     blocker.close();
   }
 });
+
+test("cancelling a callback listener after a launcher failure releases the port", async () => {
+  const { startAuthorizationServer } = await import("./oauth.ts");
+  const listener = startAuthorizationServer({
+    redirectUrl: new URL("http://127.0.0.1:0/callback"),
+    expectedState: "test",
+    timeoutMs: 10000,
+    label: "Test",
+    appSettingsUrl: "https://example.com",
+  });
+  await listener.ready;
+  listener.cancel();
+  await assert.rejects(listener.code, /cancelled/);
+});

@@ -528,11 +528,11 @@
     },
     "posthaste/refresh-token": {
       "review": {
-        "reviewed_on": "2026-12-05",
+        "reviewed_on": "2026-12-07",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "234fe341f24a379278e623b453b322b9b21c8ece",
-        "reviewed_content_hash": "2b2e9c459082463c2ac3604438d7285e77912364d6192b86a177752647c255c5",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-05; see #156."
+        "reviewed_commit": "46a1bc10f93cc53a32a5ba473b53a7170245ac47",
+        "reviewed_content_hash": "aef6bb56ea4b3dfda6cf8694473df5fae90517521e2025eecce8fb29a7f1f7e7",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-07; see #160."
       }
     },
     "posthaste/unsplash": {
