@@ -1,5 +1,34 @@
 # Changelog
 
+## [3.0.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv2.6.0...posthaste%2Fv3.0.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* **posthaste-config:** publishing, credential checks, and token helpers stop
+  in projects without a .posthaste.toml that sets
+  [credentials].use_global, and the global ~/.env loads only with
+  use_global = true.
+
+### Feat
+
+* **posthaste-config:** add an optional browser launcher adapter ([2446431](https://github.com/davidsneighbour/skillwerk/commit/24464314831080b1ce689a51aaee95addd599bc2)), references [#160](https://github.com/davidsneighbour/skillwerk/issues/160)
+* **posthaste-config:** require per-project setup and credential source ([14fe5ea](https://github.com/davidsneighbour/skillwerk/commit/14fe5eae8ba8663056dda9504f11fad7c9968dd8)), closes [#154](https://github.com/davidsneighbour/skillwerk/issues/154)
+* **posthaste:** add a doctor command that checks system and project requirements ([d9705d8](https://github.com/davidsneighbour/skillwerk/commit/d9705d866066e78a864d6d4d7864362156a90989)), closes [#157](https://github.com/davidsneighbour/skillwerk/issues/157)
+* **posthaste:** show profile links and OAuth callback in info ([e9efe2b](https://github.com/davidsneighbour/skillwerk/commit/e9efe2bf3294e82ed725d1526b23c9ff407c8d9d)), closes [#153](https://github.com/davidsneighbour/skillwerk/issues/153)
+* **prepare-link:** open X web intents through the browser launcher ([46a1bc1](https://github.com/davidsneighbour/skillwerk/commit/46a1bc10f93cc53a32a5ba473b53a7170245ac47)), references [#160](https://github.com/davidsneighbour/skillwerk/issues/160)
+* **refresh-token:** open OAuth links through the browser launcher ([4c81138](https://github.com/davidsneighbour/skillwerk/commit/4c81138fe8241ffb06f3dbda197c8b3d8a99e4ea)), closes [#160](https://github.com/davidsneighbour/skillwerk/issues/160)
+* **unsplash:** follow the project credential source ([234fe34](https://github.com/davidsneighbour/skillwerk/commit/234fe341f24a379278e623b453b322b9b21c8ece)), closes [#155](https://github.com/davidsneighbour/skillwerk/issues/155), references [#154](https://github.com/davidsneighbour/skillwerk/issues/154)
+
+### Fix
+
+* **refresh-token:** use the renamed posthaste-tokenrefresh site ([9588293](https://github.com/davidsneighbour/skillwerk/commit/9588293897035f993f65f63a7e3c3afd8a4a4eb6)), closes [#156](https://github.com/davidsneighbour/skillwerk/issues/156)
+* typos and wording ([e6ae71c](https://github.com/davidsneighbour/skillwerk/commit/e6ae71c982818d4fa752c78b74341dfb96eec407))
+
+### Refactor
+
+* **prepare-link:** move reference material out of SKILL.md ([1c1d768](https://github.com/davidsneighbour/skillwerk/commit/1c1d768b7551dfe9e492e2985cfa4913550fc1fb)), closes [#151](https://github.com/davidsneighbour/skillwerk/issues/151)
+* **refresh-token:** merge network token helpers into one skill ([9647306](https://github.com/davidsneighbour/skillwerk/commit/964730603c068232aa05a81a422208c16813515c)), closes [#152](https://github.com/davidsneighbour/skillwerk/issues/152)
+
 ## [2.6.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv2.5.0...posthaste%2Fv2.6.0) (2026-12-04)
 
 ### Feat
