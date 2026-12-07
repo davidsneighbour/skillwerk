@@ -3,6 +3,9 @@
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/fraunces";
 import "../styles/site.css";
+import faviconLogo from "../../../.github/assets/images/skillwerk/brand/digital/web/skillwerk-app-icon.svg?url";
+import horizontalLogo from "../../../.github/assets/images/skillwerk/brand/masters/skillwerk-horizontal.svg?url";
+import squareLogo from "../../../.github/assets/images/skillwerk/brand/masters/skillwerk-square.svg?url";
 import {
   collections,
   guides,
@@ -47,12 +50,12 @@ const active = (href: string) =>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f4ecdb" />
     <link rel="canonical" href={new URL(pathname, Astro.site)} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={faviconLogo} />
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
     <header class="topbar">
-      <a class="wordmark" href="/" aria-label="Skillwerk home"><span class="monogram" aria-hidden="true">s</span>skillwerk<span class="wordmark-dot">.</span></a>
+      <a class="wordmark" href="/" aria-label="Skillwerk home"><img src={horizontalLogo} width="264" height="72" alt="" /></a>
       <nav aria-label="Main navigation"><a href="/" aria-current={pathname === '/' ? 'page' : undefined}>Documentation</a><a href="/skills/" aria-current={active('/skills/')}>Skill index</a><a href={repository}>GitHub</a></nav>
     </header>
     <div class="workspace">
@@ -70,7 +73,7 @@ const active = (href: string) =>
       </aside>
       <main id="content" tabindex="-1">
         <div class="breadcrumb"><a href="/">Documentation</a><span aria-hidden="true">/</span>{collection ? <a href={`/collections/${collection}/`}>{collections.find((item) => item.id === collection)?.name}</a> : <span>{title}</span>}</div>
-        <article><slot /></article>
+        <article><slot /><div class="article-end" aria-hidden="true"><img src={squareLogo} width="160" height="160" alt="" loading="lazy" /></div></article>
         <nav class="page-nav" aria-label="Page navigation">
           {index === 0 ? <span></span> : previous ? <a href={previous.href}><span>Previous</span><strong>{previous.title}</strong></a> : <a href={collection ? `/collections/${collection}/` : "/"}><span>{collection ? "Back to collection" : "Handbook"}</span><strong>{collection ? collections.find((item) => item.id === collection)?.name : "Welcome to Skillwerk"}</strong></a>}
           {next ? <a href={next.href}><span>Next</span><strong>{next.title}</strong></a> : <a href={collection ? `/collections/${collection}/` : '/skills/'}><span>Keep exploring</span><strong>{collection ? 'Collection overview' : 'All skills'}</strong></a>}

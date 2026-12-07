@@ -65,30 +65,14 @@ input {
   z-index: 5;
 }
 .wordmark {
-  color: var(--ink);
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -1.3px;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
+  display: block;
+  width: 264px;
+  flex: 0 0 auto;
 }
-.wordmark-dot {
-  color: #8b633b;
-}
-.monogram {
-  display: grid;
-  place-items: center;
-  height: 35px;
-  width: 35px;
-  background: var(--ink);
-  color: white;
-  font-family: "Fraunces Variable", serif;
-  font-style: italic;
-  border-radius: 10px;
-  margin-right: 12px;
-  font-size: 30px;
-  line-height: 1;
+.wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .topbar nav {
   display: flex;
@@ -205,6 +189,15 @@ main {
 }
 article {
   min-height: 55vh;
+}
+.article-end {
+  width: 160px;
+  margin: 56px auto 0;
+}
+.article-end img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 h1,
 h2 {
@@ -567,7 +560,11 @@ th {
     padding: 0 20px;
   }
   .wordmark {
-    font-size: 26px;
+    width: clamp(150px, 46vw, 200px);
+  }
+  .article-end {
+    width: 136px;
+    margin-top: 44px;
   }
   .topbar nav {
     gap: 18px;
