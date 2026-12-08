@@ -3,7 +3,15 @@ import { type SkillState, skillStates } from "../data/catalogue";
 
 interface Props {
   state: SkillState | undefined;
+  /** Use the larger size next to a page heading. */
+  large?: boolean;
 }
-const { state } = Astro.props;
+const { state, large = false } = Astro.props;
+// Text keeps a contrast ratio of at least 6:1 on its fill.
+const colours: Record<SkillState, string> = {
+  experimental:
+    "border-experimental-line bg-experimental-fill text-experimental",
+  beta: "border-beta-line bg-beta-fill text-beta",
+};
 ---
-{state && <span class={`state-badge state-badge--${state}`}>{skillStates[state]}</span>}
+{state && <span class:list={["ml-[0.4em] inline-block rounded-full border px-2.5 py-0.5 align-middle font-sans leading-normal font-semibold tracking-[0.04em] whitespace-nowrap uppercase", large ? "text-sm" : "text-2xs", colours[state]]}>{skillStates[state]}</span>}

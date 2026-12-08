@@ -39,6 +39,8 @@ The skill references summarise metadata and link to the full source instructions
 
 Collection banners, cards, and split cards use the artwork in `.github/assets/images/skillwerk/<collection>/`, registered in `src/data/artwork.ts` and rendered with `src/components/Artwork.astro`. Do not duplicate the original artwork into `public/`. Fontsource packages supply locally served Bricolage Grotesque and Fraunces fonts.
 
+Styles use Tailwind CSS 4 through the `@tailwindcss/vite` plugin in `astro.config.mjs`. `src/styles/site.css` holds the design tokens and the base and component layers. `DESIGN.md` explains where new styles go.
+
 ## Netlify
 
 The root `netlify.toml` selects `website/` as the base, runs the Astro check and static build, and publishes `dist/` relative to that base. Use a full checkout: catalogue generation needs the sibling `collections/` directory and repository artwork. The site needs no server adapter, API keys, or environment secrets.

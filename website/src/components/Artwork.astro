@@ -9,7 +9,10 @@ interface Props {
   widths: number[];
   sizes: string;
   alt: string;
+  /** Classes for the image. */
   class?: string;
+  /** Classes for the surrounding picture element. */
+  pictureClass?: string;
   loading?: "eager" | "lazy";
 }
 
@@ -20,6 +23,7 @@ const {
   sizes,
   alt,
   class: className,
+  pictureClass,
   loading = "lazy",
 } = Astro.props;
 const { src, position = "centre" } = artworkFor(collection, crop);
@@ -38,5 +42,6 @@ const height = Math.round(width / cropRatio[crop]);
   fallbackFormat="webp"
   alt={alt}
   class={className}
+  pictureAttributes={{ class: pictureClass }}
   loading={loading}
 />

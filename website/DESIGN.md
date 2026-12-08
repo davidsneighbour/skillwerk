@@ -6,23 +6,44 @@
 
 An old-time cabinet on parchment: warm paper surfaces, brown ink, quiet navigation, large type, and the existing collection artwork. This palette follows the owner's requested parchment direction. The documentation layout takes structural cues from Impeccable's left navigation, top navigation, reading area, and previous/next links. The visual design, components, copy, and assets are original to Skillwerk.
 
+## Style system
+
+The website uses Tailwind CSS 4 through its Vite plugin. `src/styles/site.css` is the only stylesheet. It defines the design tokens in `@theme`, and Tailwind generates a utility for each token, for example `bg-paper`, `text-muted`, or `border-line`. The theme contains only the Skillwerk palette, type scale, and breakpoints; the Tailwind default colours, font sizes, and breakpoints are removed.
+
+Put styles in the first place that fits:
+
+1. Utility classes in the markup, for layout and single-use components. When a component repeats the same classes, keep them in one string constant in the component frontmatter, or extract an Astro component such as `EntryLink`. Write complete class names: Tailwind finds classes by scanning the source, so it cannot see names that are assembled at runtime.
+2. `@layer components` in `site.css`, for the few patterns that many pages use in their prose: `lead`, `intro-label`, `button`, `callout`, `table-wrap`, and `source-link`.
+3. `@layer base` in `site.css`, for elements that pages write as plain HTML: headings, paragraphs, lists, inline code, code blocks, and tables. Tailwind's reset removes browser styles for these elements, and the base layer restores the Skillwerk styles.
+
+Use theme tokens instead of colour values in the markup. Add a token when a new colour role is necessary. Arbitrary values, such as `text-[38px]`, are for single-use sizes only.
+
 ## Tokens
 
-| Role | Value |
-| --- | --- |
-| Paper | `#f4ecdb` |
-| Navigation surface | `#eae0ca` |
-| Ink | `#3d3024` |
-| Secondary text | `#6b5945` |
-| Link and action | `#70451f` |
-| Borders | `#cfbea0` |
-| Scrollbar thumb | `#8b7252` |
+| Role | Token | Value |
+| --- | --- | --- |
+| Paper | `paper` | `#f4ecdb` |
+| Navigation surface | `sidebar` | `#eae0ca` |
+| Card and input surface | `card` | `#faf4e7` |
+| Featured surface | `wash` | `#e9dcc0` |
+| Ink | `ink` | `#3d3024` |
+| Secondary text | `muted` | `#6b5945` |
+| Link and action | `accent` | `#70451f` |
+| Borders | `line` | `#cfbea0` |
+| Scrollbar thumb | `thumb` | `#8b7252` |
+| Focus outline | `focus` | `#87552b` |
 
-Fraunces provides large headings. Bricolage Grotesque provides body text, navigation, and controls. Both use locally served Fontsource variable font packages. Use system monospace for commands.
+The theme also defines tokens for navigation states (`nav-*`), border variants (`line-*`), inline code (`code`), collection dots (`collection-*`), and state badges.
+
+The type scale has no line heights, so text keeps the 1.65 body line height unless a class sets another one: `2xs` 12px, `xs` 13px, `sm` 14px, `md` 15px, `base` 17px, `lg` 19px, `xl` 20px, and `2xl` 21px.
+
+The layout changes below three breakpoints: `sm` (480px), `md` (760px), and `lg` (1100px). The layout is desktop-first, so use the `max-*` variants, for example `max-md:hidden`. The mobile navigation script in `Docs.astro` uses the same `md` breakpoint.
+
+Fraunces provides large headings (`font-serif`). Bricolage Grotesque provides body text, navigation, and controls (`font-sans`). Both use locally served Fontsource variable font packages. Use system monospace for commands (`font-mono`).
 
 ## State badges
 
-A skill with `metadata.state` in its `SKILL.md` shows a small pill badge after its name: in the skill lists and in the skill page heading. The `StateBadge` component renders it; a stable skill has no state and no badge. The text keeps a contrast ratio of at least 6:1 on the badge fill.
+A skill with `metadata.state` in its `SKILL.md` shows a small pill badge after its name: in the skill lists and in the skill page heading. The `StateBadge` component renders it with the `experimental-*` and `beta-*` tokens; a stable skill has no state and no badge. The text keeps a contrast ratio of at least 6:1 on the badge fill.
 
 | State | Text | Fill | Border |
 | --- | --- | --- | --- |
@@ -35,7 +56,7 @@ Use `src/components/CodeBlock.astro` for every code block. It renders at build t
 
 ## Scrollbars
 
-Scrollbars use the standard `scrollbar-color` and `scrollbar-width` properties, with a `::-webkit-scrollbar` fallback for browsers that do not support them. The page uses a full-width scrollbar; the sidebar, code blocks, and tables use thin ones. The thumb keeps a contrast ratio of at least 3:1 on the paper.
+Scrollbars use the standard `scrollbar-color` and `scrollbar-width` properties, with a `::-webkit-scrollbar` fallback for browsers that do not support them. The page uses a full-width scrollbar; the sidebar, code blocks, and tables use thin ones from the custom `scrollbar-thin` utility. The thumb keeps a contrast ratio of at least 3:1 on the paper.
 
 ## Collection artwork
 

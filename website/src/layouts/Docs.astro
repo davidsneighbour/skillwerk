@@ -1,5 +1,5 @@
 ---
-// cspell:words fontsource fraunces topbar wordmark
+// cspell:words fontsource fraunces
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/fraunces";
 import "../styles/site.css";
@@ -47,6 +47,23 @@ const activeSkills = skills.filter((skill) => skill.collection === collection);
 const collectionCurrent = (id: string) =>
   active(`/collections/${id}/`) ??
   (id === collection ? ("true" as const) : undefined);
+
+// Shared utility classes. Tailwind reads these complete strings from source.
+const topLink =
+  "text-muted no-underline hover:text-accent aria-[current]:text-accent";
+const navGroup = "mb-6.5";
+const navLabel = "mx-3 mb-2 text-xs font-semibold text-muted";
+const navLink =
+  "flex items-center gap-2.5 rounded-md px-3 py-1.75 text-sm leading-normal text-nav no-underline wrap-anywhere hover:bg-nav-hover aria-[current]:bg-nav-current aria-[current]:font-semibold aria-[current]:text-nav-current-text";
+const collectionDot: Record<string, string> = {
+  posthaste: "bg-collection-posthaste",
+  gallimaufry: "bg-collection-gallimaufry",
+  idiolect: "bg-collection-idiolect",
+  fettle: "bg-collection-fettle",
+};
+const pageLink = "flex flex-col no-underline";
+const pageLinkLabel = "mb-1.25 text-2xs text-muted";
+const pageLinkTitle = "text-[16px] font-medium";
 ---
 <!doctype html>
 <html lang="en-GB">
@@ -60,39 +77,40 @@ const collectionCurrent = (id: string) =>
     <link rel="icon" type="image/svg+xml" href={faviconLogo} />
   </head>
   <body>
-    <a class="skip-link" href="#content">Skip to content</a>
-    <header class="topbar">
-      <a class="wordmark" href="/" aria-label="Skillwerk home"><img src={horizontalLogo} width="264" height="72" alt="" /></a>
-      <nav aria-label="Main navigation"><a href="/" aria-current={pathname === '/' ? 'page' : undefined}>Documentation</a><a href="/skills/" aria-current={active('/skills/')}>Skill index</a><a href={repository}>GitHub</a></nav>
+    <a class="fixed -top-25 left-5 z-20 bg-card px-5.5 py-3 focus:top-2.5" href="#content">Skip to content</a>
+    <header class="sticky top-0 z-5 flex h-22 items-center justify-between border-b border-line bg-paper px-[max(42px,calc((100%_-_var(--layout))/2))] max-md:h-18 max-md:px-5">
+      <a class="block w-66 flex-none max-md:w-[clamp(150px,46vw,200px)]" href="/" aria-label="Skillwerk home"><img class="w-full" src={horizontalLogo} width="264" height="72" alt="" /></a>
+      <nav class="flex gap-8 text-md max-md:gap-4.5 max-md:text-xs max-sm:gap-4" aria-label="Main navigation"><a class={`${topLink} max-md:hidden`} href="/" aria-current={pathname === '/' ? 'page' : undefined}>Documentation</a><a class={topLink} href="/skills/" aria-current={active('/skills/')}>Skill index</a><a class={topLink} href={repository}>GitHub</a></nav>
     </header>
-    <div class="workspace">
-      <aside class="sidebar">
-        <details class="browse" open>
-          <summary>Browse documentation</summary>
+    <div class="grid grid-cols-[var(--rail)_minmax(0,calc(var(--measure)_+_2_*_var(--gutter)))] justify-center max-md:block">
+      <aside class="sticky top-22 h-[calc(100dvh_-_88px)] scrollbar-thin overflow-y-auto border-r border-line px-5.5 py-7.5 max-lg:px-3.5 max-lg:py-6.5 max-md:static max-md:h-auto max-md:border-r-0 max-md:border-b max-md:bg-sidebar max-md:px-5 max-md:py-4">
+        <details class="browse group/browse" open>
+          <summary class="mx-3 mb-6.5 cursor-pointer text-sm font-semibold max-md:m-0 max-md:group-open/browse:mb-5">Browse documentation</summary>
           <nav aria-label="Documentation">
-            <div class="nav-group"><p>Start here</p><a href="/" aria-current={active('/')}>Welcome to Skillwerk</a><a href="/getting-started/" aria-current={active('/getting-started/')}>Install and first steps</a><a href="/skills/" aria-current={active('/skills/')}>All {skills.length} skills</a></div>
-            <div class="nav-group"><p>The collections</p>{collections.map((item) => <a href={`/collections/${item.id}/`} aria-current={collectionCurrent(item.id)}><span class={`collection-dot ${item.id}`}></span>{item.name}<span class="nav-count">{skills.filter((skill) => skill.collection === item.id).length}</span></a>)}</div>
-            {activeCollection?.id === "posthaste" && <div class="nav-group"><p>Posthaste handbook</p>{guides.map((guide) => <a href={`/posthaste/${guide.slug}/`} aria-current={active(`/posthaste/${guide.slug}/`)}>{guide.title}</a>)}</div>}
-            {activeCollection && <div class="nav-group skill-nav"><p>{activeCollection.name} skills</p>{activeSkills.map((skill) => <a href={skill.href} aria-current={active(skill.href)}>{skill.name}</a>)}</div>}
+            <div class={navGroup}><p class={navLabel}>Start here</p><a class={navLink} href="/" aria-current={active('/')}>Welcome to Skillwerk</a><a class={navLink} href="/getting-started/" aria-current={active('/getting-started/')}>Install and first steps</a><a class={navLink} href="/skills/" aria-current={active('/skills/')}>All {skills.length} skills</a></div>
+            <div class={navGroup}><p class={navLabel}>The collections</p>{collections.map((item) => <a class={navLink} href={`/collections/${item.id}/`} aria-current={collectionCurrent(item.id)}><span class:list={["size-2 flex-none rounded-full", collectionDot[item.id] ?? "bg-collection"]}></span>{item.name}<span class="ml-auto text-2xs text-nav-count">{skills.filter((skill) => skill.collection === item.id).length}</span></a>)}</div>
+            {activeCollection?.id === "posthaste" && <div class={navGroup}><p class={navLabel}>Posthaste handbook</p>{guides.map((guide) => <a class={navLink} href={`/posthaste/${guide.slug}/`} aria-current={active(`/posthaste/${guide.slug}/`)}>{guide.title}</a>)}</div>}
+            {activeCollection && <div class={navGroup}><p class={navLabel}>{activeCollection.name} skills</p>{activeSkills.map((skill) => <a class={navLink} href={skill.href} aria-current={active(skill.href)}>{skill.name}</a>)}</div>}
           </nav>
         </details>
-        <div class="sidebar-note">A cabinet of useful skills.<br />By <a href="https://github.com/davidsneighbour">@davidsneighbour</a></div>
+        <div class="px-3 py-2.5 text-2xs leading-[1.8] text-muted max-md:hidden">A cabinet of useful skills.<br />By <a class="text-inherit" href="https://github.com/davidsneighbour">@davidsneighbour</a></div>
       </aside>
-      <main id="content" tabindex="-1">
-        <div class="breadcrumb"><a href="/">Documentation</a><span aria-hidden="true">/</span>{collection ? <a href={`/collections/${collection}/`}>{collections.find((item) => item.id === collection)?.name}</a> : <span>{title}</span>}</div>
-        <article><slot /><div class="article-end" aria-hidden="true"><img src={squareLogo} width="160" height="160" alt="" loading="lazy" /></div></article>
-        <nav class="page-nav" aria-label="Page navigation">
-          {index === 0 ? <span></span> : previous ? <a href={previous.href}><span>Previous</span><strong>{previous.title}</strong></a> : <a href={collection ? `/collections/${collection}/` : "/"}><span>{collection ? "Back to collection" : "Handbook"}</span><strong>{collection ? collections.find((item) => item.id === collection)?.name : "Welcome to Skillwerk"}</strong></a>}
-          {next ? <a href={next.href}><span>Next</span><strong>{next.title}</strong></a> : <a href={collection ? `/collections/${collection}/` : '/skills/'}><span>Keep exploring</span><strong>{collection ? 'Collection overview' : 'All skills'}</strong></a>}
+      <main class="min-w-0 px-(--gutter) pt-8.75 max-md:px-5.5 max-md:pt-6.5" id="content" tabindex="-1">
+        <div class="mb-11 flex flex-wrap gap-3 text-xs text-muted max-md:mb-7.5"><a class="text-inherit no-underline" href="/">Documentation</a><span aria-hidden="true">/</span>{collection ? <a class="text-inherit no-underline" href={`/collections/${collection}/`}>{collections.find((item) => item.id === collection)?.name}</a> : <span>{title}</span>}</div>
+        <article class="min-h-[55vh]"><slot /><div class="mx-auto mt-14 w-40 max-md:mt-11 max-md:w-34" aria-hidden="true"><img class="w-full" src={squareLogo} width="160" height="160" alt="" loading="lazy" /></div></article>
+        <nav class="mt-17.5 grid grid-cols-2 gap-5 border-y border-line py-7 max-md:mt-11.25" aria-label="Page navigation">
+          {index === 0 ? <span></span> : previous ? <a class={pageLink} href={previous.href}><span class={pageLinkLabel}>Previous</span><strong class={pageLinkTitle}>{previous.title}</strong></a> : <a class={pageLink} href={collection ? `/collections/${collection}/` : "/"}><span class={pageLinkLabel}>{collection ? "Back to collection" : "Handbook"}</span><strong class={pageLinkTitle}>{collection ? collections.find((item) => item.id === collection)?.name : "Welcome to Skillwerk"}</strong></a>}
+          {next ? <a class={`${pageLink} text-right`} href={next.href}><span class={pageLinkLabel}>Next</span><strong class={pageLinkTitle}>{next.title}</strong></a> : <a class={`${pageLink} text-right`} href={collection ? `/collections/${collection}/` : '/skills/'}><span class={pageLinkLabel}>Keep exploring</span><strong class={pageLinkTitle}>{collection ? 'Collection overview' : 'All skills'}</strong></a>}
         </nav>
-        <footer><span>Skillwerk documentation</span><a href={`${repository}/tree/main/website`}>Improve these docs</a></footer>
+        <footer class="flex justify-between gap-5 pt-6.5 pb-9 text-2xs text-muted max-sm:flex-wrap"><span>Skillwerk documentation</span><a class="text-inherit" href={`${repository}/tree/main/website`}>Improve these docs</a></footer>
       </main>
     </div>
   </body>
 </html>
 <script>
   const browse = document.querySelector<HTMLDetailsElement>('.browse');
-  const mobile = window.matchMedia('(max-width: 760px)');
+  // Matches the max-md breakpoint in site.css.
+  const mobile = window.matchMedia('(width < 760px)');
   const setNavigation = () => { if (browse) browse.open = !mobile.matches; };
   setNavigation();
   mobile.addEventListener('change', setNavigation);

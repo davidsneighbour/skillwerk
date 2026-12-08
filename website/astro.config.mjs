@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
 // Machine-specific settings, such as the bind address, live in the
@@ -17,5 +18,8 @@ export default defineConfig({
   server: {
     // Dev and preview listen on this one address only.
     host: process.env.DOCS_HOST || "127.0.0.1",
+  },
+  vite: {
+    plugins: [tailwindcss()],
   },
 });

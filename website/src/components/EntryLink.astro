@@ -1,0 +1,16 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { SkillState } from "../data/catalogue";
+import StateBadge from "./StateBadge.astro";
+
+interface Props extends HTMLAttributes<"a"> {
+  href: string;
+  title: string;
+  description: string;
+  state?: SkillState;
+  /** Small text below the description, such as the version. */
+  meta?: string;
+}
+const { title, description, state, meta, ...attributes } = Astro.props;
+---
+<a {...attributes} class="group block border-b border-line py-6 text-ink no-underline"><h3 class="group-hover:text-accent group-hover:underline">{title} <StateBadge state={state} /></h3><p class="m-0 text-md text-muted">{description}</p>{meta && <span class="mt-3 block text-2xs text-muted">{meta}</span>}</a>

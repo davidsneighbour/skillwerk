@@ -17,7 +17,7 @@ const related = skills.filter(
 );
 ---
 <Docs title={skill.name} description={skill.description} collection={collection.id}>
-  <p class="intro-label">{collection.name} / Version {skill.version}</p><h1 class="skill-title">{skill.name} <StateBadge state={skill.state} /></h1><p class="lead">{skill.description}</p>
+  <p class="intro-label">{collection.name} / Version {skill.version}</p><h1 class="text-[clamp(36px,4vw,54px)]">{skill.name} <StateBadge state={skill.state} large /></h1><p class="lead">{skill.description}</p>
   <h2>Use this skill</h2>
   {skill.name === 'patternbook' ? <p>This entry point is a placeholder. No operating workflow is defined yet.</p> : <><p>In your assistant, name the skill and describe the result you need. Include the relevant file, URL, or task context.</p><CodeBlock code={`/${skill.name}`} lang="command" /><p>Slash command support depends on your assistant. In Codex, use <code>{`$${skill.name}`}</code>, or request the skill by name.</p></>}
   <h2>Install</h2><CodeBlock code={`npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/${collection.id}/skills --skill ${skill.name} --yes`} lang="bash" />

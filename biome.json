@@ -11,6 +11,14 @@
   },
   "overrides": [
     {
+      "includes": ["website/src/styles/**/*.css"],
+      "css": {
+        "parser": {
+          "tailwindDirectives": true
+        }
+      }
+    },
+    {
       "includes": ["website/**/*.astro"],
       "linter": {
         "rules": {
