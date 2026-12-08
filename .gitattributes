@@ -1,0 +1,3 @@
+# Preserve the imported Windows launchers' CRLF line endings.
+.agents/skills/impeccable/scripts/impeccable.cmd -text
+.claude/skills/impeccable/scripts/impeccable.cmd -text

@@ -5,7 +5,15 @@ export default (stagedFiles) => {
   );
   // Release tooling generates changelogs; only the secret scan reads them.
   const isChangelog = (file) => /(?:^|[\\/])CHANGELOG\.md$/u.test(file);
-  const checked = files.filter((file) => !isChangelog(file));
+  // Impeccable is imported tooling; preserve its upstream files, but scan secrets.
+  const isImpeccable = (file) =>
+    /(?:^|[/\\])\.(?:agents|claude)[/\\]skills[/\\]impeccable[/\\]/u.test(
+      file,
+    ) ||
+    /(?:^|[/\\])\.claude[/\\]agents[/\\]impeccable-[^/\\]+\.md$/u.test(file);
+  const checked = files.filter(
+    (file) => !isChangelog(file) && !isImpeccable(file),
+  );
   const quote = (file) => `'${file.replaceAll("'", "'\\''")}'`;
   const commands = [];
   const code = checked.filter((file) =>

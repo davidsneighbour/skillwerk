@@ -2,3 +2,7 @@ node_modules/
 dist/
 **/scratch/**
 **/CHANGELOG.md
+.agents/skills/impeccable/**
+.claude/skills/impeccable/**
+.claude/agents/impeccable-*.md
+**/.impeccable/critique/*__*.md

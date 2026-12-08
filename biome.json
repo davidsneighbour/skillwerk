@@ -7,7 +7,14 @@
     }
   },
   "files": {
-    "includes": ["!**/reports", "!**/CHANGELOG.md", "!!**/scratch"]
+    "includes": [
+      "!**/reports",
+      "!**/CHANGELOG.md",
+      "!!**/scratch",
+      "!!.agents/skills/impeccable",
+      "!!.claude/skills/impeccable",
+      "!.claude/agents/impeccable-*.md"
+    ]
   },
   "overrides": [
     {
