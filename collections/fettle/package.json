@@ -1,6 +1,6 @@
 {
   "name": "fettle",
-  "version": "2.1.4",
+  "version": "2.2.0",
   "description": "Evidence-backed engineering for agent skill collections",
   "type": "module",
   "private": true,
