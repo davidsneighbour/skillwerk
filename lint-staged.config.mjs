@@ -17,8 +17,11 @@ export default (stagedFiles) => {
     commands.push(
       `markdownlint-cli2 --config ./node_modules/@dnbhq/markdownlint-config/.markdownlint-cli2.jsonc ${markdown.map(quote).join(" ")}`,
     );
+  // Files that cspell.json ignores are not an error, even when all are ignored.
   if (checked.length)
-    commands.push(`cspell --no-progress ${checked.map(quote).join(" ")}`);
+    commands.push(
+      `cspell --no-progress --no-must-find-files ${checked.map(quote).join(" ")}`,
+    );
   if (files.length) {
     commands.push(
       `dnb-secretlint --secretlintignore .secretlintignore ${files.map(quote).join(" ")}`,
