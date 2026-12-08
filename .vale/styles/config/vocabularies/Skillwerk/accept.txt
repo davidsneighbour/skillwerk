@@ -12,3 +12,10 @@
 bootstrap(per)?
 Docker
 Dependabot
+frontmatter
+cleanup
+standalone
+prerelease
+monorepo
+Netlify
+tagline
