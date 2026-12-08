@@ -70,6 +70,17 @@ Each collection has two crops with the subject centred: a 3:1 wide crop for bann
 
 Import only artwork that a page renders. Astro copies every imported image that it does not resize into the build unchanged, several megabytes each. The sized files for Fettle, Gallimaufry, and Posthaste are not usable yet: Fettle's are copies of Gallimaufry's, and the Gallimaufry and Posthaste crops repeat or stretch parts of the scene. Until new crops exist, these collections use their original images, cropped during the build.
 
+## Page flourishes
+
+Four engraved scenes in `src/assets/flourishes/` decorate the space that pages leave empty. Each file is cropped to its figures on a transparent background. `src/components/PageFlourishes.astro` renders them at the end of every page, after the footer:
+
+* `study-table.png` stands under the footer at the width of the layout. Its table runs off the bottom edge, so it sits on the bottom of the page. A short horizontal mask fades the cut ends of the table.
+* `printing-press.png` and `phonograph.png` stand in the left and right page margins, on the same baseline as the table. They show only from 1600 pixels wide, where each margin has at least 276 pixels, and keep 48 pixels from the layout.
+
+`gathering.png` fills the empty reading area on the 404 page. Its figures also appear in the study table, so the 404 page sets `table={false}` on the layout to leave out the table.
+
+All flourishes are decorative: they have empty alternative text, and the page-end group is hidden from assistive technology. They render with Astro's `<Picture>` as AVIF with a WebP fallback. The page-end scenes load lazily, and the browser does not fetch the margin scenes on narrower screens.
+
 ## Logo placements
 
 The top-left home link uses the canonical horizontal book-and-quill SVG with its uppercase lettering and flourish. It scales down on narrow screens to leave room for the navigation links. Each page ends its article with the canonical square logo, centred before previous/next navigation as a decorative end-mark. Both SVGs are imported from `.github/assets/images/skillwerk/brand/masters/`; the website does not maintain separate copies. The end-mark has empty alternative text and is hidden from assistive technology because it adds no new content. The browser favicon imports the kit's simplified book-and-quill app icon, using a parchment tile for visibility in light and dark browser tabs.

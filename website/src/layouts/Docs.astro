@@ -8,6 +8,7 @@ import faviconLogo from "../../../.github/assets/images/skillwerk/brand/digital/
 import horizontalLogo from "../../../.github/assets/images/skillwerk/brand/masters/skillwerk-horizontal.svg?url";
 import squareLogo from "../../../.github/assets/images/skillwerk/brand/masters/skillwerk-square.svg?url";
 import BrandIcon from "../components/BrandIcon.astro";
+import PageFlourishes from "../components/PageFlourishes.astro";
 import {
   collections,
   guides,
@@ -26,8 +27,10 @@ interface Props {
   title: string;
   description: string;
   collection?: string;
+  /** Show the study table under the footer. */
+  table?: boolean;
 }
-const { title, description, collection } = Astro.props;
+const { title, description, collection, table = true } = Astro.props;
 const pathname = Astro.url.pathname;
 const pageNavigation =
   collection && pathname.startsWith("/skills/")
@@ -126,6 +129,7 @@ const pageLinkTitle = "text-[16px] font-medium";
         <footer class="flex justify-between gap-5 pt-6.5 pb-9 text-2xs text-muted max-sm:flex-wrap"><span>Skillwerk documentation</span><a class="text-inherit" href={`${repository}/tree/main/website`}>Improve these docs</a></footer>
       </main>
     </div>
+    <PageFlourishes table={table} />
   </body>
 </html>
 <script>

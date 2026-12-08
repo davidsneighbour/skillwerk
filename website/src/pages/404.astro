@@ -1,6 +1,9 @@
 ---
+import { Picture } from "astro:assets";
+import gathering from "../assets/flourishes/gathering.png";
 import Docs from "../layouts/Docs.astro";
 ---
-<Docs title="Page not found" description="Find your way back to the Skillwerk documentation.">
+<Docs title="Page not found" description="Find your way back to the Skillwerk documentation." table={false}>
   <h1>This drawer is empty.</h1><p class="lead">There is no documentation at this address.</p><p><a href="/skills/">Browse all skills</a>, choose a collection from the navigation, or <a href="/">return to the handbook</a>.</p>
+  <Picture src={gathering} widths={[480, 800, 1200, 1392]} sizes="(max-width: 760px) calc(100vw - 44px), 660px" formats={["avif"]} fallbackFormat="webp" alt="" class="mt-10 block h-auto w-full" loading="eager" />
 </Docs>
