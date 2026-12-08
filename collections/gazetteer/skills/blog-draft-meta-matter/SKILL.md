@@ -11,7 +11,8 @@ inputs:
   - topic
   - config.toml
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 Use this skill to prepare reusable blog metadata from either a supplied draft or a topic idea.

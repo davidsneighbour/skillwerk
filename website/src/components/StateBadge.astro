@@ -1,0 +1,9 @@
+---
+import { type SkillState, skillStates } from "../data/catalogue";
+
+interface Props {
+  state: SkillState | undefined;
+}
+const { state } = Astro.props;
+---
+{state && <span class={`state-badge state-badge--${state}`}>{skillStates[state]}</span>}

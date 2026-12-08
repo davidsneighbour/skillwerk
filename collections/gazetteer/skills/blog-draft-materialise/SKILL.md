@@ -13,7 +13,8 @@ inputs:
   - metadataOptions
   - config.toml
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 Use this skill after `blog-draft-meta-matter` has produced metadata options and the user has selected one option.

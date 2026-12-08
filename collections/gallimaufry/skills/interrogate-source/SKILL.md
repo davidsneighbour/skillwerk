@@ -9,7 +9,8 @@ description: >
   reusable knowledge extraction. For requests to distil, extract, or analyse
   a source, use distil instead.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  state: "experimental"
 ---
 
 # Interrogate source

@@ -2,7 +2,8 @@
 name: refresh-token
 description: Create or refresh OAuth credentials for the prepare-link direct publishers on Reddit, Threads, and Tumblr, through a local loopback server or the shared hosted callback page, without printing tokens. Use when a network is missing its token values, when a Threads or Tumblr token has expired or is close to expiry, when a Reddit grant lacks scopes, or when the user asks to set up or renew credentials for one of these networks.
 metadata:
-  version: "2.1.0"
+  version: "2.1.1"
+  state: "experimental"
 ---
 
 Create or refresh OAuth credentials for one network of the `prepare-link` direct publishers, without exposing tokens in chat or terminal output. One helper serves all networks; the network is chosen with `--network`.

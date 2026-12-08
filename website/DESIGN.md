@@ -20,6 +20,15 @@ An old-time cabinet on parchment: warm paper surfaces, brown ink, quiet navigati
 
 Fraunces provides large headings. Bricolage Grotesque provides body text, navigation, and controls. Both use locally served Fontsource variable font packages. Use system monospace for commands.
 
+## State badges
+
+A skill with `metadata.state` in its `SKILL.md` shows a small pill badge after its name: in the skill lists and in the skill page heading. The `StateBadge` component renders it; a stable skill has no state and no badge. The text keeps a contrast ratio of at least 6:1 on the badge fill.
+
+| State | Text | Fill | Border |
+| --- | --- | --- | --- |
+| Experimental (reddish) | `#8a2c1b` | `#f3d6ca` | `#c98a76` |
+| Beta (yellowish) | `#674a00` | `#f1e2a4` | `#c4a650` |
+
 ## Code blocks
 
 Use `src/components/CodeBlock.astro` for every code block. It renders at build time with Astro's Shiki `<Code>` component and the parchment theme in `src/components/code-highlighting.ts`; no highlighting script ships to the browser. Set `lang` to `bash` for shell commands, `toml` for configuration, or `command` for assistant slash commands. Every token colour keeps a contrast ratio of at least 4.5:1 on the code background.

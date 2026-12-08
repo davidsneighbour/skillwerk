@@ -1,6 +1,7 @@
 ---
 import Artwork from "../../components/Artwork.astro";
 import CodeBlock from "../../components/CodeBlock.astro";
+import StateBadge from "../../components/StateBadge.astro";
 import { collections, guides, repository, skills } from "../../data/catalogue";
 import Docs from "../../layouts/Docs.astro";
 export function getStaticPaths() {
@@ -20,6 +21,6 @@ const entries = skills.filter((skill) => skill.collection === collection.id);
   <><h2>Install {collection.name}</h2><CodeBlock code={`npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/${collection.id}/skills --yes`} lang="bash" /><p>Add <code>--global</code> for use across projects. Run the same command again to update. <a href="/getting-started/">Read the installation guide.</a></p></>
   {collection.id === 'fettle' && <><h2>Plugin and command-line workflows</h2><p>Fettle also supports native host integration. Its repository setup requires Node.js 25 or later and npm. Consult the <a href={`${repository}/blob/main/collections/fettle/plugin/README.md`}>host integration guide</a> for plugin installation and host requirements.</p><p>From the Fettle collection directory after <code>npm install</code>:</p><CodeBlock code={`npm run fettle -- inspect\nnpm run fettle -- observe --since 7d\nnpm run fettle -- steward --all`} lang="bash" /><p>Reports are written under <code>reports/</code>. Observing a skill does not authorise edits or publication.</p></>}
   {collection.id === 'posthaste' && <section><h2>The Posthaste handbook</h2><p>Follow the full workflow, or jump to the part you need. Drafts can be prepared before account setup.</p><div class="guide-list">{guides.map((guide) => <a href={`/posthaste/${guide.slug}/`}><h3>{guide.title}</h3><p>{guide.description}</p></a>)}</div></section>}
-  <section id="skills"><h2>Skills and commands</h2><p>These are the collection's public skill entry points. Open one for its purpose, invocation, version, and source instructions.</p><div class="skill-list">{entries.map((skill) => <a href={skill.href}><h3>{skill.name}</h3><p>{skill.description}</p><span>Version {skill.version}</span></a>)}</div></section>
+  <section id="skills"><h2>Skills and commands</h2><p>These are the collection's public skill entry points. Open one for its purpose, invocation, version, and source instructions.</p><div class="skill-list">{entries.map((skill) => <a href={skill.href}><h3>{skill.name} <StateBadge state={skill.state} /></h3><p>{skill.description}</p><span>Version {skill.version}</span></a>)}</div></section>
   <p class="source-link"><a href={`${repository}/blob/main/collections/${collection.id}/README.md`}>Read the collection README on GitHub</a></p>
 </Docs>

@@ -12,7 +12,8 @@ description: >
   should represent their own voice. It may run after another skill rather
   than replacing that skill.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  state: "experimental"
 ---
 
 # Idiolect process

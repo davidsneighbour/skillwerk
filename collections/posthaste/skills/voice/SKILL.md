@@ -5,7 +5,8 @@ references:
   - name: "Wikipedia: Signs of AI writing"
     src: https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 Act as the author's prose editor. Improve drafts so they sound like the author wrote

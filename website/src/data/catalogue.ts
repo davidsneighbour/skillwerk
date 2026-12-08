@@ -87,6 +87,20 @@ export const collections = [
   },
 ];
 
+export const skillStates = {
+  experimental: "Experimental",
+  beta: "Beta",
+} as const;
+export type SkillState = keyof typeof skillStates;
+const skillState = (
+  value: string | undefined,
+  path: string,
+): SkillState | undefined => {
+  if (value === undefined) return undefined;
+  if (Object.hasOwn(skillStates, value)) return value as SkillState;
+  throw new Error(`Unknown skill state "${value}": ${path}`);
+};
+
 export const skills = collections.flatMap((collection) =>
   readdirSync(`${root}${collection.id}/skills`, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -98,6 +112,11 @@ export const skills = collections.flatMap((collection) =>
       const name = frontmatter?.match(/^name:\s*(.+)$/mu)?.[1];
       const description = frontmatter?.match(/^description:\s*(.+)$/mu)?.[1];
       const version = frontmatter?.match(/^\s+version:\s*"([^"]+)"/mu)?.[1];
+      // A skill without a release state is stable and shows no badge.
+      const state = skillState(
+        frontmatter?.match(/^\s+state:\s*"([^"]+)"/mu)?.[1],
+        path,
+      );
       if (!name || !description || !version)
         throw new Error(`Missing catalogue metadata: ${path}`);
       return [
@@ -105,6 +124,7 @@ export const skills = collections.flatMap((collection) =>
           name,
           description,
           version,
+          state,
           collection: collection.id,
           source: `${repository}/blob/main/collections/${path}`,
           href: `/skills/${collection.id}/${name}/`,

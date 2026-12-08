@@ -5,6 +5,7 @@
 //   - SKILL.md exists and its front matter parses
 //   - `name` is 1-64 chars, kebab-case, and matches its directory
 //   - `description` is present and at most 1024 chars
+//   - `metadata.state`, if present, is "experimental" or "beta"
 //   - agents/openai.yaml exists and has valid OpenAI UI metadata
 //   - skills/ and skills.sh.json entries are 1:1
 //   - skills/ and the Claude marketplace skill paths are 1:1
@@ -28,6 +29,7 @@ const DESCRIPTION_MAX = 1024;
 const BODY_LINES_RECOMMENDED_MAX = 500;
 const OPENAI_SHORT_DESCRIPTION_MIN = 25;
 const OPENAI_SHORT_DESCRIPTION_MAX = 64;
+const SKILL_STATES = ["experimental", "beta"];
 // Lowercase alphanumerics in hyphen-separated groups: no leading, trailing or
 // doubled hyphen, which is every rule the spec puts on `name` bar its length.
 const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -497,6 +499,25 @@ for (const slug of slugs) {
       path,
       `\`description\` is ${description.length} characters (max ${DESCRIPTION_MAX})`,
     );
+  }
+
+  // The release state drives the documentation badges. A skill without a
+  // state is stable and shows no badge.
+  const stateLines =
+    /^---\n(.*?)\n---(?:\n|$)/s
+      .exec(source)?.[1]
+      ?.split("\n")
+      .filter((line) => /^\s+state:/.test(line)) ?? [];
+  if (stateLines.length > 1) {
+    fail(path, "`metadata.state` is defined more than once");
+  } else if (stateLines[0] !== undefined) {
+    const state = /^\s+state:\s*"([^"]*)"\s*$/.exec(stateLines[0])?.[1];
+    if (state === undefined || !SKILL_STATES.includes(state)) {
+      fail(
+        path,
+        `\`metadata.state\` must be a quoted ${SKILL_STATES.map((value) => `"${value}"`).join(" or ")}`,
+      );
+    }
   }
 
   validateContent(path, source, collectionRoot);

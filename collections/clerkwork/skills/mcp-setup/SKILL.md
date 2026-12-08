@@ -2,7 +2,8 @@
 name: mcp-setup
 description: List curated MCP servers, inspect client configuration and connection status, or set up a named server for a selected client and scope. Use for Foreman MCP requests and explicit MCP configuration work.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 <!-- cspell:words planable seranking -->

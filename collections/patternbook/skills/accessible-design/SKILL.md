@@ -2,7 +2,8 @@
 name: accessible-design
 description: Apply Patternbook accessibility rules (A11Y001 and up) when designing, implementing, or reviewing interfaces, including contrast, disabled controls, keyboard and focus, navigation, semantics, alternatives, forms, tables, and grids.
 metadata:
-  version: "1.2.1"
+  version: "1.2.2"
+  state: "experimental"
 ---
 
 Accessibility rules for interface work. Each rule is one file in `rules/` and has a stable `A11Y###` ID. The rules are based on WCAG 2.2 level AA.

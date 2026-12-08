@@ -2,7 +2,8 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set, show the Posthaste setup overview with `info`, and check system and project requirements with `doctor`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), or asks whether the system meets the Posthaste requirements, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "2.1.0"
+  version: "2.1.1"
+  state: "experimental"
 ---
 
 Use this router skill to choose the right Posthaste workflow.

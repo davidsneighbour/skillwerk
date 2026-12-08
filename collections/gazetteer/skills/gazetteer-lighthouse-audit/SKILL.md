@@ -3,7 +3,8 @@ name: gazetteer-lighthouse-audit
 description: Run reproducible Lighthouse audits against a live website and prepare reusable audit artifacts for another skill or agent. Use when a workflow needs Lighthouse performance, accessibility, best-practices, or SEO data for a live URL. Prefer delegation to a parallel/background subagent when the calling environment supports it.
 argument-hint: "<url>"
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 <!-- cspell:words devtoolslog -->

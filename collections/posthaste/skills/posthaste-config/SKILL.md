@@ -2,7 +2,8 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.1.0"
+  version: "2.1.1"
+  state: "experimental"
 ---
 
 Manage persistent, non-secret configuration shared by Posthaste skills.

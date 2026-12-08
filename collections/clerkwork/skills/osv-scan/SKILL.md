@@ -2,7 +2,8 @@
 name: osv-scan
 description: Scan dependencies for known vulnerabilities with osv-scanner, auto-apply safe non-breaking fixes, file GitHub issues for the rest, and track accepted/fixed/workaround decisions in a committed ledger so repeat runs never re-file the same vulnerability. Use when asked to run an OSV scan, check dependencies for vulnerabilities, triage osv-scanner findings, or decide whether to accept, fix, or work around a reported vulnerability.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 ## Shared vocabulary

@@ -11,7 +11,8 @@ inputs:
     type: string
     description: Path to the AI Markdown file that should receive the reference.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 ## Add AI file reference

@@ -2,7 +2,8 @@
 name: dnbhq-configs
 description: Audit DNBHQ repository configuration and coordinate selected package-specific maintenance workflows.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 ## Shared vocabulary

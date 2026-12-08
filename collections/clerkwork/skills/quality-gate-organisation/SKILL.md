@@ -2,7 +2,8 @@
 name: quality-gate-organisation
 description: Name repository quality-check commands consistently. Use when deciding npm script names or documenting check, lint, validate, format, test, and audit command conventions.
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
+  state: "experimental"
 ---
 
 ## Shared vocabulary

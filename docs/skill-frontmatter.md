@@ -16,10 +16,22 @@ name: example-skill
 description: Check a requested document for a specific class of errors.
 metadata:
   version: "1.0.0"
+  state: "experimental"
 ---
 ```
 
 The specification requires `name` and `description`; the version requirement is repository policy. Removing redundant frontmatter without changing the skill's operating behaviour uses a patch increase.
+
+## Release state
+
+`metadata.state` marks a skill that is not stable yet. The documentation website shows it as a badge next to the skill.
+
+| Value | Meaning | Badge |
+| --- | --- | --- |
+| `"experimental"` | The skill can change or break without notice. | Reddish |
+| `"beta"` | The skill works, but its behaviour can still change. | Yellowish |
+
+Quote the value. Remove the field when a skill becomes stable; a skill without a state shows no badge. Start new skills as `"experimental"`. A change of state only changes metadata, so it uses a patch increase.
 
 ## Optional fields and extensions
 
@@ -31,11 +43,11 @@ The restriction on `id`, `type`, and `title` applies only to skill frontmatter. 
 
 ## Schema and validation
 
-The existing [Fettle skill frontmatter schema](../collections/fettle/skills/fettle/schemas/skill-frontmatter.schema.json) is bundled with Fettle for standalone use. It now requires `name`, `description`, and `metadata.version`, checks their basic value constraints, and rejects the three legacy fields. Other top-level and metadata properties remain allowed. The schema cannot verify the directory name or explicit YAML quotation marks; those require source and filesystem checks.
+The existing [Fettle skill frontmatter schema](../collections/fettle/skills/fettle/schemas/skill-frontmatter.schema.json) is bundled with Fettle for standalone use. It now requires `name`, `description`, and `metadata.version`, checks their basic value constraints, limits the optional `metadata.state` to the two release states, and rejects the three legacy fields. Other top-level and metadata properties remain allowed. The schema cannot verify the directory name or explicit YAML quotation marks; those require source and filesystem checks.
 
 Fettle permits full Semantic Versioning, including valid prerelease and build identifiers, because it can manage skills outside this repository. Skillwerk's staged version gate applies the narrower stable-version policy above.
 
-The shared validator in `scripts/validate-skills.ts` implements repository skill checks, including name-to-directory matching, description limits, legacy-field rejection, installation manifests, UI metadata, and resource links. It is not driven by the Fettle schema and uses a limited frontmatter parser rather than a complete YAML parser. The schema is therefore not a complete description of every repository check.
+The shared validator in `scripts/validate-skills.ts` implements repository skill checks, including name-to-directory matching, description limits, release-state values, legacy-field rejection, installation manifests, UI metadata, and resource links. It is not driven by the Fettle schema and uses a limited frontmatter parser rather than a complete YAML parser. The schema is therefore not a complete description of every repository check.
 
 Run these commands from the repository root:
 
