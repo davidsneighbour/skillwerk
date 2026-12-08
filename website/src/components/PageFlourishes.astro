@@ -1,7 +1,5 @@
 ---
 import { Picture } from "astro:assets";
-import phonograph from "../assets/flourishes/phonograph.png";
-import printingPress from "../assets/flourishes/printing-press.png";
 import studyTable from "../assets/flourishes/study-table.png";
 
 interface Props {
@@ -9,16 +7,5 @@ interface Props {
   table?: boolean;
 }
 const { table = true } = Astro.props;
-
-// The margin scenes need the empty paper beside the layout: 1600px leaves
-// 276px on each side. They stand on the same baseline as the study table and
-// keep 48px from the layout edge. Hidden pictures with lazy images are not fetched.
-const margin =
-  "pointer-events-none absolute bottom-0 hidden w-[min(400px,calc((100vw_-_var(--layout))_/_2_-_48px))] min-[1600px]:block";
-const formats = { formats: ["avif" as const], fallbackFormat: "webp" as const };
 ---
-<div class="relative" aria-hidden="true">
-  {table && <Picture src={studyTable} widths={[480, 800, 1200, 1672]} sizes="(max-width: 1100px) 100vw, 1048px" {...formats} alt="" class="block h-auto w-full mask-x-from-94%" pictureAttributes={{ class: "mx-auto block max-w-(--layout)" }} loading="lazy" />}
-  <Picture src={printingPress} widths={[240, 400, 592]} sizes="400px" {...formats} alt="" class="block h-auto w-full" pictureAttributes={{ class: `${margin} right-[calc(50%_+_var(--layout)_/_2_+_48px)]` }} loading="lazy" />
-  <Picture src={phonograph} widths={[240, 400, 707]} sizes="400px" {...formats} alt="" class="block h-auto w-full" pictureAttributes={{ class: `${margin} left-[calc(50%_+_var(--layout)_/_2_+_48px)]` }} loading="lazy" />
-</div>
+{table && <div aria-hidden="true"><Picture src={studyTable} widths={[480, 800, 1200, 1672]} sizes="(max-width: 1100px) 100vw, 1048px" formats={["avif"]} fallbackFormat="webp" alt="" class="block h-auto w-full mask-x-from-94%" pictureAttributes={{ class: "mx-auto block max-w-(--layout)" }} loading="lazy" /></div>}

@@ -72,14 +72,15 @@ Import only artwork that a page renders. Astro copies every imported image that 
 
 ## Page flourishes
 
-Four engraved scenes in `src/assets/flourishes/` decorate the space that pages leave empty. Each file is cropped to its figures on a transparent background. `src/components/PageFlourishes.astro` renders them at the end of every page, after the footer:
+Two engraved scenes in `src/assets/flourishes/` decorate the space that pages leave empty. Each file is cropped to its figures on a transparent background.
 
-* `study-table.png` stands under the footer at the width of the layout. Its table runs off the bottom edge, so it sits on the bottom of the page. A short horizontal mask fades the cut ends of the table.
-* `printing-press.png` and `phonograph.png` stand in the left and right page margins, on the same baseline as the table. They show only from 1600 pixels wide, where each margin has at least 276 pixels, and keep 48 pixels from the layout.
+`study-table.png` stands under the footer on every page, at the width of the layout. `src/components/PageFlourishes.astro` renders it. Its table runs off the bottom edge, so it sits on the bottom of the page. A short horizontal mask fades the cut ends of the table.
 
 `gathering.png` fills the empty reading area on the 404 page. Its figures also appear in the study table, so the 404 page sets `table={false}` on the layout to leave out the table.
 
-All flourishes are decorative: they have empty alternative text, and the page-end group is hidden from assistive technology. They render with Astro's `<Picture>` as AVIF with a WebP fallback. The page-end scenes load lazily, and the browser does not fetch the margin scenes on narrower screens.
+Both flourishes are decorative: they have empty alternative text, and the study table is hidden from assistive technology. They render with Astro's `<Picture>` as AVIF with a WebP fallback. The study table loads lazily.
+
+Do not put scenes in the side margins of wide screens yet. Earlier printing press and phonograph scenes there did not look good enough and were removed; their crops remain in the Git history of commit `cf2bcae`.
 
 ## Logo placements
 
