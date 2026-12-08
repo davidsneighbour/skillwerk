@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.0](https://github.com/davidsneighbour/skillwerk/compare/apparatus%2Fv2.0.4...apparatus%2Fv2.1.0) (2026-12-08)
+
+### Feat
+
+* **skills:** add experimental and beta state badges ([fabd551](https://github.com/davidsneighbour/skillwerk/commit/fabd5518faa3ab1623d81b56a61d24df796551f0)), closes [#172](https://github.com/davidsneighbour/skillwerk/issues/172)
+
 ## [2.0.4](https://github.com/davidsneighbour/skillwerk/compare/apparatus%2Fv2.0.3...apparatus%2Fv2.0.4) (2026-11-11)
 
 ### Refactor
