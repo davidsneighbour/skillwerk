@@ -33,7 +33,7 @@ Use theme tokens instead of colour values in the markup. Add a token when a new 
 | Scrollbar thumb | `thumb` | `#8b7252` |
 | Focus outline | `focus` | `#87552b` |
 
-The theme also defines tokens for navigation states (`nav-*`), border variants (`line-*`), inline code (`code`), collection dots (`collection-*`), and state badges.
+The theme also defines tokens for navigation states (`nav-*`), border variants (`line-*`), inline code (`code`), collection icon colours (`collection-*`), and state badges.
 
 The type scale has no line heights, so text keeps the 1.65 body line height unless a class sets another one: `2xs` 12px, `xs` 13px, `sm` 14px, `md` 15px, `base` 17px, `lg` 19px, `xl` 20px, and `2xl` 21px.
 
@@ -57,6 +57,12 @@ Use `src/components/CodeBlock.astro` for every code block. It renders at build t
 ## Scrollbars
 
 Scrollbars use the standard `scrollbar-color` and `scrollbar-width` properties, with a `::-webkit-scrollbar` fallback for browsers that do not support them. The page uses a full-width scrollbar; the sidebar, code blocks, and tables use thin ones from the custom `scrollbar-thin` utility. The thumb keeps a contrast ratio of at least 3:1 on the paper.
+
+## Icons
+
+Menu items use [Lucide](https://lucide.dev) icons from `@lucide/astro`. Brand logos, such as GitHub, use [Simple Icons](https://simpleicons.org) through the `BrandIcon` component. Import each Lucide icon from its own module, for example `@lucide/astro/icons/book-open`. `src/data/icons.ts` maps pages, collections, and Posthaste guides to their icons. A destination has the same icon in every menu.
+
+Menu icons are 16 pixels with a stroke width of 1.75. They are decorative: the label carries the meaning, and both components set `aria-hidden="true"`. Do not use an icon without a visible label or an accessible name. Icons use `currentColor`, except collection icons, which use the collection colour (`collection-*` tokens). Sidebar icons align with the first line of a wrapped label. The top bar hides its icons below the `sm` breakpoint, where the links need the space. Skill lists have no icons: one repeated icon on every row adds no information.
 
 ## Collection artwork
 

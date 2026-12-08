@@ -39,7 +39,7 @@ The skill references summarise metadata and link to the full source instructions
 
 Collection banners, cards, and split cards use the artwork in `.github/assets/images/skillwerk/<collection>/`, registered in `src/data/artwork.ts` and rendered with `src/components/Artwork.astro`. Do not duplicate the original artwork into `public/`. Fontsource packages supply locally served Bricolage Grotesque and Fraunces fonts.
 
-Styles use Tailwind CSS 4 through the `@tailwindcss/vite` plugin in `astro.config.mjs`. `src/styles/site.css` holds the design tokens and the base and component layers. `DESIGN.md` explains where new styles go.
+Styles use Tailwind CSS 4 through the `@tailwindcss/vite` plugin in `astro.config.mjs`. `src/styles/site.css` holds the design tokens and the base and component layers. `DESIGN.md` explains where new styles go. Icons come from `@lucide/astro`, and brand logos from `simple-icons`; `src/data/icons.ts` assigns them.
 
 ## Netlify
 
