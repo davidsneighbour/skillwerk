@@ -32,6 +32,7 @@ The site is a static Astro application in the repository's `website/` npm worksp
 * Keep private configuration, credentials, personal voice profiles, and local workspaces out of published content.
 * Generate the site from a full repository checkout, using the collection sources and canonical artwork. Do not require a runtime backend for documentation.
 * Let readers keep an installation ledger in browser-local storage for whole collections or individual skills, with the assistant, project or global scope, and an optional project label. Records are entered by the reader; they do not prove that software is installed. Keep the ledger on the device, with no server submission or cross-device synchronisation.
+* Preserve unfinished ledger notes within the current tab, offer recovery for the last removal, and require an explicit choice when another tab changes an edited record. Let readers restore and share skill-index filters through the URL.
 
 ## Brand commitments
 

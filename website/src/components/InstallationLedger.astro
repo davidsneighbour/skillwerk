@@ -15,7 +15,7 @@ const secondary =
   <summary class="cursor-pointer font-semibold">Your installation ledger <span class="text-sm font-normal text-muted" data-ledger-count></span></summary>
   <div class="pt-5">
     <p class="text-md text-muted">Keep a note of the tools in your cabinet. Add a record after installing a collection or skill. These are your notes, not a check of your computer.</p>
-    <p class="text-sm text-muted">Saved only in this browser on this site. Nothing is sent to a server or shared between devices. Clearing browser data removes these notes.</p>
+    <p class="text-sm text-muted">Saved only in this browser on this site. Nothing is sent to a server or shared between devices. Clearing browser data removes these notes. Drafts and Undo stay in this tab. Closing the tab clears them; saving or discarding clears the draft.</p>
     <noscript><p>Enable JavaScript to use the installation ledger. The installation instructions above work without it.</p></noscript>
     <div data-ledger-controls hidden>
       <form data-ledger-form>
@@ -28,10 +28,13 @@ const secondary =
             <label class="text-md">Scope<select class={field} name="scope"><option value="project">Project (local)</option><option value="global">Global</option></select></label>
             <label class="col-span-full text-md" data-project-field>Project label <span class="text-sm text-muted">(optional)</span><input class={field} name="project" maxlength="120" placeholder="For example, my website" autocomplete="off" /><span class="mt-2 block text-sm text-muted">Use a short name to distinguish local installations.</span></label>
           </div>
-          <div class="mt-5 flex flex-wrap gap-3"><button class="button cursor-pointer" type="submit" data-save-record>Record installation</button><button class={secondary} type="button" data-cancel-edit hidden>Cancel edit</button></div>
+          <div class="mt-5 flex flex-wrap gap-3"><button class="button cursor-pointer disabled:cursor-not-allowed disabled:opacity-60" type="submit" data-save-record>Record installation</button><button class={secondary} type="button" data-cancel-edit hidden>Cancel edit</button></div>
         </fieldset>
       </form>
       <p class="mt-4 text-md" role="status" aria-live="polite" data-ledger-status></p>
+      <p class="text-sm text-muted" role="status" data-draft-status hidden></p>
+      <div class="my-5 border-y border-line py-4" data-ledger-conflict hidden><p>The record you were editing changed or was removed in another tab. Your draft is safe. Save it as a new record, or discard it.</p><div class="flex flex-wrap gap-3"><button class={secondary} type="button" data-save-as-new>Save as new record</button><button class={secondary} type="button" data-discard-conflict>Discard draft</button></div></div>
+      <button class={secondary} type="button" data-undo-removal hidden>Undo last removal</button>
       <button class={secondary} type="button" data-reset-ledger hidden>Clear unreadable records</button>
       <div class="mt-7 border-t border-line pt-5">
         <h3 class="text-lg">Recorded in this browser</h3>

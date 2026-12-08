@@ -12,8 +12,9 @@ import Docs from "../../layouts/Docs.astro";
 <script>
   const input = document.querySelector<HTMLInputElement>('#skill-search');
   const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-search]'));
-  input?.addEventListener('input', () => {
-    const query = input.value.trim().toLowerCase();
+  let ownsHistoryEntry = false;
+  const filter = () => {
+    const query = input?.value.trim().toLowerCase() ?? '';
     for (const entry of entries) entry.hidden = !entry.dataset.search?.includes(query);
     for (const group of document.querySelectorAll<HTMLElement>('.search-group')) group.hidden = !group.querySelector('[data-search]:not([hidden])');
     const count = entries.filter((entry) => !entry.hidden).length;
@@ -21,5 +22,27 @@ import Docs from "../../layouts/Docs.astro";
     if (status) status.textContent = `Showing ${count} ${count === 1 ? 'skill' : 'skills'}`;
     const empty = document.querySelector<HTMLElement>('#no-results');
     if (empty) empty.hidden = count > 0;
+  };
+  const restore = () => {
+    if (input) input.value = new URL(window.location.href).searchParams.get('q') ?? '';
+    ownsHistoryEntry = false;
+    filter();
+  };
+  input?.addEventListener('input', () => {
+    const query = input.value.trim();
+    const url = new URL(window.location.href);
+    if (query) url.searchParams.set('q', query);
+    else url.searchParams.delete('q');
+    if (url.href !== window.location.href) {
+      // Group typing into one entry; clearing keeps the last search available to Back.
+      if (ownsHistoryEntry && query) window.history.replaceState(null, '', url);
+      else window.history.pushState(null, '', url);
+      ownsHistoryEntry = Boolean(query);
+    }
+    filter();
   });
+  input?.addEventListener('change', () => { ownsHistoryEntry = false; });
+  window.addEventListener('popstate', restore);
+  window.addEventListener('pageshow', restore);
+  restore();
 </script>

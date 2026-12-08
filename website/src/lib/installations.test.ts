@@ -3,7 +3,9 @@ import { test } from "node:test";
 import {
   encodeInstallations,
   type Installation,
+  InstallationConflictError,
   installationKey,
+  readInstallationDraft,
   readInstallations,
   saveInstallation,
 } from "./installations.ts";
@@ -96,4 +98,77 @@ test("bound ledger size while allowing updates at capacity", () => {
     /ledger is full/u,
   );
   assert.equal(saveInstallation(full, full[0] ?? example).length, 200);
+});
+
+test("an unrelated tab update preserves the edit and the unrelated record", () => {
+  const unrelated = {
+    ...example,
+    collection: "posthaste",
+    assistant: "Cursor",
+  };
+  const draft = { ...example, project: "Renamed website" };
+  const result = saveInstallation(
+    [example, unrelated],
+    draft,
+    installationKey(example),
+  );
+  assert.deepEqual(result, [unrelated, draft]);
+});
+
+test("a vanished edit target cannot silently become an addition or overwrite another record", () => {
+  const draft = { ...example, project: "New label" };
+  assert.throws(
+    () => saveInstallation([], draft, installationKey(example)),
+    InstallationConflictError,
+  );
+  assert.throws(
+    () => saveInstallation([draft], draft, installationKey(example)),
+    InstallationConflictError,
+  );
+  // Creating a new record requires explicitly leaving edit mode.
+  assert.deepEqual(saveInstallation([], draft), [draft]);
+});
+
+test("tab-local drafts retain original identity and allow incomplete input", () => {
+  const value = { ...example, assistant: "", project: "Unfinished note" };
+  const encoded = JSON.stringify({
+    version: 1,
+    value,
+    baseline: example,
+    editingKey: installationKey(example),
+  });
+  assert.deepEqual(readInstallationDraft(encoded), {
+    value,
+    baseline: example,
+    editingKey: installationKey(example),
+  });
+  assert.equal(readInstallationDraft(null), null);
+});
+
+test("reject corrupt drafts and identities that do not match the original record", () => {
+  for (const value of [
+    "{",
+    "[]",
+    "null",
+    JSON.stringify({ version: 2, value: example, baseline: example }),
+    JSON.stringify({
+      version: 1,
+      value: example,
+      baseline: example,
+      editingKey: "another record",
+    }),
+    JSON.stringify({
+      version: 1,
+      value: { ...example, project: 3 },
+      baseline: example,
+    }),
+  ])
+    assert.throws(() => readInstallationDraft(value));
+});
+
+test("undo restores a removed note without losing later records or duplicating it", () => {
+  const later = { ...example, assistant: "Claude Code" };
+  const restored = saveInstallation([later], example);
+  assert.deepEqual(restored, [later, example]);
+  assert.deepEqual(saveInstallation(restored, example), [later, example]);
 });

@@ -43,6 +43,10 @@ The installation guide, collection pages, and skill references share an optional
 
 `npm run docs:check` runs focused frontmatter and ledger regression tests before the Astro check. Frontmatter uses a YAML parser so folded, literal, and quoted descriptions retain the source content.
 
+Unsaved ledger input is kept in the current tab's sessionStorage as `skillwerk.installation-draft.v1`, including the original edit identity. Unrelated updates from another tab refresh the list without replacing the form. A changed or removed edit target requires an explicit save-as-new or discard choice. Switching rows with unsaved input requires confirmation. The last removed record is retained in `skillwerk.installation-undo.v1` until the next removal or the tab closes. If tab storage is unavailable, the form explains the limit and requests a browser navigation warning while unsaved input remains. Nothing is submitted to a server.
+
+The skill index stores its filter in the `q` URL parameter. Typing is grouped into a history entry, and clearing the filter retains the previous search for Back. Reloading and back/forward navigation restore both the query and visible results.
+
 Styles use Tailwind CSS 4 through the `@tailwindcss/vite` plugin in `astro.config.mjs`. `src/styles/site.css` holds the design tokens and the base and component layers. `DESIGN.md` explains where new styles go. Icons come from `@lucide/astro`, and brand logos from `simple-icons`; `src/data/icons.ts` assigns them.
 
 ## Netlify
