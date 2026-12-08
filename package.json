@@ -73,7 +73,7 @@
     "twitter-text": "3.1.0",
     "typescript": "7.0.2",
     "web-features": "3.49.0",
-    "yargs": "18.2.0"
+    "yargs": "18.2.1"
   },
   "overrides": {
     "js-yaml": "5.4.2",
