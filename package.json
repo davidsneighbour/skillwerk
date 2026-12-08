@@ -40,14 +40,15 @@
     "lint:staged": "lint-staged",
     "prepare": "simple-git-hooks",
     "postinstall": "biome migrate --write",
-    "docs:dev": "npm --prefix website run dev",
-    "docs:check": "npm --prefix website run check",
-    "docs:build": "npm --prefix website run build",
-    "docs:preview": "npm --prefix website run preview",
-    "docs:deploy": "npm --prefix website run deploy"
+    "docs:dev": "npm run dev --workspace website",
+    "docs:check": "npm run check --workspace website",
+    "docs:build": "npm run build --workspace website",
+    "docs:preview": "npm run preview --workspace website",
+    "docs:deploy": "npm run deploy --workspace website"
   },
   "workspaces": [
-    "collections/*"
+    "collections/*",
+    "website"
   ],
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

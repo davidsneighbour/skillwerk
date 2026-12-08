@@ -6,10 +6,10 @@ Static Astro documentation published at `https://skillwerk.dnbhub.xyz` through t
 
 ## Local development
 
-Use Node.js 26 and npm. From the repository root:
+Use Node.js 26 and npm. The website is an npm workspace of the repository, and its dependencies are in the root `package-lock.json`. From the repository root:
 
 ```sh
-npm --prefix website ci
+npm ci
 npm run docs:dev
 ```
 
