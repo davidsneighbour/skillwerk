@@ -27,6 +27,6 @@
       ]
     }
   },
-  // Local, untracked project-management files.
-  "ignores": ["**/scratch/**", "PROJECT.md", "TODO.md"]
+  // Local, untracked project-management files, and generated changelogs.
+  "ignores": ["**/scratch/**", "**/CHANGELOG.md", "PROJECT.md", "TODO.md"]
 }

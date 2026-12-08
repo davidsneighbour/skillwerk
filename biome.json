@@ -7,7 +7,7 @@
     }
   },
   "files": {
-    "includes": ["!**/reports", "!!**/scratch"]
+    "includes": ["!**/reports", "!**/CHANGELOG.md", "!!**/scratch"]
   },
   "overrides": [
     {

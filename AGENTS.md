@@ -8,6 +8,8 @@ This repository contains eight independently installable skill collections under
 
 Ignore `scratch/` in all cases unless an explicit instruction names it. Do not read, search, edit, or reference its contents. Keep it excluded from all tooling configuration, such as Biome, cspell, markdownlint, secretlint, and TypeScript.
 
+Do not check, lint, or fix `CHANGELOG.md` files in any location. Release tooling generates them from commit messages. Keep `**/CHANGELOG.md` excluded from Biome, cspell, markdownlint, Vale, check scripts, and the `lint-staged.config.mjs` file lists. Secret scanning still includes them.
+
 ## Development
 
 Use npm, ESM, and strict TypeScript. Run `npm run check` before committing shared changes. Run `npm run check -- --collection <name>` for one collection.
