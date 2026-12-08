@@ -5,12 +5,12 @@ authors:
     given-names: "Patrick"
     orcid: "https://orcid.org/0000-0001-6250-2135"
 title: "Idiolect"
-version: v2.1.0
-date-released: 2026-11-11
+version: v2.2.0
+date-released: 2026-12-08
 url: "https://github.com/davidsneighbour/idiolect"
 repository-code: "https://github.com/davidsneighbour/idiolect"
 license: "MIT"
-commit: ec58ed3c441163f563903d4600dae818d4ceeaac
+commit: 926827d76035dceb5f1960fce5d7fd000a74a19a
 keywords:
   - ai
   - skills
