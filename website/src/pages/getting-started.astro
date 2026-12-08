@@ -1,12 +1,14 @@
 ---
 import CodeBlock from "../components/CodeBlock.astro";
+import InstallationLedger from "../components/InstallationLedger.astro";
 import Docs from "../layouts/Docs.astro";
 ---
 <Docs title="Install and first steps" description="Choose a Skillwerk collection, install its skills, and start a focused workflow.">
   <h1>A small start.<br />A useful first job.</h1><p class="lead">Install the collection that fits your work. Then tell your assistant what you want to achieve.</p>
   <h2>Choose a collection</h2><p>Browse the <a href="/#collections">eight collections</a>, or search the <a href="/skills/">skill index</a>. Each collection is independently installable. You do not need the whole cabinet.</p>
   <h2>Install with the skills CLI</h2><p>You need Node.js and npm to run the installer. This example installs Clerkwork into the current project:</p><CodeBlock code="npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/clerkwork/skills --yes" lang="bash" /><p>Replace <code>clerkwork</code> with your chosen collection. Add <code>--global</code> to make the skills available across projects. To select one skill, add <code>--skill</code> and its exact name.</p><p>Run the same installation command again to update. Executable skills may have their own runtime requirements; read their source instructions before running helpers.</p>
-  <h2>Give the assistant a job</h2><p>Use a skill name and a concrete request. For example:</p><CodeBlock code="/foreman onboard check" lang="command" /><p>Or ask in plain language: "Use Foreman to check whether this repository is ready for agent work." Slash commands depend on the host. Codex uses <code>$foreman</code>.</p>
+  <InstallationLedger />
+  <h2>Give the assistant a job</h2><p>Use a skill name and a concrete request. Here is an example using <a href="/skills/clerkwork/foreman/">Foreman</a> from the Clerkwork collection installed above:</p><CodeBlock code="/foreman onboard check" lang="command" /><p>Or ask in plain language: "Use Foreman to check whether this repository is ready for agent work." If you chose another collection, follow its <a href="/#collections">Start here guidance</a> instead. Slash commands depend on the host. Codex uses <code>$foreman</code>.</p>
   <h2>Find skills across collections</h2><p>Clerkwork's Coadjutor has a bundled catalogue of all eight collections. It can find a workflow even when that collection is not installed. Execution still requires the selected skill.</p><CodeBlock code="/coadjutor accessibility" lang="command" />
   <h2>Start with social publishing</h2><p>Install all of Posthaste together so the router, configuration, drafting, voice, hashtag, and token workflows are available. Follow <a href="/posthaste/getting-started/">Set up Posthaste</a> for the complete path.</p>
 </Docs>

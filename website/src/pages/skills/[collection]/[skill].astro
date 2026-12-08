@@ -1,5 +1,6 @@
 ---
 import CodeBlock from "../../../components/CodeBlock.astro";
+import InstallationLedger from "../../../components/InstallationLedger.astro";
 import StateBadge from "../../../components/StateBadge.astro";
 import { collections, skills } from "../../../data/catalogue";
 import Docs from "../../../layouts/Docs.astro";
@@ -23,6 +24,7 @@ const related = skills.filter(
   <h2>Install</h2><CodeBlock code={`npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/${collection.id}/skills --skill ${skill.name} --yes`} lang="bash" />
   <p>{collection.id === 'posthaste' ? 'For the complete Posthaste workflow, install the full collection: configuration, drafting, voice, hashtags, and token helpers work together.' : 'A focused installation keeps this skill available in your project. Install the full collection when you need its other workflows.'}</p>
   <h2>Operating instructions</h2><p>This reference summarises the skill's published metadata. The full <code>SKILL.md</code> defines its inputs, workflow, requirements, and limits, with links to bundled resources.</p><a class="button" href={skill.source}>Read the full skill instructions</a>
+  <InstallationLedger collection={collection.id} skill={skill.name} />
   {collection.id === 'posthaste' && <p>For practical walkthroughs, use the <a href="/posthaste/getting-started/">Posthaste handbook</a>.</p>}
   {related.length > 0 && <section><h2>Also in {collection.name}</h2><ul>{related.map((item) => <li><a href={item.href}>{item.name}</a></li>)}</ul></section>}
 </Docs>

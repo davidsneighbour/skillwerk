@@ -46,6 +46,7 @@ const pageNavigation =
 const index = pageNavigation.findIndex((item) => item.href === pathname);
 const previous = index > 0 ? pageNavigation[index - 1] : undefined;
 const next = index >= 0 ? pageNavigation[index + 1] : undefined;
+const continuation = collection ? `/collections/${collection}/` : "/skills/";
 const active = (href: string) =>
   pathname === href ? ("page" as const) : undefined;
 const activeCollection = collections.find((item) => item.id === collection);
@@ -120,7 +121,7 @@ const pageLinkTitle = "text-[16px] font-medium";
         <article class="min-h-[55vh]"><slot /><div class="mx-auto mt-14 w-40 max-md:mt-11 max-md:w-34" aria-hidden="true"><img class="w-full" src={squareLogo} width="160" height="160" alt="" loading="lazy" /></div></article>
         <nav class="mt-17.5 grid grid-cols-2 gap-5 border-y border-line py-7 max-md:mt-11.25" aria-label="Page navigation">
           {index === 0 ? <span></span> : previous ? <a class={pageLink} href={previous.href}><span class={pageLinkLabel}>Previous</span><strong class={pageLinkTitle}>{previous.title}</strong></a> : <a class={pageLink} href={collection ? `/collections/${collection}/` : "/"}><span class={pageLinkLabel}>{collection ? "Back to collection" : "Handbook"}</span><strong class={pageLinkTitle}>{collection ? collections.find((item) => item.id === collection)?.name : "Welcome to Skillwerk"}</strong></a>}
-          {next ? <a class={`${pageLink} text-right`} href={next.href}><span class={pageLinkLabel}>Next</span><strong class={pageLinkTitle}>{next.title}</strong></a> : <a class={`${pageLink} text-right`} href={collection ? `/collections/${collection}/` : '/skills/'}><span class={pageLinkLabel}>Keep exploring</span><strong class={pageLinkTitle}>{collection ? 'Collection overview' : 'All skills'}</strong></a>}
+          {next ? <a class={`${pageLink} text-right`} href={next.href}><span class={pageLinkLabel}>Next</span><strong class={pageLinkTitle}>{next.title}</strong></a> : continuation !== pathname && <a class={`${pageLink} text-right`} href={continuation}><span class={pageLinkLabel}>Keep exploring</span><strong class={pageLinkTitle}>{collection ? 'Collection overview' : 'All skills'}</strong></a>}
         </nav>
         <footer class="flex justify-between gap-5 pt-6.5 pb-9 text-2xs text-muted max-sm:flex-wrap"><span>Skillwerk documentation</span><a class="text-inherit" href={`${repository}/tree/main/website`}>Improve these docs</a></footer>
       </main>

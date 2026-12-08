@@ -39,6 +39,10 @@ The skill references summarise metadata and link to the full source instructions
 
 Collection banners, cards, and split cards use the artwork in `.github/assets/images/skillwerk/<collection>/`, registered in `src/data/artwork.ts` and rendered with `src/components/Artwork.astro`. Do not duplicate the original artwork into `public/`. Fontsource packages supply locally served Bricolage Grotesque and Fraunces fonts.
 
+The installation guide, collection pages, and skill references share an optional installation ledger. Readers record packages, assistants, project or global scope, and project labels themselves. `src/components/InstallationLedger.astro` renders the form; `src/scripts/installation-ledger.ts` handles the browser interaction; `src/lib/installations.ts` validates the versioned `skillwerk.installations.v1` localStorage record. Nothing is sent to a server. It does not detect, install, or uninstall software. Clearing site data removes the ledger, and another origin or browser has a separate ledger. Malformed records require an explicit reset; storage failures preserve form input and show recovery guidance.
+
+`npm run docs:check` runs focused frontmatter and ledger regression tests before the Astro check. Frontmatter uses a YAML parser so folded, literal, and quoted descriptions retain the source content.
+
 Styles use Tailwind CSS 4 through the `@tailwindcss/vite` plugin in `astro.config.mjs`. `src/styles/site.css` holds the design tokens and the base and component layers. `DESIGN.md` explains where new styles go. Icons come from `@lucide/astro`, and brand logos from `simple-icons`; `src/data/icons.ts` assigns them.
 
 ## Netlify

@@ -7,7 +7,7 @@ import Docs from "../../layouts/Docs.astro";
   <h1>Find your next tool.</h1><p class="lead">{skills.length} public skills across eight collections. Search by name, collection, or the work you want to do.</p>
   <div class="mt-8.75 mb-12.5"><label class="mb-2.5 block font-medium" for="skill-search">Filter skills</label><input class="w-full rounded-lg border border-line-input bg-card px-4.5 py-3.5 text-ink placeholder:text-muted" id="skill-search" type="search" placeholder="Try publishing, accessibility, or GitHub…" /><p class="mt-2.5 text-xs text-muted" id="search-status" aria-live="polite">Showing {skills.length} skills</p></div>
   {collections.map((collection) => <section class="search-group"><h2><a href={`/collections/${collection.id}/`}>{collection.name}</a></h2><div class="border-t border-line">{skills.filter((skill) => skill.collection === collection.id).map((skill) => <EntryLink href={skill.href} title={skill.name} description={skill.description} state={skill.state} data-search={`${collection.name} ${skill.name} ${skill.state ?? ''} ${skill.description}`.toLowerCase()} />)}</div></section>)}
-  <p id="no-results" hidden>No matching skills. Try a broader term or browse a collection in the sidebar.</p>
+  <p id="no-results" hidden>No matching skills. Try a broader term, clear the filter, or <a href="/#collections">browse the collections</a>.</p>
 </Docs>
 <script>
   const input = document.querySelector<HTMLInputElement>('#skill-search');

@@ -90,4 +90,4 @@ A sticky top bar sits over a left navigation rail and a reading column. The rail
 +------------------+------------------------------------+
 ```
 
-The collection artwork carries the visual character. Keep other surfaces restrained. Use cards for choosing collections, and simple separated rows for skill references. Keep prose left aligned with a readable line length. Avoid animation that interferes with reading. Native navigation and content remain available without JavaScript; JavaScript only enhances the mobile navigation default and skill filtering.
+The collection artwork carries the visual character. Keep other surfaces restrained. Use cards for choosing collections, and simple separated rows for skill references. Keep prose left aligned with a readable line length. Avoid animation that interferes with reading. Native navigation and content remain available without JavaScript; JavaScript enhances the mobile navigation default and skill filtering, and enables the optional browser-local installation ledger.

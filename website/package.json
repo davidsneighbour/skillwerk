@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "npm run test && astro check",
+    "test": "node --test src/data/*.test.ts src/lib/*.test.ts",
     "deploy": "npm run check && npm run build && netlify deploy --no-build --prod --dir \"$PWD/dist\" --site 3b1bba30-7642-4402-a304-99036cebfa52"
   },
   "dependencies": {
@@ -16,7 +17,8 @@
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.4.14",
     "simple-icons": "16.40.0",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

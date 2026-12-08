@@ -1,0 +1,48 @@
+---
+import { collections, skills } from "../data/catalogue";
+
+interface Props {
+  collection?: string;
+  skill?: string;
+}
+const { collection = "clerkwork", skill = "" } = Astro.props;
+const field =
+  "mt-2 block min-h-11 w-full rounded-md border border-line-input bg-card px-3 py-2 text-base text-ink placeholder:text-muted";
+const secondary =
+  "min-h-11 rounded-md border border-line-input px-4 py-2 text-sm text-accent hover:bg-sidebar";
+---
+<details class="installation-ledger my-8 border-y border-line py-5" id="installation-ledger">
+  <summary class="cursor-pointer font-semibold">Your installation ledger <span class="text-sm font-normal text-muted" data-ledger-count></span></summary>
+  <div class="pt-5">
+    <p class="text-md text-muted">Keep a note of the tools in your cabinet. Add a record after installing a collection or skill. These are your notes, not a check of your computer.</p>
+    <p class="text-sm text-muted">Saved only in this browser on this site. Nothing is sent to a server or shared between devices. Clearing browser data removes these notes.</p>
+    <noscript><p>Enable JavaScript to use the installation ledger. The installation instructions above work without it.</p></noscript>
+    <div data-ledger-controls hidden>
+      <form data-ledger-form>
+        <fieldset class="m-0 border-0 p-0" data-ledger-fields>
+          <legend class="mb-4 font-medium" data-ledger-legend>Record an installation</legend>
+          <div class="grid grid-cols-2 gap-x-5 gap-y-4 max-sm:grid-cols-1">
+            <label class="text-md">Collection<select class={field} name="collection">{collections.map((item) => <option value={item.id} selected={item.id === collection}>{item.name}</option>)}</select></label>
+            <label class="text-md">Package<select class={field} name="skill" data-default-skill={skill}><option value="">Whole collection</option>{collections.map((item) => <optgroup label={item.name} data-collection={item.id}>{skills.filter((entry) => entry.collection === item.id).map((entry) => <option value={entry.name}>{entry.name}</option>)}</optgroup>)}</select></label>
+            <label class="text-md">Assistant<input class={field} name="assistant" list="ledger-assistants" placeholder="For example, Codex" maxlength="80" required autocomplete="off" /><datalist id="ledger-assistants"><option value="Codex" /><option value="Claude Code" /><option value="Cursor" /><option value="GitHub Copilot" /><option value="Gemini CLI" /></datalist></label>
+            <label class="text-md">Scope<select class={field} name="scope"><option value="project">Project (local)</option><option value="global">Global</option></select></label>
+            <label class="col-span-full text-md" data-project-field>Project label <span class="text-sm text-muted">(optional)</span><input class={field} name="project" maxlength="120" placeholder="For example, my website" autocomplete="off" /><span class="mt-2 block text-sm text-muted">Use a short name to distinguish local installations.</span></label>
+          </div>
+          <div class="mt-5 flex flex-wrap gap-3"><button class="button cursor-pointer" type="submit" data-save-record>Record installation</button><button class={secondary} type="button" data-cancel-edit hidden>Cancel edit</button></div>
+        </fieldset>
+      </form>
+      <p class="mt-4 text-md" role="status" aria-live="polite" data-ledger-status></p>
+      <button class={secondary} type="button" data-reset-ledger hidden>Clear unreadable records</button>
+      <div class="mt-7 border-t border-line pt-5">
+        <h3 class="text-lg">Recorded in this browser</h3>
+        <p class="mb-0 text-md text-muted" data-ledger-empty>Nothing entered yet. Record an installation above when it is ready.</p>
+        <ul class="m-0 list-none p-0" data-ledger-records></ul>
+      </div>
+      <template data-ledger-row><li class="border-b border-line py-4"><p class="mb-1 font-medium wrap-anywhere" data-record-title></p><p class="mb-3 text-md text-muted wrap-anywhere" data-record-detail></p><div class="flex flex-wrap gap-3"><button class={secondary} type="button" data-edit-record>Edit record</button><button class={secondary} type="button" data-remove-record>Remove record</button></div></li></template>
+    </div>
+  </div>
+</details>
+<script>
+  import { initialiseInstallationLedger } from "../scripts/installation-ledger";
+  document.querySelectorAll<HTMLElement>(".installation-ledger").forEach(initialiseInstallationLedger);
+</script>

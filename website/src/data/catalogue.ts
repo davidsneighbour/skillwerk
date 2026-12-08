@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseSkillFrontmatter } from "./skill-frontmatter";
 
 export const repository = "https://github.com/davidsneighbour/skillwerk";
 const root = `${resolve("../collections")}/`;
@@ -108,17 +109,14 @@ export const skills = collections.flatMap((collection) =>
       const path = `${collection.id}/skills/${entry.name}/SKILL.md`;
       // Only direct, public skill entry points; never recurse into resources or local drafts.
       const text = readFileSync(`${root}${path}`, "utf8");
-      const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/u)?.[1];
-      const name = frontmatter?.match(/^name:\s*(.+)$/mu)?.[1];
-      const description = frontmatter?.match(/^description:\s*(.+)$/mu)?.[1];
-      const version = frontmatter?.match(/^\s+version:\s*"([^"]+)"/mu)?.[1];
+      const {
+        name,
+        description,
+        version,
+        state: rawState,
+      } = parseSkillFrontmatter(text, path);
       // A skill without a release state is stable and shows no badge.
-      const state = skillState(
-        frontmatter?.match(/^\s+state:\s*"([^"]+)"/mu)?.[1],
-        path,
-      );
-      if (!name || !description || !version)
-        throw new Error(`Missing catalogue metadata: ${path}`);
+      const state = skillState(rawState, path);
       return [
         {
           name,
