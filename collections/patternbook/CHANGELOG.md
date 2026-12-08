@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.4.0](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.3.1...patternbook%2Fv2.4.0) (2026-12-08)
+
+### Feat
+
+* **skills:** add experimental and beta state badges ([fabd551](https://github.com/davidsneighbour/skillwerk/commit/fabd5518faa3ab1623d81b56a61d24df796551f0)), closes [#172](https://github.com/davidsneighbour/skillwerk/issues/172)
+
 ## [2.3.1](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.3.0...patternbook%2Fv2.3.1) (2026-11-11)
 
 ### Refactor
