@@ -6,11 +6,11 @@
   "skills": {
     "clerkwork/foreman": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-10",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "6c469643b8bfb5e1209c8184e9e7b86ca74a79fdb5400d39c83e9aec03edcebc",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "e11a0845bd46cc36ea38414af07673baf1887dc0",
+        "reviewed_content_hash": "0ad19d29ea5f3fddde7ecc4a6ad2df276724df2b6ea3fb85af818d19c57adbc2",
+        "evidence": "Accepted in chat by Patrick on 2026-12-10; reviewed upgrade procedure, tracking rules, first migration, and validation results; see #185."
       }
     },
     "posthaste/posthaste": {
@@ -213,11 +213,11 @@
     },
     "clerkwork/coadjutor": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-10",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "972c6a7ed1cf4932fe3ab2fb4e05da16a5a692c6012d2ffdac295e4f5a845ff0",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "e11a0845bd46cc36ea38414af07673baf1887dc0",
+        "reviewed_content_hash": "8f49264cc2e266e9f165dc3a3517427e3a268796bb7ad9f52c11766c39a6bea3",
+        "evidence": "Accepted in chat by Patrick on 2026-12-10; reviewed updated capability catalogue and validation results; see #185."
       }
     },
     "apparatus/web-screenshot": {

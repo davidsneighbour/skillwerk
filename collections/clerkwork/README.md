@@ -12,6 +12,7 @@ Clerkwork is a collection of reusable AI skills reflecting Patrick's engineering
 * [Install](#install)
 * [Update](#update)
 * [Onboard a repository](#onboard-a-repository)
+* [One-time repository upgrades](#one-time-repository-upgrades)
 * [Shared vocabulary](#shared-vocabulary)
 * [Skills](#skills)
 * [Procedures](#procedures)
@@ -40,6 +41,16 @@ Use `--global` when the skills should be available outside the current project.
 After installing, use `/foreman onboard check` to inspect repository readiness, or `/foreman onboard` to implement an agreed setup. Foreman checks existing instructions, skill storage, delivery rules, and task tracking before changing anything. It preserves existing work and reports unresolved choices.
 
 Onboarding is a bundled [Foreman procedure](skills/foreman/procedures/onboarding.md). `agent-align` owns instruction alignment, while other specialist skills own their respective jobs. Install those skills separately if needed; Foreman alone can inspect readiness and report missing capabilities. Onboarding does not impose branches, symlinks, ignored task files, or automatic publication on every repository.
+
+## One-time repository upgrades
+
+Use `/foreman upgrade check` to inspect pending changes to established repository conventions, `/foreman upgrade next` to apply one upgrade, or `/foreman upgrade through 20261209` to process a dated range. A bare `/foreman upgrade` reports status without changes. These are agent procedures, rather than shell commands or a background service.
+
+Foreman bundles the [upgrade procedure](skills/foreman/procedures/repository-upgrades.md) and its dated catalogue. Each repository keeps its outcomes and latest fully resolved batch in `.github/clerkwork.toml`, or in its existing Clerkwork configuration. Records distinguish applied changes, requirements already satisfied, inapplicable upgrades, blocked work, and deferrals. The completion date never skips unresolved work. State is maintained by the agent and committed with the corresponding changes under the target repository's delivery policy.
+
+The first batch is `20261209`: migrate legacy `CLAUDE.md` instructions to canonical `AGENTS.md`, preserving useful unique guidance through `agent-instructions-audit`. The batch date identifies the convention change; completion records use the actual execution time. Foreman can inspect tracking independently, but needs the installed specialist to perform the migration. The Cloudflare CLI transition is not in the catalogue; it needs a test repository first.
+
+This mechanism handles one-time replacements of repository conventions. Recurring dependency updates, general cleanup, and health checks remain separate workflows. It does not run automatically during unrelated tasks or onboarding.
 
 ## Shared vocabulary
 
@@ -106,6 +117,9 @@ Procedures live inside Foreman and are loaded only for the requested workflow. T
 | --- | --- |
 | `foreman onboard` | Inspect and implement the agreed repository workflow. |
 | `foreman onboard check` | Report readiness and unresolved choices without changes. |
+| `foreman upgrade` or `foreman upgrade check` | Report pending one-time upgrades and recorded outcomes without changes. |
+| `foreman upgrade next` | Apply and verify one pending upgrade, then record its outcome. |
+| `foreman upgrade through YYYYMMDD` | Process unresolved upgrades through the selected batch date. |
 | `foreman ci` | Inspect CI for the target pull request or branch. |
 | `foreman fix ci` | Diagnose and correct an actionable failure within the authorised scope. |
 | `foreman watch ci` | Monitor checks for the current head commit and report their result. |
