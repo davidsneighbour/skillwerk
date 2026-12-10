@@ -103,3 +103,23 @@ A sticky top bar sits over a left navigation rail and a reading column. The rail
 ```
 
 The collection artwork carries the visual character. Keep other surfaces restrained. Use cards for choosing collections, and simple separated rows for skill references. Keep prose left aligned with a readable line length. Avoid animation that interferes with reading. Native navigation and content remain available without JavaScript; JavaScript enhances the mobile navigation default and skill filtering, and enables the optional browser-local installation ledger.
+
+## Paper-theatre header
+
+The home page places a five-plane Victorian paper theatre above the introduction, inside the existing reading column. Text and links stay outside the image. The layers use a 1672:941 coordinate system; the header crops its lower 66 pixels to match the preserved table cutout, giving the visible scene a 1672:875 ratio at every viewport width. The finished footer and 404 flourishes are unchanged.
+
+`src/components/PaperTheatre.astro` assembles the scene from named assets. The supplied HTML prototype was inspected in the earlier chat, but its file was no longer available when implementation resumed. This version recomposes the surviving cropped cutouts rather than embedding or copying that HTML. The factory background comes from the supplied generated architecture PNG; the printing press and phonograph are recovered unchanged from the artwork introduced in commit cf2bcaee72f1. Gathering and study-table images reuse the existing flourish assets without duplicating or editing them.
+
+| Order, back to front | Asset under `src/assets/` | Relative motion | Placement |
+| --- | --- | --- | --- |
+| 1 | `paper-theatre/factory-architecture.png` | 0 | Stationary hall, full stage |
+| 2 | `paper-theatre/printing-press.png` | 0.24 | Left edge, full height |
+| 3 | `paper-theatre/phonograph.png` | 0.27 | Upper right |
+| 4 | `flourishes/gathering.png` | 0.58 | Centre, behind the table |
+| 5 | `flourishes/study-table.png` | 1 | Full width, 66 pixels above the stage bottom |
+
+The default depth is 20%, recorded as `data-depth="20"`. It scales the prototype's maximum travel of 2.5% of the stage width, so the front plane moves at most 0.5% of that width horizontally and 0.16% vertically. Every plane has the prototype's 1.065 scale to cover the edges. Generated cutouts repeat some figures; the subtle movement limits visible seams.
+
+Pointer motion responds only to a mouse on a device with a fine pointer and hover. The keyboard-accessible Automatic motion toggle is off by default and also works on touch screens. It uses the prototype's 8.5-second cycle, horizontal sine movement, and vertical cosine movement at 35% amplitude, with the same 20% depth. Its pressed state indicates whether automatic motion is running; pressing it again stops and centres the scene. Moving the pointer does not interrupt automatic motion. Leaving or cancelling resets pointer motion only. Resizing, scrolling the scene out of view, hiding the document, changing pointer capability, or changing the motion preference stops all motion and resets the toggle. Reduced motion disables the toggle, movement, and transitions, including a live preference change. Frames run only during automatic motion or after a pointer move. Without JavaScript, the complete still scene remains visible and the inactive toggle stays hidden. Only the decorative scene is hidden from assistive technology; the button remains accessible.
+
+Astro builds responsive AVIF images with WebP fallbacks. Dimensions and the stage aspect ratio reserve space before loading. Header images load eagerly, with high priority only for the background. These assets are rendered only on the home page, and no client framework or new dependency is required.

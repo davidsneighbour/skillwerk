@@ -286,3 +286,30 @@
     margin-top: 40px;
   }
 }
+
+/* The home-page paper theatre stays still without JavaScript. */
+@layer components {
+  .theatre-stage {
+    position: relative;
+    isolation: isolate;
+  }
+  .theatre-plane {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    height: calc(100% * 941 / 875);
+    transform: translate3d(var(--theatre-x, 0px), var(--theatre-y, 0px), 0)
+      scale(1.065);
+    transition: transform 240ms ease-out;
+  }
+  .theatre-cutout {
+    position: absolute;
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theatre-plane {
+      transition: none;
+      transform: scale(1.065);
+    }
+  }
+}

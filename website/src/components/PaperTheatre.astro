@@ -1,0 +1,175 @@
+---
+import { Picture } from "astro:assets";
+import gathering from "../assets/flourishes/gathering.png";
+import studyTable from "../assets/flourishes/study-table.png";
+import architecture from "../assets/paper-theatre/factory-architecture.png";
+import phonograph from "../assets/paper-theatre/phonograph.png";
+import printingPress from "../assets/paper-theatre/printing-press.png";
+
+// Back to front. Arrange the preserved cutouts on a 1672 × 941 stage.
+const layers = [
+  {
+    name: "architecture",
+    src: architecture,
+    depth: 0,
+    width: 100,
+    left: 0,
+    bottom: 0,
+  },
+  {
+    name: "printing-press",
+    src: printingPress,
+    depth: 0.24,
+    width: (592 / 1672) * 100,
+    left: 0,
+    bottom: 0,
+  },
+  {
+    name: "phonograph",
+    src: phonograph,
+    depth: 0.27,
+    width: (707 / 1672) * 100,
+    left: (965 / 1672) * 100,
+    bottom: (160 / 941) * 100,
+  },
+  {
+    name: "gathering",
+    src: gathering,
+    depth: 0.58,
+    width: (1392 / 1672) * 100,
+    left: (166 / 1672) * 100,
+    bottom: (146 / 941) * 100,
+  },
+  {
+    name: "study-table",
+    src: studyTable,
+    depth: 1,
+    width: 100,
+    left: 0,
+    bottom: (66 / 941) * 100,
+  },
+];
+---
+<skillwerk-paper-theatre class="mb-8 block" data-depth="20">
+  <div class="theatre-stage aspect-[1672/875] overflow-hidden rounded-card border border-line bg-wash" aria-hidden="true">
+  {layers.map((layer, index) => <div class="theatre-plane" data-plane data-layer={layer.name} data-distance={layer.depth}>
+    <Picture
+      src={layer.src}
+      widths={[...new Set([320, 480, 800, 1200, layer.src.width])].filter((width) => width <= layer.src.width)}
+      sizes={`(max-width: 760px) ${layer.width}vw, ${Math.ceil(660 * layer.width / 100)}px`}
+      formats={["avif"]}
+      fallbackFormat="webp"
+      alt=""
+      loading="eager"
+      fetchpriority={index === 0 ? "high" : "auto"}
+      draggable="false"
+      class="block h-auto w-full"
+      pictureAttributes={{ class: "theatre-cutout", style: `width:${layer.width}%;left:${layer.left}%;bottom:${layer.bottom}%` }}
+    />
+  </div>)}
+  </div>
+  <div class="flex min-h-10 items-center justify-end pt-2">
+    <button type="button" data-auto hidden aria-pressed="false" class="rounded-md border border-line px-3 py-1 text-xs text-muted hover:bg-wash aria-pressed:bg-sidebar disabled:cursor-not-allowed disabled:opacity-60">Automatic motion</button>
+  </div>
+</skillwerk-paper-theatre>
+<script>
+  class PaperTheatre extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      const stage = this.querySelector<HTMLElement>(".theatre-stage");
+      const button = this.querySelector<HTMLButtonElement>("[data-auto]");
+      if (!stage || !button) return;
+      const planes = [...stage.querySelectorAll<HTMLElement>("[data-plane]")];
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const pointer = matchMedia("(hover: hover) and (pointer: fine)");
+      const depth = Number(this.dataset.depth) / 100;
+      let frame = 0;
+      let playing = false;
+      let started: number | undefined;
+      let x = 0;
+      let y = 0;
+      const reset = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        playing = false;
+        started = undefined;
+        x = 0;
+        y = 0;
+        button.setAttribute("aria-pressed", "false");
+        for (const plane of planes) {
+          plane.style.removeProperty("--theatre-x");
+          plane.style.removeProperty("--theatre-y");
+        }
+      };
+      const paint = (time: number) => {
+        frame = 0;
+        if (playing) {
+          started ??= time;
+          const angle = (time - started) / 8500 * Math.PI * 2;
+          x = Math.sin(angle);
+          y = Math.cos(angle) * 0.35;
+        }
+        const distance = stage.clientWidth * 0.025 * depth;
+        for (const plane of planes) {
+          const factor = Number(plane.dataset.distance);
+          plane.style.setProperty("--theatre-x", String(x * distance * factor) + "px");
+          plane.style.setProperty("--theatre-y", String(y * distance * factor * 0.32) + "px");
+        }
+        if (playing) frame = requestAnimationFrame(paint);
+      };
+      const move = (event: PointerEvent) => {
+        if (playing || reduced.matches || !pointer.matches || event.pointerType !== "mouse") return;
+        const rect = stage.getBoundingClientRect();
+        x = Math.max(-1, Math.min(1, 2 * (event.clientX - rect.left) / rect.width - 1));
+        y = Math.max(-1, Math.min(1, 2 * (event.clientY - rect.top) / rect.height - 1));
+        if (!frame) frame = requestAnimationFrame(paint);
+      };
+      const leave = () => { if (!playing) reset(); };
+      const toggle = () => {
+        if (playing) { reset(); return; }
+        if (reduced.matches || document.hidden) return;
+        reset();
+        playing = true;
+        button.setAttribute("aria-pressed", "true");
+        frame = requestAnimationFrame(paint);
+      };
+      const preference = () => {
+        reset();
+        button.disabled = reduced.matches;
+        button.title = reduced.matches ? "Automatic motion is disabled by your reduced-motion preference." : "";
+      };
+      const visibility = () => { if (document.hidden) reset(); };
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => !entry.isIntersecting)) reset();
+      });
+      observer.observe(stage);
+      stage.addEventListener("pointermove", move);
+      stage.addEventListener("pointerleave", leave);
+      stage.addEventListener("pointercancel", leave);
+      button.addEventListener("click", toggle);
+      reduced.addEventListener("change", preference);
+      pointer.addEventListener("change", reset);
+      window.addEventListener("resize", reset);
+      document.addEventListener("visibilitychange", visibility);
+      preference();
+      button.hidden = false;
+      this.cleanup = () => {
+        reset();
+        observer.disconnect();
+        stage.removeEventListener("pointermove", move);
+        stage.removeEventListener("pointerleave", leave);
+        stage.removeEventListener("pointercancel", leave);
+        button.removeEventListener("click", toggle);
+        reduced.removeEventListener("change", preference);
+        pointer.removeEventListener("change", reset);
+        window.removeEventListener("resize", reset);
+        document.removeEventListener("visibilitychange", visibility);
+        button.hidden = true;
+      };
+    }
+
+    disconnectedCallback() { this.cleanup?.(); }
+  }
+  if (!customElements.get("skillwerk-paper-theatre")) customElements.define("skillwerk-paper-theatre", PaperTheatre);
+</script>
