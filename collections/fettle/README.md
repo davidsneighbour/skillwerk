@@ -25,6 +25,7 @@ npm run fettle -- inspect [collection-or-skill | --all]
 npm run fettle -- record < finding.json
 npm run fettle -- observe [--since 7d]
 npm run fettle -- engineer <finding-id> [--store < proposal.json | --write-fixture]
+npm run fettle -- issue <finding-id> [--publish [--approved]]
 npm run fettle -- prove [<collection>/<skill> | collection-path | --all]
 npm run fettle -- verdict <scenario-id> <case-id> pass|fail --note <text> [--model <name>]
 npm run fettle -- steward [--all]
@@ -59,6 +60,18 @@ Commands write generated data below `reports/`, which Git ignores.
 The `fettle-engineer` skill writes the proposal (see the [proposal schema](schemas/proposal.schema.json)) and stores it with `engineer <finding-id> --store < proposal.json`. Fettle refuses a proposal that cites evidence the finding does not have, has a change without evidence, names no applicable dogma, rule, or instruction, or has no regression fixture. A proposal that conflicts with a dogma or rule is stored with a warning: that dogma or rule needs its own explicit confirmation. Each finding has one proposal; storing again replaces it and increases `revision`.
 
 `engineer <finding-id> --write-fixture` copies the draft regression scenario into `scenarios/<collection>/<skill>/` with status `draft`, and its evidence events without their raw payloads. Add assertions that describe the fix, review the events file before you commit it, and set the status to `active` when the fix is in place.
+
+### GitHub issues
+
+`issue <finding-id>` drafts a GitHub issue with the problem, the affected skill and version, the evidence, reproduction steps from the evidence events, the suspected cause, the proposed investigation (with the Engineer proposal, if one is stored), and acceptance criteria. It writes the draft to `reports/issues/<finding-id>.json`, searches the repository for an issue that already carries the finding's fingerprint marker, and reports the planned action: create, comment, or none. Error and command text is scrubbed for secrets again before it goes into a draft.
+
+`issue <finding-id> --publish` creates the issue, or comments on the linked issue when the finding has new occurrences, and stores the link on the finding. Later recurrences comment on that issue instead of creating a new one. `github.publication` controls publication:
+
+* `local`: never publish.
+* `propose` (default): publish only with `--approved`, after a person has approved the draft.
+* `automatic`: publish without `--approved` only when `github.repository` is set and the finding meets `github.automatic`: at least `minimumOccurrences` (default 3), a causality in `causality` (default `["established"]`), and, when `rules` is set, one of those rules.
+
+Publishing uses the GitHub CLI (`gh`). Publishing an issue never gives permission to change a skill.
 
 ### Scenarios
 
@@ -98,7 +111,10 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 | `detection.overlapThreshold` | `0.5` | Description similarity from which FTL23 reports overlapping skills. |
 | `inspection.maximumLines` | `500` | `SKILL.md` line count above which FTL16 warns. |
 | `inspection.maximumEstimatedTokens` | `5000` | Estimated `SKILL.md` token count above which FTL16 warns. |
-| `github.publication` | `propose` | Issue publication mode. |
+| `github.publication` | `propose` | Issue publication mode: `local`, `propose`, or `automatic`. |
+| `github.repository` | from `gh repo view` | Repository for issues, as `owner/name`. Required for automatic publication. |
+| `github.labels` | none | Labels for created issues. |
+| `github.automatic` | see GitHub issues | Thresholds for automatic publication. |
 
 `automaticSkillModification` must be `false`. Fettle refuses to run with any other value.
 

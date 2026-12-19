@@ -21,6 +21,17 @@ import {
   recordedFinding,
 } from "./findings.ts";
 import {
+  draftIssue,
+  findExistingIssue,
+  type PlannedAction,
+  planAction,
+  publicationDecision,
+  publishIssue,
+  resolveRepository,
+  runGitHub,
+  storeDraft,
+} from "./issues.ts";
+import {
   loadScenarios,
   prove,
   recordVerdict,
@@ -453,6 +464,60 @@ async function main(): Promise<void> {
     console.log(JSON.stringify({ action, finding }, null, 2));
     return;
   }
+  if (command === "issue") {
+    const id = args.find((item) => !item.startsWith("--"));
+    if (!id) throw new Error("issue requires a finding ID");
+    const finding = (await readFindings(config)).find((item) => item.id === id);
+    if (!finding) throw new Error(`Finding not found: ${id}`);
+    const events = await readEvents(config);
+    if (args.includes("--publish")) {
+      const published = await publishIssue(
+        config,
+        runGitHub,
+        finding,
+        events,
+        args.includes("--approved"),
+      );
+      console.log(JSON.stringify({ finding: id, ...published }, null, 2));
+      return;
+    }
+    const draft = await draftIssue(config, finding, events);
+    const path = await storeDraft(config, draft);
+    const notes: string[] = [];
+    let plan: PlannedAction | undefined;
+    if (config.github.publication !== "local") {
+      try {
+        const repository = await resolveRepository(config, runGitHub);
+        plan = planAction(
+          finding,
+          finding.issue
+            ? undefined
+            : await findExistingIssue(runGitHub, repository, finding),
+        );
+      } catch (error) {
+        notes.push(
+          `Duplicate check against GitHub not run: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    const decision = publicationDecision(config, finding, false);
+    console.log(
+      JSON.stringify(
+        {
+          finding: id,
+          draft: path,
+          title: draft.title,
+          body: draft.body,
+          planned: plan ?? { action: "unknown" },
+          publication: decision,
+          notes,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   if (command === "fixture") {
     const fixture = args[0];
     if (!fixture) throw new Error("fixture requires an NDJSON file");
@@ -463,7 +528,7 @@ async function main(): Promise<void> {
     return;
   }
   throw new Error(
-    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, verdict, steward, finding, record, capture, or fixture.`,
+    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, issue, prove, verdict, steward, finding, record, capture, or fixture.`,
   );
 }
 

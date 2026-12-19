@@ -26,7 +26,17 @@ export interface FettleConfig {
     maximumLines: number;
     maximumEstimatedTokens: number;
   };
-  github: { publication: "local" | "propose" | "automatic" };
+  github: {
+    publication: "local" | "propose" | "automatic";
+    /** `owner/name`. Required for automatic publication. */
+    repository?: string;
+    labels?: string[];
+    automatic?: {
+      minimumOccurrences?: number;
+      causality?: Array<Finding["causality"]>;
+      rules?: RuleId[];
+    };
+  };
   automaticSkillModification: false;
 }
 
@@ -72,6 +82,15 @@ export interface Finding {
   status: FindingStatus;
   resolution?: { at: string; reason: string; reference?: string };
   history?: FindingChange[];
+  issue?: {
+    url: string;
+    number: number;
+    repository: string;
+    publishedAt: string;
+    updatedAt: string;
+    /** Occurrences that the issue and its comments already report. */
+    reportedOccurrences: number;
+  };
   causality: "established" | "hypothesis" | "unknown";
   affectedSkill?: string;
   firstSeen: string;
