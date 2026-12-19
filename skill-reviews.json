@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "21b3450e1ccdd81967080759d545d34c55aa2cb8",
-        "reviewed_content_hash": "5ae9d8fa918867f27afcbca1ba1c284fc7c3ee8c566ecdb60736082678bd0862",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #168."
+        "reviewed_commit": "6ac8577bb22105394d7ca82270bc1005ff36ff9b",
+        "reviewed_content_hash": "008f7755fc65a3f7586f8bffed4853061aac241d89c91c741c3d41195c9c4e71",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #210."
       }
     },
     "patternbook/accessible-design": {

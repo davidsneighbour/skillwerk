@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.3.0"
+  version: "2.3.1"
   state: "experimental"
 ---
 
@@ -471,11 +471,20 @@ Read credentials from lowest to highest precedence:
 
 Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their explicit write and permission checks. A project without setup (see [Project setup requirement](#project-setup-requirement)) loads no global credentials and cannot publish.
 
+### Dotenv template
+
+Start a new credential file from the [dotenv template](resources/template.env). Every line in it is a comment: it shows the variable names and formats for Mastodon, Bluesky, LinkedIn, and other Crosspost networks. For Nostr, Reddit, Threads, Tumblr, Facebook, and Instagram, the prepare-link coordinator's `--info` output lists the required variable names in `requiredEnvOptions`.
+
+1. Copy the template to the dotenv path that `/posthaste info` reports as `project.dotenvPath`: the project `.env` with `use_global = false`, or `~/.env` with `use_global = true`. Never overwrite an existing dotenv file; add only the missing keys to it.
+2. Set the file mode to 600 (`chmod 600 <file>`) before any value goes in.
+3. Make sure that Git ignores the file. Never commit it.
+4. The user uncomments the needed keys and enters the values directly in the file. Never ask for credential values in the conversation, and never print them.
+
 ## Credential troubleshooting
 
 Credential layers load in this order: global `~/.env` (only with `use_global = true`), project `.env`, then a different configured or explicit `--dotenv` file. Later files override matching keys only. Existing process environment variables take precedence over every file. Run the prepare-link coordinator with `--info --to mastodon,bluesky` to list the source file or process environment for each required variable without values. The coordinator warns when project overrides cover only some credential keys for a target, which can mix accounts.
 
-Project dotenv files written for other tools often use full URLs where Posthaste requires bare hosts. Delete duplicate project keys when they should use the global defaults. Add format examples to `.env.template`, such as `MASTODON_HOST="mas.to"` and `BLUESKY_HOST="bsky.social"`, and keep real credentials ignored by Git.
+Project dotenv files written for other tools often use full URLs where Posthaste requires bare hosts. Delete duplicate project keys when they should use the global defaults. The [dotenv template](resources/template.env) shows the expected formats, such as `MASTODON_HOST="mas.to"` and `BLUESKY_HOST="bsky.social"`. Keep real credentials ignored by Git.
 
 For safe diagnosis, use `--dry-run` to check shape locally (scheme, trailing slash, full handle dot, DID prefix, and app-password pattern), `--info` to inspect provenance, and `--check` for non-publishing API checks. Never print dotenv contents or use shell tracing. If comparing files, parse them with `resources/dotenv.ts` and report only whether the selected values are equal; never report the values themselves. Use the parser so quotes and `export` prefixes are handled consistently. `--check` tests the host through a read endpoint and reports safe causes without response bodies or tokens.
 
