@@ -114,3 +114,20 @@ test("a failed command in a post-tool-use payload is a failure", () => {
   assert.equal(success.outcome, "success");
   assert.equal(success.error, undefined);
 });
+
+test("redactKeys also cover the error text taken from a tool response", () => {
+  const event = normaliseEvent(
+    "codex",
+    "tool-result",
+    {
+      tool_name: "shell",
+      tool_response: { exit_code: 1, stderr: "do not keep this" },
+    },
+    testConfig({
+      observation: { ...config.observation, redactKeys: ["stderr"] },
+    }),
+  );
+  assert.equal(event.outcome, "failure");
+  assert.equal(event.error, "[REDACTED]");
+  assert.doesNotMatch(JSON.stringify(event), /do not keep this/);
+});

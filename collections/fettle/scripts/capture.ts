@@ -154,12 +154,17 @@ export function normaliseEvent(
       : "unknown";
   const tool =
     text(payload, "tool_name", "toolName", "operation", "command") ?? kind;
+  // Take the error text from the redacted payload, so redactKeys also cover it.
+  const redacted = redact(payload, config.observation.redactKeys) as Record<
+    string,
+    unknown
+  >;
   const response =
-    payload.tool_response && typeof payload.tool_response === "object"
-      ? (payload.tool_response as Record<string, unknown>)
+    redacted.tool_response && typeof redacted.tool_response === "object"
+      ? (redacted.tool_response as Record<string, unknown>)
       : {};
   const error =
-    text(payload, "error", "error_message", "message") ??
+    text(redacted, "error", "error_message", "message") ??
     (failure ? text(response, "stderr", "error", "output") : undefined);
   const event: FettleEvent = {
     id: text(payload, "event_id", "eventId") ?? randomUUID(),
@@ -171,10 +176,10 @@ export function normaliseEvent(
     kind,
     outcome,
     operation: scrubSecrets(tool),
-    data: bound(
-      redact(payload, config.observation.redactKeys),
-      config.observation.maximumFieldLength,
-    ) as Record<string, unknown>,
+    data: bound(redacted, config.observation.maximumFieldLength) as Record<
+      string,
+      unknown
+    >,
   };
   const skill = text(payload, "skill", "skill_name", "skillName");
   if (skill) event.skill = skill;
