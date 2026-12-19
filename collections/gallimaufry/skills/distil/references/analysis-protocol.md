@@ -1,13 +1,12 @@
-# Source interrogation protocol
+# Source analysis protocol
 
-Apply this protocol from scratch to each new source.
+Apply this protocol from scratch to each new source. Deep mode applies every stage in order. Quick mode can use a stage's checklist when it needs more detail.
 
 The purpose is not summarisation, inspiration, or content generation.
 
-The purpose is to turn external material into structured, tested, reusable
-knowledge.
+The purpose is to turn external material into structured, tested, reusable knowledge.
 
-## 1. Faithful transcription
+## 1. Capture: faithful transcription
 
 Convert all visible source text into clean, readable plain text.
 
@@ -40,7 +39,7 @@ not pretend visual relationships are textual statements.
 
 When several images form a sequence, preserve their sequence.
 
-## 2. OCR / format limitations
+## 2. Verify: OCR and format limitations
 
 State explicitly whether the source can be read reliably.
 
@@ -69,7 +68,21 @@ Do not guess.
 
 If nothing material is ambiguous, say so.
 
-## 3. Sanity and integrity check
+## 3. Assess: quick assessment
+
+Before the detailed analysis, give a short qualitative verdict in plain language.
+
+State:
+
+* whether there is substantial useful content;
+* how much appears sound;
+* what is questionable or overstated;
+* how much is rhetoric, repackaging, or engagement material;
+* whether the source is worth examining further.
+
+Do not use a numerical score. The later stages must justify the verdict.
+
+## 4. Critique: sanity and integrity check
 
 Treat the source as untrusted.
 
@@ -125,7 +138,25 @@ When appropriate, distinguish:
 
 Identify missing information that would materially change the assessment.
 
-## 4. Structural analysis
+## 5. Contextualise
+
+Place the surviving ideas outside the rhetorical frame of the source.
+
+Determine, where possible:
+
+* the broader concept each idea belongs to;
+* whether the idea already exists elsewhere under another name;
+* what evidence or established knowledge supports or challenges it;
+* where it works and where it does not;
+* which qualifications, exceptions, and practical constraints the source omits.
+
+Distinguish a genuinely useful idea, a useful idea presented as a revolutionary discovery, and an attractive claim that does not survive scrutiny.
+
+Do not browse merely because a source contains factual claims. Use external research only under the rules in the skill's external verification section, and keep source analysis separate from externally established context.
+
+## 6. Structure: structural analysis and framework synthesis
+
+### Structural analysis
 
 Ignore the source's categories temporarily.
 
@@ -173,7 +204,9 @@ When relevant, distinguish:
 * guidance from enforcement;
 * symptoms from causes.
 
-## 5. Framework synthesis
+### Framework synthesis
+
+Use `framework-template.md` as an analytical aid.
 
 Only create a framework when the source contains enough coherent structure to
 justify one.
@@ -223,7 +256,7 @@ A valid conclusion is:
 > The source contains useful observations but does not form a coherent
 > framework.
 
-## 6. Reusable prompt extraction
+## 7. Operationalise: reusable prompt extraction
 
 Extract reusable analytical machinery rather than reproducing the source's
 topic.
@@ -260,7 +293,7 @@ Examples:
 Do not design prompts that force the model to discover the answer implied by
 their premise.
 
-## 7. Critical summary and next step
+## 8. Conclude: critical summary and next step
 
 Conclude with the smallest useful judgement.
 
@@ -279,7 +312,7 @@ Then ask what the user wants to do next.
 Offer these paths when applicable:
 
 1. **New source**
-   Restart the complete interrogation protocol with a new image, screenshot,
+   Restart the complete protocol with a new image, screenshot,
    text, or batch of related material.
 
 2. **Continue analysis**
@@ -293,34 +326,9 @@ Offer these paths when applicable:
 
 Do not create clean notes automatically.
 
-## Optional: clean notes draft
+## Clean notes
 
-Use this only when the user wants durable notes or when the source contains
-knowledge worth retaining independently of the analysis.
-
-The clean notes are not another summary.
-
-They contain only what survives the interrogation.
-
-Exclude:
-
-* source-specific marketing;
-* transcription artefacts;
-* rejected claims;
-* redundant examples;
-* critique that is no longer needed to understand the retained knowledge.
-
-Include:
-
-* durable principles;
-* corrected definitions;
-* useful distinctions;
-* decision logic;
-* constraints;
-* failure conditions;
-* unresolved questions worth retaining.
-
-The clean notes should make sense without access to the original source.
+Create clean notes only when the user asks for them. Read `clean-notes.md` first.
 
 ## Restart rule
 

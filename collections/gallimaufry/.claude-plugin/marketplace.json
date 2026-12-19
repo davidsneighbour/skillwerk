@@ -19,7 +19,6 @@
         "./skills/dnb-reference",
         "./skills/explain",
         "./skills/gallimaufry",
-        "./skills/interrogate-source",
         "./skills/scqa-rewrite"
       ]
     }

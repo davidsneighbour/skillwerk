@@ -215,9 +215,9 @@
       "review": {
         "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "9ed101b7c8420a39b1fccd3f2b1486bbf095d203",
-        "reviewed_content_hash": "0e7eaa15733e40a29ccb6c589b7aa2b32cbe0eb4524f0a66fe49ebfd20eeaca1",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-19; see #205."
+        "reviewed_commit": "9725b6879c39ed0ef8b97d8f6c9d03ea9dd5ebb7",
+        "reviewed_content_hash": "6ada327eb2dd0a9e60033ea300ba3dd9861cf51660bac2be59d0cfd31bd4277d",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #17."
       }
     },
     "apparatus/web-screenshot": {
@@ -393,11 +393,11 @@
     },
     "gallimaufry/distil": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "e46f7ee48e4120a7a49b89c361f6276a3b967b1c368592a0934cd25f23ce8109",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "9725b6879c39ed0ef8b97d8f6c9d03ea9dd5ebb7",
+        "reviewed_content_hash": "ac6ec07f9527f5c4b380e6eb217dcfe020f2a9ba571fbdb587258c9250106965",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #17."
       }
     },
     "gallimaufry/dnb-reference": {
@@ -420,11 +420,11 @@
     },
     "gallimaufry/gallimaufry": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "a3246de3032d23b027fd306d941c6bce2081741d1da26cb508b3f75658c80c0a",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "9725b6879c39ed0ef8b97d8f6c9d03ea9dd5ebb7",
+        "reviewed_content_hash": "f24382adf859d68114933d9649b3492b126a5c8cf3e9a175f380514c9d073837",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #17."
       }
     },
     "gallimaufry/scqa-rewrite": {
@@ -587,15 +587,6 @@
         "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
         "reviewed_content_hash": "c4f8b696bd842a5dc51f18a7813fe558ae789574dfb78efae15c8cbb342fdb54",
         "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #49."
-      }
-    },
-    "gallimaufry/interrogate-source": {
-      "review": {
-        "reviewed_on": "2026-12-08",
-        "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "2f2ea4f6164f5d6722e22d7ac3e03f59a11f6f55b88cf85e55382b73bc3fe16a",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
       }
     },
     "idiolect/idiolect-process": {

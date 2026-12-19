@@ -41,11 +41,9 @@ Use `--global` when the skills should be available outside the current project.
 
 * [astro](skills/astro/SKILL.md) builds and reviews Astro components and architecture, and guides parity-first website migrations. It loads task-specific references and supports optional delegation for independent work.
 
-* `distil` extracts the useful core from social-media, promotional, and other rhetorically presented material, puts it into context, and turns what survives into a reusable framework or prompt where justified.
+* `distil` extracts the useful core from social-media, promotional, and other rhetorically presented material, puts it into context, and turns what survives into a reusable framework or prompt where justified. A quick mode gives a critical extraction; a deep mode interrogates the source and keeps faithful capture, critical scrutiny, and reusable knowledge separate.
 * `dnb-reference` adds or updates strict references frontmatter on AI asset
   files from supplied HTTP or HTTPS URLs.
-* `interrogate-source` analyses external source material by keeping faithful
-  transcription, critical scrutiny, and reusable knowledge extraction separate.
 * `scqa-rewrite` rewrites emails and messages using Situation, Complication, Question, and Answer while preserving the original meaning and tone.
 
 ## The cabinet of @davidsneighbour's skills

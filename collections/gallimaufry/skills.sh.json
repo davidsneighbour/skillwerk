@@ -12,7 +12,6 @@
         "dnb-reference",
         "explain",
         "gallimaufry",
-        "interrogate-source",
         "scqa-rewrite"
       ]
     }

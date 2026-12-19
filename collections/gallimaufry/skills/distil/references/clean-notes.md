@@ -1,6 +1,6 @@
 # Clean notes
 
-Create clean notes only when explicitly requested after an interrogation run.
+Create clean notes only when explicitly requested after an analysis.
 
 Clean notes represent the knowledge layer.
 
@@ -11,7 +11,7 @@ They are not:
 * a record of the analysis process;
 * a list of everything the source said.
 
-They contain only what survived interrogation and is worth retaining.
+They contain only what survived the analysis and is worth retaining.
 
 ## Include
 
