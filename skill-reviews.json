@@ -213,11 +213,11 @@
     },
     "clerkwork/coadjutor": {
       "review": {
-        "reviewed_on": "2026-12-10",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "e11a0845bd46cc36ea38414af07673baf1887dc0",
-        "reviewed_content_hash": "8f49264cc2e266e9f165dc3a3517427e3a268796bb7ad9f52c11766c39a6bea3",
-        "evidence": "Accepted in chat by Patrick on 2026-12-10; reviewed updated capability catalogue and validation results; see #185."
+        "reviewed_commit": "9ed101b7c8420a39b1fccd3f2b1486bbf095d203",
+        "reviewed_content_hash": "0e7eaa15733e40a29ccb6c589b7aa2b32cbe0eb4524f0a66fe49ebfd20eeaca1",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-19; see #205."
       }
     },
     "apparatus/web-screenshot": {

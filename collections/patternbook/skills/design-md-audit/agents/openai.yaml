@@ -1,0 +1,4 @@
+interface:
+  display_name: "DESIGN.md Audit"
+  short_description: "Audit and migrate DESIGN.md against the official specification"
+  default_prompt: "Use $design-md-audit to check and update my DESIGN.md against the latest stable official specification."

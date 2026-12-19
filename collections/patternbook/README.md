@@ -32,6 +32,7 @@ Use `--global` when the skills should be available outside the current project.
 
 ## Skills
 
+* `design-md-audit` audits and migrates existing DESIGN.md documents against the current official specification, using project evidence and the official linter.
 * `patternbook` is a placeholder entry point. No operating instructions are defined yet.
 * `stylesheet` applies Patternbook authoring rules (`CSS###`) whenever an agent writes, edits, or reviews CSS, SCSS, PostCSS, Tailwind classes, or inline styles.
 * `visual-design` applies Patternbook visual design rules (`DSG###`) to colour, contrast, spacing, alignment, typography, borders, shadows, and depth when an agent designs, implements, or reviews interfaces.
