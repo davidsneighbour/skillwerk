@@ -42,14 +42,16 @@ The collection folder `collections/fettle/` is both a Claude Code plugin and a C
 
 Run these commands in `collections/fettle/`. From the repository root, use `npm run fettle --workspace collections/fettle -- <command>` instead.
 
+A path argument (for `inspect`, `prove`, and `fixture`) starts at the directory where you run the command; through `npm run`, at the directory where you started npm. A `<collection>/<skill>` name, such as `clerkwork/agent-align`, names a skill of a configured collection from any directory. Without a path, `inspect` and `prove` use Fettle's own skills.
+
 ```sh
-npm run fettle -- inspect [collection-or-skill | --all]
+npm run fettle -- inspect [<collection>/<skill> | path | --all]
 npm run fettle -- record < finding.json
 npm run fettle -- observe [--since 7d] [--transcripts]
 npm run fettle -- tag <event-id> <tag> --reason <text>
 npm run fettle -- engineer <finding-id> [--store < proposal.json | --write-fixture]
 npm run fettle -- issue <finding-id> [--publish [--approved]]
-npm run fettle -- prove [<collection>/<skill> | collection-path | --all]
+npm run fettle -- prove [<collection>/<skill> | path | --all]
 npm run fettle -- verdict <scenario-id> <case-id> pass|fail --note <text> [--model <name>]
 npm run fettle -- steward [--all]
 npm run fettle -- finding list [--status open|resolved|invalid]
@@ -63,7 +65,7 @@ Commands write generated data below `collections/fettle/reports/`, which Git ign
 
 ### Inspection
 
-`inspect` runs the static checks FTL11 to FTL17 (see [detection rules](resources/detection-rules.md)), stores each problem as a finding, and exits with status 1 when a skill has an error. Warnings do not make a skill invalid. The report lists every skill with its problems, line count, and estimated token count.
+`inspect` runs the static checks FTL11 to FTL17 (see [detection rules](resources/detection-rules.md)), stores each problem as a finding, and exits with status 1 when a skill has an error. Warnings do not make a skill invalid. A path that is neither a skill folder nor a folder of skills is an error (status 1): Fettle then stores and resolves no findings, so a wrong path never looks like a clean result. The report lists every skill with its problems, line count, and estimated token count.
 
 `record` reads one finding from standard input and stores it with source `review`. Use it for the results of a contextual review, for example:
 

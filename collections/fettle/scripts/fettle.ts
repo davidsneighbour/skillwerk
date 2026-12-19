@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { inspectionFindings, inspectSkills } from "./audit.ts";
 import { normaliseEvent, scrubSecrets } from "./capture.ts";
 import { unlistedCollections } from "./collections.ts";
@@ -67,7 +67,7 @@ import {
   readEvents,
   writeReport,
 } from "./storage.ts";
-import type { Finding, Inspection } from "./types.ts";
+import type { FettleConfig, Finding, Inspection } from "./types.ts";
 
 function parseSince(value: string | undefined): Date | undefined {
   if (!value) return undefined;
@@ -99,6 +99,40 @@ async function stdinJson(): Promise<Record<string, unknown>> {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     throw new Error("Hook input must be a JSON object");
   return parsed as Record<string, unknown>;
+}
+
+/**
+ * The directory where the user ran the command. npm runs a workspace script
+ * in the workspace folder (`collections/fettle/`) and passes the directory
+ * where npm itself was started as INIT_CWD.
+ */
+function commandDirectory(environment = process.env): string {
+  return environment.npm_lifecycle_event && environment.INIT_CWD
+    ? environment.INIT_CWD
+    : process.cwd();
+}
+
+/**
+ * The skill directory, or directory of skills, that a command argument names.
+ * A `<collection>/<skill>` name of a configured skill comes first. Any other
+ * path resolves against the directory where the command runs, not against
+ * the Fettle folder.
+ */
+function targetDirectory(
+  config: FettleConfig,
+  target: string,
+  cwd = commandDirectory(),
+): string {
+  const named = skillDirectory(config, target);
+  if (named && existsSync(join(named, "SKILL.md"))) return named;
+  return resolve(cwd, target);
+}
+
+/** Stops a command whose explicit path names no skill. */
+function noSkillsError(target: string, directory: string): Error {
+  return new Error(
+    `No skills found for ${target}: ${directory} has no SKILL.md, and none of its folders has one. Give a skill folder, a skills folder, or a configured <collection>/<skill> name; relative paths start at the current directory.`,
+  );
 }
 
 function report(
@@ -133,18 +167,32 @@ async function main(): Promise<void> {
   }
   if (command === "inspect") {
     const all = args.includes("--all");
+    const target = all
+      ? undefined
+      : args.find((item) => !item.startsWith("--"));
     const scope = all
       ? "all configured collections"
-      : (args.find((item) => !item.startsWith("--")) ?? "./skills");
-    const inspections = all
-      ? (
-          await Promise.all(
-            config.collections.map((root) =>
-              inspectSkills(root, config.inspection),
-            ),
-          )
-        ).flat()
-      : await inspectSkills(resolve(projectRoot, scope), config.inspection);
+      : (target ?? "Fettle's own skills");
+    // Without a path, inspect Fettle's own skills wherever the command runs.
+    const directory = all
+      ? undefined
+      : target === undefined
+        ? resolve(projectRoot, "skills")
+        : targetDirectory(config, target);
+    const inspections =
+      directory === undefined
+        ? (
+            await Promise.all(
+              config.collections.map((root) =>
+                inspectSkills(root, config.inspection),
+              ),
+            )
+          ).flat()
+        : await inspectSkills(directory, config.inspection);
+    // An explicit path without skills is a mistake, not a clean result.
+    // Stop before any finding is stored or resolved.
+    if (target !== undefined && directory && inspections.length === 0)
+      throw noSkillsError(target, directory);
     const detected = inspectionFindings(inspections);
     const merged = await mergeFindings(config, detected, {
       scope: {
@@ -334,7 +382,8 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "prove") {
-    const target = args.find((item) => !item.startsWith("--")) ?? "./skills";
+    const explicit = args.find((item) => !item.startsWith("--"));
+    const target = explicit ?? "Fettle's own skills";
     let inspections: Inspection[];
     if (args.includes("--all"))
       inspections = (
@@ -345,13 +394,14 @@ async function main(): Promise<void> {
         )
       ).flat();
     else {
-      const directory = /^[a-z0-9-]+\/[a-z0-9-]+$/.test(target)
-        ? skillDirectory(config, target)
-        : undefined;
-      inspections = await inspectSkills(
-        directory ?? resolve(projectRoot, target),
-        config.inspection,
-      );
+      // Without a path, prove Fettle's own skills wherever the command runs.
+      const directory =
+        explicit === undefined
+          ? resolve(projectRoot, "skills")
+          : targetDirectory(config, explicit);
+      inspections = await inspectSkills(directory, config.inspection);
+      if (explicit !== undefined && inspections.length === 0)
+        throw noSkillsError(explicit, directory);
     }
     if (inspections.length === 0)
       throw new Error(`No skills found for ${target}`);
@@ -671,7 +721,9 @@ async function main(): Promise<void> {
   if (command === "fixture") {
     const fixture = args[0];
     if (!fixture) throw new Error("fixture requires an NDJSON file");
-    for (const line of (await readFile(resolve(projectRoot, fixture), "utf8"))
+    for (const line of (
+      await readFile(resolve(commandDirectory(), fixture), "utf8")
+    )
       .split("\n")
       .filter(Boolean))
       await appendEvent(config, JSON.parse(line));
