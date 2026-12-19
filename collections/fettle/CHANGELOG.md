@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.3.0](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.2.0...fettle%2Fv2.3.0) (2026-12-19)
+
+### Feat
+
+* **fettle:** add finding lifecycle and regression detection ([693f603](https://github.com/davidsneighbour/skillwerk/commit/693f6039f0425768e9d0368bbcaeb572d4549b02)), closes [#46](https://github.com/davidsneighbour/skillwerk/issues/46)
+* **fettle:** add per-skill scenario fixtures to Prover ([0e18bd0](https://github.com/davidsneighbour/skillwerk/commit/0e18bd0f6fb1de765acc36e3405aa714cde341c9)), references [#47](https://github.com/davidsneighbour/skillwerk/issues/47) [#44](https://github.com/davidsneighbour/skillwerk/issues/44)
+* **fettle:** add Steward dependency, ownership, and overlap checks ([faa0e21](https://github.com/davidsneighbour/skillwerk/commit/faa0e219acdef7a62c6ecda20df6b4cb0c9d0c67)), references [#49](https://github.com/davidsneighbour/skillwerk/issues/49)
+* **fettle:** demonstrate all five personas on one controlled failure ([810d47b](https://github.com/davidsneighbour/skillwerk/commit/810d47b96c2ce45a28c23d69b46d863dfef50e3d)), closes [#52](https://github.com/davidsneighbour/skillwerk/issues/52), references [#8](https://github.com/davidsneighbour/skillwerk/issues/8)
+* **fettle:** draft and publish GitHub issues from findings ([0f4c144](https://github.com/davidsneighbour/skillwerk/commit/0f4c1442ac321bbe9c7a167a92b851ec7e0e1651)), references [#48](https://github.com/davidsneighbour/skillwerk/issues/48)
+* **fettle:** extend Inspector static checks and report them as findings ([3e35369](https://github.com/davidsneighbour/skillwerk/commit/3e35369c6a40ecbe3ba0fe8a22209663db86c538)), references [#43](https://github.com/davidsneighbour/skillwerk/issues/43)
+* **fettle:** generate evidence-backed Engineer proposals ([431b398](https://github.com/davidsneighbour/skillwerk/commit/431b398648b2237b8215b65a6491f986991f3b0b)), references [#44](https://github.com/davidsneighbour/skillwerk/issues/44) [#47](https://github.com/davidsneighbour/skillwerk/issues/47) [#44](https://github.com/davidsneighbour/skillwerk/issues/44)
+* **fettle:** include all collections in discovery ([d050ca4](https://github.com/davidsneighbour/skillwerk/commit/d050ca45e10768669556846a09427a44f0dc4e12)), closes [#42](https://github.com/davidsneighbour/skillwerk/issues/42)
+* **fettle:** measure history, precision, overhead, and change effects ([49fafd6](https://github.com/davidsneighbour/skillwerk/commit/49fafd693f7120d463746645d0a9fdb1b8a67bcb)), closes [#51](https://github.com/davidsneighbour/skillwerk/issues/51)
+* **fettle:** produce evidence for FTL02, FTL04, FTL05, and FTL06 ([5041d1e](https://github.com/davidsneighbour/skillwerk/commit/5041d1ed95fa637fbcf55af323b545a71092e74b)), closes [#45](https://github.com/davidsneighbour/skillwerk/issues/45)
+* **fettle:** read failed Codex commands from session files ([13220bc](https://github.com/davidsneighbour/skillwerk/commit/13220bc6510be226b6a5e6d056a6e80c923ac04f)), closes [#40](https://github.com/davidsneighbour/skillwerk/issues/40)
+* **fettle:** share lifecycle hooks with Codex and record the host ([3706fce](https://github.com/davidsneighbour/skillwerk/commit/3706fce14283e5b01ca5da8dcea4fad0aa18fc3a)), references [#40](https://github.com/davidsneighbour/skillwerk/issues/40)
+* **fettle:** support only plugin installs and document local development ([f488e4f](https://github.com/davidsneighbour/skillwerk/commit/f488e4f3b7fa1a48b798d3136739d251e116cf69)), closes [#8](https://github.com/davidsneighbour/skillwerk/issues/8) [#38](https://github.com/davidsneighbour/skillwerk/issues/38)
+
+### Fix
+
+* **fettle:** apply raw event log retention and bound stored events ([978da68](https://github.com/davidsneighbour/skillwerk/commit/978da68467000531b75a03c49e5bd5c87737bf69)), closes [#41](https://github.com/davidsneighbour/skillwerk/issues/41)
+* **fettle:** apply redactKeys to the captured error text ([f8f0775](https://github.com/davidsneighbour/skillwerk/commit/f8f0775afdc219ac4a2353df329a130641a05de6)), references [#40](https://github.com/davidsneighbour/skillwerk/issues/40)
+* **fettle:** pass plugin validation and verify live hook capture ([2afb258](https://github.com/davidsneighbour/skillwerk/commit/2afb25824ed824f40f6d967dc2b28459c0acb3fd)), closes [#39](https://github.com/davidsneighbour/skillwerk/issues/39)
+* **fettle:** scrub secrets and keep event skill names out of paths ([dc83a88](https://github.com/davidsneighbour/skillwerk/commit/dc83a884b5832562f6831f9f186a98a8e44249dd)), references [#47](https://github.com/davidsneighbour/skillwerk/issues/47) [#41](https://github.com/davidsneighbour/skillwerk/issues/41)
+* **fettle:** scrub whole issue drafts and comments before publication ([af55290](https://github.com/davidsneighbour/skillwerk/commit/af552903c79a24abd81a52a8fdf54dbaaced9717)), references [#48](https://github.com/davidsneighbour/skillwerk/issues/48)
+
+### Docs
+
+* **fettle:** describe the new Fettle commands in the skills ([5441515](https://github.com/davidsneighbour/skillwerk/commit/5441515feecb1eb7c5557feeb2b4d81a92e7558a)), closes [#43](https://github.com/davidsneighbour/skillwerk/issues/43) [#44](https://github.com/davidsneighbour/skillwerk/issues/44) [#47](https://github.com/davidsneighbour/skillwerk/issues/47) [#48](https://github.com/davidsneighbour/skillwerk/issues/48) [#49](https://github.com/davidsneighbour/skillwerk/issues/49)
+
+### Ci
+
+* **fettle:** run a weekly Fettle audit of all collections ([6cb7518](https://github.com/davidsneighbour/skillwerk/commit/6cb751859891b7edda3ab5dbae229ddcbf783be7)), closes [#50](https://github.com/davidsneighbour/skillwerk/issues/50)
+
 ## [2.2.0](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.1.4...fettle%2Fv2.2.0) (2026-12-08)
 
 ### Feat
