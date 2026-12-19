@@ -42,13 +42,25 @@ The session ends normally with `done`. `reports/events/<date>.ndjson` holds two 
 
 ## Codex CLI
 
-Validate the repository with the plugin validator used by `npm run validate:plugins`. Codex CLI 0.157.0 discovers the skills from the plugin root but does not accept a `hooks` field in `.codex-plugin/plugin.json`. Integrations that can export lifecycle events can pipe one JSON object into the explicit adapter:
+Codex does not accept a `hooks` field in `.codex-plugin/plugin.json` (checked with 0.157.0). Codex CLI 0.177.4 has a stable `hooks` feature (`codex features list`) and loads the Claude-format `hooks/hooks.json` of installed plugins, with `${CLAUDE_PLUGIN_ROOT}` substituted: on the development machine, `~/.codex/config.toml` holds hook trust entries for the hooks files of the hookify and security-guidance plugins. Codex asks you to trust a plugin's hooks before it runs them.
+
+Fettle therefore uses one `hooks/hooks.json` for both hosts. Its commands run `capture auto`, which records the host as `claude` or `codex`:
+
+* `claude` when the payload's `transcript_path` is below `~/.claude/`, or `CLAUDE_PROJECT_DIR` or `CLAUDECODE` is set;
+* `codex` when `transcript_path` is below `~/.codex/`, or any `CODEX_` variable is set;
+* `unknown` otherwise.
+
+Codex has no separate failure event, so capture also treats a tool response with a non-zero `exit_code`, `success: false`, or `is_error: true` as a failure, and takes the error text from the response's `stderr`, `error`, or `output`.
+
+Status on 2026-12-19: host detection for Claude Code is verified live (Claude Code 2.1.348 with `--plugin-dir`). A live Codex capture is not verified yet. Codex ignores project-level hooks in an untrusted project, and trusting a project or installing the plugin changes the global `~/.codex/config.toml`. The Codex payload fields that detection relies on are inferred, not observed.
+
+Integrations without hooks can pipe one JSON object into the adapter:
 
 ```sh
 printf '%s' "$EVENT_JSON" | node scripts/fettle.ts capture codex tool-result
 ```
 
-The adapter accepts arbitrary host payloads, normalises known fields, redacts configured secret keys, and stores newline-delimited JSON below `reports/events/`.
+The adapter accepts arbitrary host payloads, normalises known fields, redacts configured secret keys, scrubs secret-like text, and stores newline-delimited JSON below `reports/events/`.
 
 ## Failure policy
 

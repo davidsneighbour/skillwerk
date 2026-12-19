@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture claude session-start",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture auto session-start",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture claude tool-result",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture auto tool-result",
             "timeout": 5
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture claude tool-failure",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture auto tool-failure",
             "timeout": 5
           }
         ]
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture claude user-prompt",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture auto user-prompt",
             "timeout": 5
           }
         ]
@@ -50,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture claude execution-end",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/fettle.ts\" capture auto execution-end",
             "timeout": 5
           }
         ]

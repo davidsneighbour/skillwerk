@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { normaliseEvent, redact } from "../scripts/capture.ts";
+import { detectHost, normaliseEvent, redact } from "../scripts/capture.ts";
 import { detect } from "../scripts/detect.ts";
 import { testConfig } from "./helpers.ts";
 
@@ -63,4 +63,54 @@ test("a recorded Claude Code failure payload normalises and repeats into FTL01",
     ]),
     [["FTL01", 2]],
   );
+});
+
+test("capture auto tells Claude Code from Codex", () => {
+  assert.equal(detectHost("codex", {}, {}), "codex");
+  assert.equal(
+    detectHost(
+      "auto",
+      { transcript_path: "/home/u/.claude/projects/p/s.jsonl" },
+      {},
+    ),
+    "claude",
+  );
+  assert.equal(
+    detectHost("auto", {}, { CLAUDE_PROJECT_DIR: "/repo" }),
+    "claude",
+  );
+  assert.equal(
+    detectHost(
+      "auto",
+      { transcript_path: "/home/u/.codex/sessions/s.jsonl" },
+      {},
+    ),
+    "codex",
+  );
+  assert.equal(detectHost("auto", {}, { CODEX_THREAD_ID: "t" }), "codex");
+  assert.equal(detectHost("auto", {}, {}), "unknown");
+});
+
+test("a failed command in a post-tool-use payload is a failure", () => {
+  // Codex has no separate failure event: a failed command arrives as post-tool-use.
+  const event = normaliseEvent(
+    "codex",
+    "tool-result",
+    {
+      session_id: "thread",
+      tool_name: "shell",
+      tool_response: { exit_code: 2, stderr: "ls: cannot access './missing'" },
+    },
+    config,
+  );
+  assert.equal(event.outcome, "failure");
+  assert.equal(event.error, "ls: cannot access './missing'");
+  const success = normaliseEvent(
+    "codex",
+    "tool-result",
+    { tool_name: "shell", tool_response: { exit_code: 0, stdout: "ok" } },
+    config,
+  );
+  assert.equal(success.outcome, "success");
+  assert.equal(success.error, undefined);
 });

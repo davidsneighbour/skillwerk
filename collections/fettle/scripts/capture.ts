@@ -90,6 +90,52 @@ export function bound(
   );
 }
 
+/**
+ * Resolves the host for `capture auto`. One hooks.json serves both Claude
+ * Code and Codex, which load Claude-format plugin hooks. Claude Code sets
+ * CLAUDE_PROJECT_DIR for hooks and keeps transcripts below ~/.claude/; Codex
+ * sets CODEX_* variables and keeps sessions below ~/.codex/.
+ */
+export function detectHost(
+  host: string,
+  payload: Record<string, unknown>,
+  environment: NodeJS.ProcessEnv = process.env,
+): string {
+  if (host !== "auto") return host;
+  const transcript =
+    typeof payload.transcript_path === "string" ? payload.transcript_path : "";
+  if (
+    transcript.includes("/.codex/") ||
+    Object.keys(environment).some((key) => key.startsWith("CODEX_"))
+  )
+    return "codex";
+  if (
+    transcript.includes("/.claude/") ||
+    environment.CLAUDE_PROJECT_DIR ||
+    environment.CLAUDECODE
+  )
+    return "claude";
+  return "unknown";
+}
+
+/**
+ * True when a tool response reports a failure. Codex has no separate
+ * failure event, so a failed command arrives as a post-tool-use event.
+ */
+function responseFailed(payload: Record<string, unknown>): boolean {
+  const response = payload.tool_response;
+  if (!response || typeof response !== "object" || Array.isArray(response))
+    return false;
+  const fields = response as Record<string, unknown>;
+  const exit = fields.exit_code ?? fields.exitCode;
+  return (
+    (typeof exit === "number" && exit !== 0) ||
+    fields.success === false ||
+    fields.is_error === true ||
+    fields.isError === true
+  );
+}
+
 export function normaliseEvent(
   host: string,
   kind: string,
@@ -97,7 +143,9 @@ export function normaliseEvent(
   config: FettleConfig,
 ): FettleEvent {
   const failure =
-    kind.includes("failure") || value(payload, "success") === false;
+    kind.includes("failure") ||
+    value(payload, "success") === false ||
+    responseFailed(payload);
   const success = kind.includes("result") || value(payload, "success") === true;
   const outcome: Outcome = failure
     ? "failure"
@@ -106,11 +154,17 @@ export function normaliseEvent(
       : "unknown";
   const tool =
     text(payload, "tool_name", "toolName", "operation", "command") ?? kind;
-  const error = text(payload, "error", "error_message", "message");
+  const response =
+    payload.tool_response && typeof payload.tool_response === "object"
+      ? (payload.tool_response as Record<string, unknown>)
+      : {};
+  const error =
+    text(payload, "error", "error_message", "message") ??
+    (failure ? text(response, "stderr", "error", "output") : undefined);
   const event: FettleEvent = {
     id: text(payload, "event_id", "eventId") ?? randomUUID(),
     timestamp: text(payload, "timestamp") ?? new Date().toISOString(),
-    host,
+    host: detectHost(host, payload),
     executionId:
       text(payload, "session_id", "sessionId", "execution_id", "executionId") ??
       "unknown",

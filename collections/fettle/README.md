@@ -7,7 +7,7 @@ Fettle is a plugin-first engineering system for agent skills. It captures lightw
 * Node.js 25 or later
 * npm
 * Claude Code 2.1.261 or later for native hook integration
-* Codex CLI 0.157.0 or later for plugin discovery
+* Codex CLI 0.157.0 or later for plugin discovery; 0.177.4 or later for lifecycle hooks (live capture not yet verified, see [Host integration](plugin/README.md))
 
 ## Set-up
 
@@ -16,7 +16,7 @@ npm install
 npm run check
 ```
 
-The repository root is both a Claude Code plugin and a Codex plugin. Claude Code discovers `hooks/hooks.json` and the skills automatically. Codex discovers the five skills; because Codex 0.157.0 does not register lifecycle hooks from `plugin.json`, use the explicit adapter documented in [Host integration](plugin/README.md).
+The repository root is both a Claude Code plugin and a Codex plugin. Claude Code discovers `hooks/hooks.json` and the skills automatically. Codex discovers the skills and, from 0.177.4, loads `hooks/hooks.json` from installed plugins after you trust the hooks. Capture records which host sent each event. See [Host integration](plugin/README.md).
 
 ## Commands
 
