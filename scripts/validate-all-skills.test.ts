@@ -187,3 +187,18 @@ test("a plugin-only collection must not offer the skills CLI route", () => {
     setup.cleanup();
   }
 });
+
+test("a collection must not have its own package-lock.json", () => {
+  const setup = fixture();
+  try {
+    writeFileSync(
+      join(setup.root, "collections/apparatus/package-lock.json"),
+      JSON.stringify({ lockfileVersion: 3 }),
+    );
+    const refused = setup.run("--collection", "apparatus");
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /must not have its own lockfile/);
+  } finally {
+    setup.cleanup();
+  }
+});

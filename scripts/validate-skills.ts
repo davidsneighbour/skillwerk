@@ -607,6 +607,15 @@ if (pluginOnly) {
       "a plugin-only collection needs its own plugin manifest",
     );
 }
+// Collections are npm workspaces of the repository. The root package-lock.json
+// records every workspace, so a lockfile inside a collection is a stale copy.
+const collectionLockfile = join(collectionRoot, "package-lock.json");
+if (existsSync(collectionLockfile))
+  fail(
+    collectionLockfile,
+    "a collection is an npm workspace and must not have its own lockfile; the root package-lock.json records it",
+  );
+
 const skillsManifest = pluginOnly
   ? null
   : readJson<SkillsManifest>(SKILLS_SH_MANIFEST);
