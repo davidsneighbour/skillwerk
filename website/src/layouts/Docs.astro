@@ -11,7 +11,7 @@ import BrandIcon from "../components/BrandIcon.astro";
 import PageFlourishes from "../components/PageFlourishes.astro";
 import {
   collections,
-  guides,
+  handbooks,
   navigation,
   repository,
   skills,
@@ -54,6 +54,9 @@ const active = (href: string) =>
   pathname === href ? ("page" as const) : undefined;
 const activeCollection = collections.find((item) => item.id === collection);
 const activeSkills = skills.filter((skill) => skill.collection === collection);
+const activeHandbook = activeCollection
+  ? handbooks[activeCollection.id]
+  : undefined;
 // The collection link is the current page on its overview, and the current
 // section on its skill and guide pages.
 const collectionCurrent = (id: string) =>
@@ -113,7 +116,7 @@ const pageLinkTitle = "text-[16px] font-medium";
           <nav aria-label="Documentation">
             <div class={navGroup}><p class={navLabel}>Start here</p><a class={navLink} href="/" aria-current={active('/')}><HomeIcon {...icon} />Welcome to Skillwerk</a><a class={navLink} href="/getting-started/" aria-current={active('/getting-started/')}><InstallIcon {...icon} />Install and first steps</a><a class={navLink} href="/skills/" aria-current={active('/skills/')}><SkillsIcon {...icon} />All {skills.length} skills</a></div>
             <div class={navGroup}><p class={navLabel}>The collections</p>{collections.map((item) => { const CollectionIcon = collectionIcons[item.id] ?? fallbackIcon; return <a class={navLink} href={`/collections/${item.id}/`} aria-current={collectionCurrent(item.id)}><CollectionIcon {...icon} class={`${icon.class} ${collectionColour[item.id] ?? "text-collection"}`} />{item.name}<span class="ml-auto text-2xs text-nav-count">{skills.filter((skill) => skill.collection === item.id).length}</span></a>; })}</div>
-            {activeCollection?.id === "posthaste" && <div class={navGroup}><p class={navLabel}>Posthaste handbook</p>{guides.map((guide) => { const GuideIcon = guideIcons[guide.slug] ?? fallbackIcon; return <a class={navLink} href={`/posthaste/${guide.slug}/`} aria-current={active(`/posthaste/${guide.slug}/`)}><GuideIcon {...icon} />{guide.title}</a>; })}</div>}
+            {activeCollection && activeHandbook && <div class={navGroup}><p class={navLabel}>{activeHandbook.title}</p>{activeHandbook.guides.map((guide) => { const GuideIcon = guideIcons[`${activeCollection.id}/${guide.slug}`] ?? fallbackIcon; const href = `/${activeCollection.id}/${guide.slug}/`; return <a class={navLink} href={href} aria-current={active(href)}><GuideIcon {...icon} />{guide.title}</a>; })}</div>}
             {activeCollection && <div class={navGroup}><p class={navLabel}>{activeCollection.name} skills</p>{activeSkills.map((skill) => <a class={navLink} href={skill.href} aria-current={active(skill.href)}>{skill.name}</a>)}</div>}
           </nav>
         </details>

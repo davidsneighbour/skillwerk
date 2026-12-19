@@ -2,7 +2,13 @@
 import CodeBlock from "../../../components/CodeBlock.astro";
 import InstallationLedger from "../../../components/InstallationLedger.astro";
 import StateBadge from "../../../components/StateBadge.astro";
-import { collections, skills } from "../../../data/catalogue";
+import {
+  collections,
+  handbooks,
+  pluginInstall,
+  release,
+  skills,
+} from "../../../data/catalogue";
 import Docs from "../../../layouts/Docs.astro";
 export function getStaticPaths() {
   return skills.map((skill) => ({
@@ -13,6 +19,8 @@ export function getStaticPaths() {
 const { skill } = Astro.props;
 const collection = collections.find((item) => item.id === skill.collection);
 if (!collection) throw new Error(`Unknown collection: ${skill.collection}`);
+const handbook = handbooks[collection.id];
+const current = release(collection.id);
 const related = skills.filter(
   (item) => item.collection === skill.collection && item.name !== skill.name,
 );
@@ -21,10 +29,11 @@ const related = skills.filter(
   <p class="intro-label">{collection.name} / Version {skill.version}</p><h1 class="text-[clamp(36px,4vw,54px)]">{skill.name} <StateBadge state={skill.state} large /></h1><p class="lead">{skill.description}</p>
   <h2>Use this skill</h2>
   {skill.name === 'patternbook' ? <p>This entry point is a placeholder. No operating workflow is defined yet.</p> : <><p>In your assistant, name the skill and describe the result you need. Include the relevant file, URL, or task context.</p><CodeBlock code={`/${skill.name}`} lang="command" /><p>Slash command support depends on your assistant. In Codex, use <code>{`$${skill.name}`}</code>, or request the skill by name.</p></>}
-  <h2>Install</h2><CodeBlock code={`npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/${collection.id}/skills --skill ${skill.name} --yes`} lang="bash" />
-  <p>{collection.id === 'posthaste' ? 'For the complete Posthaste workflow, install the full collection: configuration, drafting, voice, hashtags, and token helpers work together.' : 'A focused installation keeps this skill available in your project. Install the full collection when you need its other workflows.'}</p>
+  <h2>Install</h2>
+  {collection.pluginOnly ? <><p>{skill.name} is part of the {collection.name} plugin. {collection.name} installs only as a whole plugin, because its skills share resources, hooks, and scripts. Download <a href={current.archive}><code>{collection.id}.tar.gz</code></a> from the <a href={current.page}>{collection.name} {current.version} release</a>, extract it, and add the extracted folder as a local marketplace:</p><CodeBlock code={pluginInstall(collection.id)} lang="bash" /><p>For Codex and the requirements, follow <a href={`/${collection.id}/getting-started/`}>Install {collection.name}</a>. An installed plugin offers the skill as <code>{`${collection.id}:${skill.name}`}</code>.</p></> : <><CodeBlock code={`npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/${collection.id}/skills --skill ${skill.name} --yes`} lang="bash" />
+  <p>{collection.id === 'posthaste' ? 'For the complete Posthaste workflow, install the full collection: configuration, drafting, voice, hashtags, and token helpers work together.' : 'A focused installation keeps this skill available in your project. Install the full collection when you need its other workflows.'} The <a href={`/collections/${collection.id}/`}>collection page</a> also shows how to install the released collection as a Claude Code plugin.</p></>}
   <h2>Operating instructions</h2><p>This reference summarises the skill's published metadata. The full <code>SKILL.md</code> defines its inputs, workflow, requirements, and limits, with links to bundled resources.</p><a class="button" href={skill.source}>Read the full skill instructions</a>
   <InstallationLedger collection={collection.id} skill={skill.name} />
-  {collection.id === 'posthaste' && <p>For practical walkthroughs, use the <a href="/posthaste/getting-started/">Posthaste handbook</a>.</p>}
+  {handbook && <p>For practical walkthroughs, use the <a href={`/${collection.id}/getting-started/`}>{handbook.title}</a>.</p>}
   {related.length > 0 && <section><h2>Also in {collection.name}</h2><ul>{related.map((item) => <li><a href={item.href}>{item.name}</a></li>)}</ul></section>}
 </Docs>

@@ -10,11 +10,14 @@ import LifeBuoy from "@lucide/astro/icons/life-buoy";
 import MapPinned from "@lucide/astro/icons/map-pinned";
 import Palette from "@lucide/astro/icons/palette";
 import PenLine from "@lucide/astro/icons/pen-line";
+import Plug from "@lucide/astro/icons/plug";
 import Rocket from "@lucide/astro/icons/rocket";
 import Send from "@lucide/astro/icons/send";
 import Settings from "@lucide/astro/icons/settings";
 import Shapes from "@lucide/astro/icons/shapes";
 import Share2 from "@lucide/astro/icons/share-2";
+import SlidersHorizontal from "@lucide/astro/icons/sliders-horizontal";
+import Telescope from "@lucide/astro/icons/telescope";
 import Wrench from "@lucide/astro/icons/wrench";
 
 /** A Lucide icon component. */
@@ -39,14 +42,17 @@ export const collectionIcons: Record<string, Icon> = {
   posthaste: Send,
 };
 
-/** Icons for the Posthaste handbook guides, by guide slug. */
+/** Icons for the collection handbook guides, by `<collection>/<guide slug>`. */
 export const guideIcons: Record<string, Icon> = {
-  "getting-started": Rocket,
-  configuration: Settings,
-  drafting: PenLine,
-  networks: Share2,
-  publishing: BadgeCheck,
-  troubleshooting: LifeBuoy,
+  "fettle/getting-started": Plug,
+  "fettle/workflows": Telescope,
+  "fettle/configuration": SlidersHorizontal,
+  "posthaste/getting-started": Rocket,
+  "posthaste/configuration": Settings,
+  "posthaste/drafting": PenLine,
+  "posthaste/networks": Share2,
+  "posthaste/publishing": BadgeCheck,
+  "posthaste/troubleshooting": LifeBuoy,
 };
 
 /** A neutral icon for entries without their own icon. */

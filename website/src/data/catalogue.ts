@@ -33,8 +33,10 @@ export const collections = [
     intro:
       "An engineering system for agent skills. Capture execution evidence, investigate findings, and check improvements through five portable workflows.",
     start:
-      "Inspector checks static structure. Observer analyses execution evidence. Engineer develops proposals. Prover checks behaviour. Steward reviews collection health. Native hook integration is available through the collection plugin.",
+      "Install the plugin in Claude Code or Codex, then ask for /fettle overview. Inspector checks static structure, Observer analyses execution evidence, Engineer develops proposals from findings, Prover checks behaviour, and Steward reviews collection health.",
     router: "fettle",
+    // The skills CLI copies single skill folders, which breaks Fettle's shared files.
+    pluginOnly: true,
   },
   {
     id: "gallimaufry",
@@ -43,7 +45,7 @@ export const collections = [
     intro:
       "Small, specialised workflows for AI asset maintenance, explanations, source analysis, and other useful work that sits between collections.",
     start:
-      "Describe the task to /gallimaufry. It can route requests to explain, distil, Astro guidance, Baseline modernisation, and other focused skills.",
+      "Describe the task to /gallimaufry. It can route requests to explain, distil (a quick extraction or a deep interrogation of a source), Astro guidance, Baseline modernisation, and other focused skills.",
     router: "gallimaufry",
   },
   {
@@ -73,7 +75,7 @@ export const collections = [
     intro:
       "Rules for digital design and presentation: typography, colour, composition, interfaces, responsive design, usability, and accessibility.",
     start:
-      "Use accessible-design for accessibility rules, visual-design for visual decisions, and stylesheet for CSS authoring. The patternbook router is a placeholder; invoke these implemented skills directly.",
+      "Use accessible-design for accessibility rules, visual-design for visual decisions, stylesheet for CSS authoring, and design-md-audit to audit or migrate a DESIGN.md file. The patternbook router is a placeholder; invoke these implemented skills directly.",
     router: "patternbook",
   },
   {
@@ -132,54 +134,127 @@ export const skills = collections.flatMap((collection) =>
     .sort((a, b) => a.name.localeCompare(b.name)),
 );
 
-export const guides = [
-  {
-    slug: "getting-started",
-    title: "Set up Posthaste",
-    description: "Install the collection and prepare your first project.",
+/** A page in a collection handbook, served at `/<collection>/<slug>/`. */
+export interface Guide {
+  slug: string;
+  title: string;
+  description: string;
+}
+
+/** Collection handbooks: walkthrough pages in `src/pages/<collection>/`. */
+export const handbooks: Record<
+  string,
+  { title: string; intro: string; guides: Guide[] }
+> = {
+  fettle: {
+    title: "Fettle handbook",
+    intro:
+      "Install the plugin, then follow the evidence: capture, findings, proposals, scenarios, and collection health.",
+    guides: [
+      {
+        slug: "getting-started",
+        title: "Install Fettle",
+        description:
+          "Install the plugin in Claude Code or Codex and check that capture works.",
+      },
+      {
+        slug: "workflows",
+        title: "Workflows and commands",
+        description:
+          "Inspect, observe, engineer, prove, and steward skills, and manage findings.",
+      },
+      {
+        slug: "configuration",
+        title: "Configuration and privacy",
+        description:
+          "Choose the audited collections, limit capture, control issue publication, and develop Fettle locally.",
+      },
+    ],
   },
-  {
-    slug: "configuration",
-    title: "Configuration",
-    description:
-      "Understand defaults, credentials, paths, and project settings.",
+  posthaste: {
+    title: "Posthaste handbook",
+    intro:
+      "Follow the full workflow, or jump to the part you need. Drafts can be prepared before account setup.",
+    guides: [
+      {
+        slug: "getting-started",
+        title: "Set up Posthaste",
+        description: "Install the collection and prepare your first project.",
+      },
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description:
+          "Understand defaults, credentials, paths, and project settings.",
+      },
+      {
+        slug: "drafting",
+        title: "Draft and review",
+        description:
+          "Turn a source into drafts that fit your voice and each network.",
+      },
+      {
+        slug: "networks",
+        title: "Networks and accounts",
+        description:
+          "Choose a transport and understand the publishing requirements.",
+      },
+      {
+        slug: "publishing",
+        title: "Publish and verify",
+        description:
+          "Approve the final material, publish, and check the result.",
+      },
+      {
+        slug: "troubleshooting",
+        title: "Checks and troubleshooting",
+        description:
+          "Use info, doctor, and readiness to find the next useful step.",
+      },
+    ],
   },
-  {
-    slug: "drafting",
-    title: "Draft and review",
-    description:
-      "Turn a source into drafts that fit your voice and each network.",
-  },
-  {
-    slug: "networks",
-    title: "Networks and accounts",
-    description:
-      "Choose a transport and understand the publishing requirements.",
-  },
-  {
-    slug: "publishing",
-    title: "Publish and verify",
-    description: "Approve the final material, publish, and check the result.",
-  },
-  {
-    slug: "troubleshooting",
-    title: "Checks and troubleshooting",
-    description:
-      "Use info, doctor, and readiness to find the next useful step.",
-  },
-];
+};
+
+/**
+ * The released version of a collection. Release commits set the collection's
+ * package.json version together with the `<collection>/v<version>` tag.
+ */
+export const releaseVersion = (collection: string): string =>
+  (
+    JSON.parse(readFileSync(`${root}${collection}/package.json`, "utf8")) as {
+      version: string;
+    }
+  ).version;
+
+/** The release page and plugin archive of a collection's current release. */
+export const release = (collection: string) => {
+  const version = releaseVersion(collection);
+  const tag = `${collection}/v${version}`;
+  return {
+    version,
+    tag,
+    page: `${repository}/releases/tag/${tag}`,
+    archive: `${repository}/releases/download/${tag}/${collection}.tar.gz`,
+  };
+};
+
+/** Claude Code commands that add an extracted release archive and install its plugin. */
+export const pluginInstall = (collection: string) =>
+  `claude plugin marketplace add /path/to/${collection}\nclaude plugin install ${collection}@${collection}`;
+
+/** Claude Code commands that update a plugin after its folder holds a new release. */
+export const pluginUpdate = (collection: string) =>
+  `claude plugin marketplace update ${collection}\nclaude plugin update ${collection}@${collection}`;
 
 export const navigation = [
   { title: "Welcome to Skillwerk", href: "/" },
   { title: "Install and first steps", href: "/getting-started/" },
   ...collections.flatMap((collection) => [
     { title: collection.name, href: `/collections/${collection.id}/` },
-    ...(collection.id === "posthaste"
-      ? guides.map((guide) => ({
-          title: guide.title,
-          href: `/posthaste/${guide.slug}/`,
-        }))
-      : []),
+    ...(handbooks[collection.id]?.guides ?? []).map((guide) => ({
+      title: guide.title,
+      href: `/${collection.id}/${guide.slug}/`,
+    })),
   ]),
   { title: "All skills", href: "/skills/" },
 ];

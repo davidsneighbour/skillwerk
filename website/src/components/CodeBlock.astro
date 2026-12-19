@@ -7,7 +7,7 @@ interface Props {
   /** The code to show. */
   code: string;
   /** `command` is an assistant slash command; the others are Shiki languages. */
-  lang?: "command" | "bash" | "toml";
+  lang?: "command" | "bash" | "json" | "toml";
 }
 
 const { code, lang = "bash" } = Astro.props;

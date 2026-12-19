@@ -33,7 +33,9 @@ The production output is `website/dist/`. The website has its own pinned depende
 
 ## Content
 
-`src/data/catalogue.ts` reads only direct public `collections/*/skills/*/SKILL.md` entry points at build time. Skill names, descriptions, and versions come from those files. Collection introductions and first-step guidance live in that catalogue alongside the navigation order. Posthaste walkthroughs live in `src/pages/posthaste/`.
+`src/data/catalogue.ts` reads only direct public `collections/*/skills/*/SKILL.md` entry points at build time. Skill names, descriptions, and versions come from those files. Collection introductions and first-step guidance live in that catalogue alongside the navigation order. Collection handbooks are registered in `handbooks` in the same file, and their pages live in `src/pages/<collection>/`: currently Fettle and Posthaste. Each guide needs an icon in `guideIcons` in `src/data/icons.ts`, keyed as `<collection>/<slug>`.
+
+Installation instructions read the released version from `collections/<collection>/package.json` and link to the `<collection>/v<version>` release and its `<collection>.tar.gz` plugin archive. Release commits set that version together with the tag. A collection with `pluginOnly: true`, currently Fettle, shows only the plugin route, because the skills CLI cannot install it.
 
 The skill references summarise metadata and link to the full source instructions on GitHub. They do not reproduce bundled operating instructions. Private configuration, credential files, voice profiles, and local workspaces are not content sources.
 
