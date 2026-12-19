@@ -67,6 +67,7 @@ export function detectTagged(
         id: "FTL-0000",
         fingerprint: key,
         rule: rule.rule,
+        source: "observer",
         title: rule.title,
         status: "open",
         causality: "established",

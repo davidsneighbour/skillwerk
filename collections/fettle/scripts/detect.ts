@@ -16,6 +16,7 @@ function baseFinding(
     id: "FTL-0000",
     fingerprint: fingerprint(rule, skill, first.operation, first.error),
     rule,
+    source: "observer",
     title,
     status: "open",
     causality: skill ? "hypothesis" : "unknown",

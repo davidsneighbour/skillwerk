@@ -11,9 +11,9 @@ import {
 } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { projectRoot } from "./config.ts";
-import type { FettleConfig, FettleEvent, Finding } from "./types.ts";
+import type { FettleConfig, FettleEvent } from "./types.ts";
 
-function reportsPath(config: FettleConfig, ...parts: string[]): string {
+export function reportsPath(config: FettleConfig, ...parts: string[]): string {
   return resolve(projectRoot, config.reportsDirectory, ...parts);
 }
 
@@ -161,54 +161,6 @@ export async function readEvents(
   return events.slice(-config.observation.maximumEvents);
 }
 
-export async function readFindings(config: FettleConfig): Promise<Finding[]> {
-  try {
-    return JSON.parse(
-      await readFile(reportsPath(config, "findings.json"), "utf8"),
-    ) as Finding[];
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
-}
-
-export async function mergeFindings(
-  config: FettleConfig,
-  detected: Finding[],
-): Promise<Finding[]> {
-  const existing = await readFindings(config);
-  let nextNumber =
-    existing.reduce(
-      (maximum, finding) => Math.max(maximum, Number(finding.id.slice(4))),
-      0,
-    ) + 1;
-  for (const candidate of detected) {
-    const match = existing.find(
-      (finding) =>
-        finding.fingerprint === candidate.fingerprint &&
-        finding.status === "open",
-    );
-    if (match) {
-      match.lastSeen = candidate.lastSeen;
-      match.occurrences = Math.max(match.occurrences, candidate.occurrences);
-      match.evidence = [...new Set([...match.evidence, ...candidate.evidence])];
-    } else {
-      candidate.id = `FTL-${String(nextNumber).padStart(4, "0")}`;
-      nextNumber += 1;
-      existing.push(candidate);
-    }
-  }
-  const path = reportsPath(config, "findings.json");
-  await mkdir(dirname(path), { recursive: true });
-  const temporary = `${path}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(existing, null, 2)}\n`, {
-    encoding: "utf8",
-    mode: 0o600,
-  });
-  await rename(temporary, path);
-  return existing;
-}
-
 export async function writeReport(
   config: FettleConfig,
   persona: string,
@@ -225,4 +177,31 @@ export async function writeReport(
     mode: 0o600,
   });
   return path;
+}
+
+/** Writes JSON through a temporary file, so readers never see a partial file. */
+export async function writeJsonAtomic(
+  path: string,
+  value: unknown,
+): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  const temporary = `${path}.${process.pid}.tmp`;
+  await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  await rename(temporary, path);
+}
+
+/** Reads a JSON file, or returns the fallback when the file does not exist. */
+export async function readJson<Value>(
+  path: string,
+  fallback: Value,
+): Promise<Value> {
+  try {
+    return JSON.parse(await readFile(path, "utf8")) as Value;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    throw error;
+  }
 }

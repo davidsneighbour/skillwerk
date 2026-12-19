@@ -44,12 +44,27 @@ export interface FettleEvent {
   data: Record<string, unknown>;
 }
 
+export type FindingStatus = "open" | "resolved";
+export type FindingSource = "observer" | "inspector" | "steward" | "manual";
+
+export interface FindingChange {
+  at: string;
+  action: "opened" | "recurred" | "resolved" | "reopened" | "regressed";
+  reason?: string;
+  reference?: string;
+}
+
 export interface Finding {
   id: string;
   fingerprint: string;
   rule: RuleId;
+  /** The rule that first detected the finding, kept when a regression turns it into FTL07. */
+  originalRule?: RuleId;
+  source?: FindingSource;
   title: string;
-  status: "open" | "resolved";
+  status: FindingStatus;
+  resolution?: { at: string; reason: string; reference?: string };
+  history?: FindingChange[];
   causality: "established" | "hypothesis" | "unknown";
   affectedSkill?: string;
   firstSeen: string;

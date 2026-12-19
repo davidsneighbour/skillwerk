@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaults } from "../scripts/config.ts";
-import type { FettleConfig, FettleEvent } from "../scripts/types.ts";
+import type { FettleConfig, FettleEvent, Finding } from "../scripts/types.ts";
 
 export function testConfig(
   overrides: Partial<FettleConfig> = {},
@@ -33,6 +33,27 @@ export function testEvent(overrides: Partial<FettleEvent> = {}): FettleEvent {
     outcome: "failure",
     operation: "command",
     data: {},
+    ...overrides,
+  };
+}
+
+export function testFinding(overrides: Partial<Finding> = {}): Finding {
+  return {
+    id: "FTL-0000",
+    fingerprint: "fingerprint",
+    rule: "FTL01",
+    source: "observer",
+    title: "Example finding",
+    status: "open",
+    causality: "hypothesis",
+    affectedSkill: "demo/install",
+    firstSeen: "2026-10-01T00:00:00.000Z",
+    lastSeen: "2026-10-01T00:00:00.000Z",
+    occurrences: 1,
+    evidence: ["event"],
+    summary: "Example summary.",
+    proposedInvestigation: "Example investigation.",
+    acceptanceCriteria: ["Example criterion."],
     ...overrides,
   };
 }

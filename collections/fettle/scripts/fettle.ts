@@ -8,11 +8,15 @@ import { collectionName, unlistedCollections } from "./collections.ts";
 import { loadConfig, projectRoot } from "./config.ts";
 import { detect } from "./detect.ts";
 import {
-  appendEvent,
+  changeFinding,
+  type LifecycleAction,
   mergeFindings,
+  readFindings,
+} from "./findings.ts";
+import {
+  appendEvent,
   pruneEvents,
   readEvents,
-  readFindings,
   writeReport,
 } from "./storage.ts";
 import type { Finding } from "./types.ts";
@@ -27,6 +31,16 @@ function parseSince(value: string | undefined): Date | undefined {
   const amount = Number(match[1]);
   const milliseconds = amount * (match[2] === "d" ? 86_400_000 : 3_600_000);
   return new Date(Date.now() - milliseconds);
+}
+
+/** The value after a named option, for example `--reason <text>`. */
+function option(args: string[], name: string): string | undefined {
+  const index = args.indexOf(name);
+  if (index < 0) return undefined;
+  const value = args[index + 1];
+  if (value === undefined || value.startsWith("--"))
+    throw new Error(`${name} requires a value`);
+  return value;
 }
 
 async function stdinJson(): Promise<Record<string, unknown>> {
@@ -96,13 +110,19 @@ async function main(): Promise<void> {
       parseSince(sinceIndex >= 0 ? args[sinceIndex + 1] : undefined),
     );
     const detected = detect(events, config);
-    const findings = await mergeFindings(config, detected);
+    const merged = await mergeFindings(config, detected, {
+      eventTimes: new Map(events.map((event) => [event.id, event.timestamp])),
+    });
+    const findings = merged.findings;
     const result = report(
       "observer",
       sinceIndex >= 0 ? `since ${args[sinceIndex + 1]}` : "all retained events",
       {
         events: events.length,
         detected: detected.length,
+        opened: merged.opened.map((item) => item.id),
+        recurred: merged.recurred.map((item) => item.id),
+        regressed: merged.regressed.map((item) => item.id),
         open: findings.filter((item) => item.status === "open").length,
       },
       detected,
@@ -205,6 +225,39 @@ async function main(): Promise<void> {
     await writeReport(config, "steward", result);
     return;
   }
+  if (command === "finding") {
+    const [action = "list", id] = args;
+    if (action === "list") {
+      const status = option(args, "--status");
+      const findings = (await readFindings(config)).filter(
+        (finding) => !status || finding.status === status,
+      );
+      console.log(JSON.stringify(findings, null, 2));
+      return;
+    }
+    if (!id) throw new Error(`finding ${action} requires a finding ID`);
+    if (action === "show") {
+      const finding = (await readFindings(config)).find(
+        (item) => item.id === id,
+      );
+      if (!finding) throw new Error(`Finding not found: ${id}`);
+      console.log(JSON.stringify(finding, null, 2));
+      return;
+    }
+    if (!["resolve", "reopen", "delete"].includes(action))
+      throw new Error(
+        `Unknown finding action: ${action}. Use list, show, resolve, reopen, or delete.`,
+      );
+    const finding = await changeFinding(
+      config,
+      id,
+      action as LifecycleAction,
+      option(args, "--reason") ?? "",
+      option(args, "--ref"),
+    );
+    console.log(JSON.stringify({ action, finding }, null, 2));
+    return;
+  }
   if (command === "fixture") {
     const fixture = args[0];
     if (!fixture) throw new Error("fixture requires an NDJSON file");
@@ -215,7 +268,7 @@ async function main(): Promise<void> {
     return;
   }
   throw new Error(
-    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, steward, capture, or fixture.`,
+    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, steward, finding, capture, or fixture.`,
   );
 }
 

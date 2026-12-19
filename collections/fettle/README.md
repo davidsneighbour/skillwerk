@@ -26,10 +26,19 @@ npm run fettle -- observe [--since 7d]
 npm run fettle -- engineer <finding-id>
 npm run fettle -- prove [collection-or-skill]
 npm run fettle -- steward [--all]
+npm run fettle -- finding list [--status open|resolved]
+npm run fettle -- finding show <finding-id>
+npm run fettle -- finding resolve|reopen|delete <finding-id> --reason <text> [--ref <commit-or-issue>]
 npm run fettle -- capture <host> <event-name>
 ```
 
-Commands write generated data below `reports/`, which Git ignores. Observation never grants permission to edit a skill or publish an issue.
+Commands write generated data below `reports/`, which Git ignores.
+
+### Finding lifecycle
+
+A finding is `open` or `resolved`. A detection that matches an open finding by fingerprint updates that finding and keeps its ID. Resolve a finding when a verified change fixes it, and give the change as `--ref`. When `observe` later finds evidence that is newer than the resolution, it reopens the finding as an FTL07 regression with the same ID, keeps the first rule in `originalRule`, and records the change in `history`. `delete` removes a finding; its ID is not used again.
+
+Every lifecycle action needs a reason. Resolving or deleting a finding changes only Fettle's records, never a skill. Observation never grants permission to edit a skill or publish an issue.
 
 ## Configuration
 
