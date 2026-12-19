@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { inspectSkills } from "./audit.ts";
 import { normaliseEvent } from "./capture.ts";
-import { loadConfig, projectRoot, resolveFromRoot } from "./config.ts";
+import { collectionName, unlistedCollections } from "./collections.ts";
+import { loadConfig, projectRoot } from "./config.ts";
 import { detect } from "./detect.ts";
 import {
   appendEvent,
@@ -68,9 +70,15 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "inspect") {
-    const scope = args[0] ?? "./skills";
-    const path = resolve(projectRoot, scope);
-    const inspections = await inspectSkills(path);
+    const all = args.includes("--all");
+    const scope = all ? "all configured collections" : (args[0] ?? "./skills");
+    const inspections = all
+      ? (
+          await Promise.all(
+            config.collections.map((root) => inspectSkills(root)),
+          )
+        ).flat()
+      : await inspectSkills(resolve(projectRoot, scope));
     const result = report("inspector", scope, {
       inspected: inspections.length,
       valid: inspections.filter((item) => item.valid).length,
@@ -151,15 +159,30 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "steward") {
-    const roots = config.collections.map(resolveFromRoot);
     const collections = await Promise.all(
-      roots.map(async (root) => ({ root, skills: await inspectSkills(root) })),
+      config.collections.map(async (root) => ({
+        name: collectionName(root),
+        root,
+        found: existsSync(root),
+        skills: await inspectSkills(root),
+      })),
     );
     const names = collections.flatMap((collection) =>
       collection.skills.map((skill) => skill.name),
     );
     const duplicates = [
       ...new Set(names.filter((name, index) => names.indexOf(name) !== index)),
+    ];
+    const notes = [
+      ...collections
+        .filter((collection) => !collection.found)
+        .map(
+          (collection) => `Configured collection not found: ${collection.root}`,
+        ),
+      ...(await unlistedCollections(config)).map(
+        (name) =>
+          `Collection ${name} has skills but is not configured in fettle.json.`,
+      ),
     ];
     const result = report(
       "steward",
@@ -168,12 +191,15 @@ async function main(): Promise<void> {
         : "configured collections",
       {
         collections: collections.map((collection) => ({
+          name: collection.name,
           path: collection.root,
           skills: collection.skills.length,
         })),
         totalSkills: names.length,
         duplicateNames: duplicates,
       },
+      [],
+      notes,
     );
     console.log(JSON.stringify(result, null, 2));
     await writeReport(config, "steward", result);

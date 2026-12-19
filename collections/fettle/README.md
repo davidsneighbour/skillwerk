@@ -21,7 +21,7 @@ The repository root is both a Claude Code plugin and a Codex plugin. Claude Code
 ## Commands
 
 ```sh
-npm run fettle -- inspect [collection-or-skill]
+npm run fettle -- inspect [collection-or-skill | --all]
 npm run fettle -- observe [--since 7d]
 npm run fettle -- engineer <finding-id>
 npm run fettle -- prove [collection-or-skill]
@@ -37,6 +37,7 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 
 | Setting | Default | Effect |
 | --- | --- | --- |
+| `collections` | `["./skills"]` | Skills directories that `inspect --all` and `steward` audit. The Skillwerk copy lists all eight collections. When Fettle runs inside a `collections` directory, `steward` notes sibling collections that are missing from this list. |
 | `observation.enabled` | `true` | Turns event capture on or off. |
 | `observation.rawLogRetentionDays` | `7` | Raw event files older than this number of days are deleted. The first capture of a day and every `observe` run apply it. |
 | `observation.maximumEventFileBytes` | `5000000` | Maximum size of one day's event file. When the limit is reached, Fettle writes one `capture-limit` marker and drops the other events of that day. |

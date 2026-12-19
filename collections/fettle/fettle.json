@@ -1,9 +1,13 @@
 {
   "version": 1,
   "collections": [
+    "../apparatus/skills",
     "../clerkwork/skills",
-    "../patternbook/skills",
     "../gallimaufry/skills",
+    "../gazetteer/skills",
+    "../idiolect/skills",
+    "../patternbook/skills",
+    "../posthaste/skills",
     "./skills"
   ],
   "reportsDirectory": "reports",
