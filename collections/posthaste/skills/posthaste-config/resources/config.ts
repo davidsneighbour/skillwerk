@@ -204,10 +204,9 @@ export async function loadPosthasteConfig(
   const projectConfigPresent = await fileExists(projectConfigPath);
 
   if (projectConfigPresent) {
-    layers.push({
-      source: "project",
-      values: await parseTomlFile(projectConfigPath),
-    });
+    const values = await parseTomlFile(projectConfigPath);
+    assertNoUntrustedLauncher(values, projectConfigPath, globalConfigPath);
+    layers.push({ source: "project", values });
   }
 
   const explicitConfigPath =
@@ -222,10 +221,9 @@ export async function loadPosthasteConfig(
       );
     }
 
-    layers.push({
-      source: "explicit",
-      values: await parseTomlFile(explicitConfigPath),
-    });
+    const values = await parseTomlFile(explicitConfigPath);
+    assertNoUntrustedLauncher(values, explicitConfigPath, globalConfigPath);
+    layers.push({ source: "explicit", values });
   }
 
   if (options.environment) {
@@ -289,6 +287,26 @@ export async function loadPosthasteConfig(
     provenance,
     warnings,
   };
+}
+
+/**
+ * `[browser].launcher` names a program that Posthaste runs. A project file
+ * travels with a repository, and an explicit file can come from one, so only
+ * the user's global configuration may select a launcher. Profile names stay
+ * allowed everywhere: they are single arguments to the trusted launcher.
+ */
+function assertNoUntrustedLauncher(
+  values: PlainRecord,
+  filePath: string,
+  globalConfigPath: string,
+): void {
+  if (asPlainRecord(values.browser).launcher === undefined) {
+    return;
+  }
+
+  throw new Error(
+    `browser.launcher in ${filePath} is not allowed: only the global configuration may select a program to run. Remove it there and set browser.launcher in ${globalConfigPath}.`,
+  );
 }
 
 function defaultsToRaw(

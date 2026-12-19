@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.2.0"
+  version: "2.3.0"
   state: "experimental"
 ---
 
@@ -175,7 +175,7 @@ environment overrides such as `CROSSPOST_DOTENV`, and a `cli` layer for
 explicit arguments. Merging copies tables, so a later layer never changes the
 defaults object of the consuming skill.
 
-Pass an explicitly supplied file to the loader as `explicitConfigPath`. Every runtime script that loads Posthaste configuration accepts it as `--config <path>`: the `prepare-link` coordinator `post-crosspost.ts`, `check-posted-log.ts`, `record-manual-post.ts`, the direct posting scripts (`post-reddit.ts`, `post-threads.ts`, `post-tumblr.ts`, `post-facebook.ts`, `post-instagram.ts`), `post-twitter-intent.ts`, `doctor.ts`, and `refresh-token.ts`. The coordinator passes the file on to the direct posting scripts and the Tumblr token refresh that it starts, and the doctor passes it on to its readiness check. A relative path resolves against the working directory. Unlike the global and project files, a missing explicit file is an error, because the user asked for it; a malformed one reports its path. Relative `[paths]` values inside the file also resolve against the working directory, not against the file's folder. `[credentials].use_global` stays a project setting: a value in the explicit file is ignored with a warning. `post-crosspost.ts --info` reports `explicitConfigPath`, `explicitConfigPresent`, and `explicit` as the provenance of the values the file sets.
+Pass an explicitly supplied file to the loader as `explicitConfigPath`. Every runtime script that loads Posthaste configuration accepts it as `--config <path>`: the `prepare-link` coordinator `post-crosspost.ts`, `check-posted-log.ts`, `record-manual-post.ts`, the direct posting scripts (`post-reddit.ts`, `post-threads.ts`, `post-tumblr.ts`, `post-facebook.ts`, `post-instagram.ts`), `post-twitter-intent.ts`, `doctor.ts`, and `refresh-token.ts`. The coordinator passes the file on to the direct posting scripts and the Tumblr token refresh that it starts, and the doctor passes it on to its readiness check. A relative path resolves against the working directory. Unlike the global and project files, a missing explicit file is an error, because the user asked for it; a malformed one reports its path. Relative `[paths]` values inside the file also resolve against the working directory, not against the file's folder. `[credentials].use_global` stays a project setting: a value in the explicit file is ignored with a warning. An explicit file must not set `[browser].launcher` (see [Browser configuration](#browser-configuration)). `post-crosspost.ts --info` reports `explicitConfigPath`, `explicitConfigPresent`, and `explicit` as the provenance of the values the file sets.
 
 The loader exports `DEFAULT_POSTED_LOG_PATH`, the system-wide posted-log default, `SUGGESTED_PROJECT_POSTED_LOG_PATH`, the project-local suggestion (`.posthaste/posted.jsonl`), and `DEFAULT_WORKSPACE_PATH` (`.posthaste`). Use these values in setup instead of copying the paths.
 
@@ -481,17 +481,28 @@ For safe diagnosis, use `--dry-run` to check shape locally (scheme, trailing sla
 
 ## Optional browser launcher
 
-Posthaste opens links with the system browser when `[browser].launcher` is absent. A configured launcher is an argument array executed directly, without a shell. Network-specific `[networks.<network>].browser` overrides `[browser].default`; use network key `x` for X/Twitter. See [the browser configuration](../posthaste-config/SKILL.md#browser-configuration) for validation and examples. Configured launch failures stop the command; they never fall back to another browser profile.
+Posthaste opens links with the system browser when `[browser].launcher` is absent. A configured launcher is an argument array executed directly, without a shell. Network-specific `[networks.<network>].browser` overrides `[browser].default`; use network key `x` for X/Twitter. See [the browser configuration](../posthaste-config/SKILL.md#browser-configuration) for validation and examples. Configured launch failures stop the command; they never fall back to another browser profile. Only the global configuration `~/.config/posthaste/config.toml` may set `[browser].launcher`, because the launcher is a program that Posthaste runs. A project `.posthaste.toml` or a `--config` file that sets it stops the command with an error.
 
 The adapter opens links for OAuth and X web intents. `--no-open` still prints the OAuth link, and X opens only with `--open`. It does not attach browser automation tools to the selected profile. For browser-assisted Patreon work, select the configured profile in the available browser tool; do not claim that launching a URL gives the tool control of that browser.
 
 ## Browser configuration
 
-The browser adapter is optional. Do not add local workstation commands or profile names to distributed defaults. A user or project can configure:
+The browser adapter is optional. Do not add local workstation commands or profile names to distributed defaults.
+
+The launcher is a workstation setting. Set it only in the global configuration `~/.config/posthaste/config.toml`:
 
 ```toml
 [browser]
 launcher = ["/absolute/path/to/browser-launcher", "--browser", "{browser}", "--url", "{url}"]
+default = "Social"
+```
+
+A project file travels with its repository, and an explicitly supplied config file can come from one. If a project `.posthaste.toml` or a `--config` file sets `[browser].launcher`, the loader stops with an error that names the file and the global configuration path. It does not ignore the value or fall back to another launcher, even when the global configuration also sets one. When you edit project configuration, never write a launcher there; offer to move it to the global file instead.
+
+Profile names can be set in any configuration layer, because they are only single arguments to the trusted launcher:
+
+```toml
+[browser]
 default = "Social"
 
 [networks.reddit]
@@ -500,6 +511,6 @@ browser = "Community"
 
 `launcher` must be a non-empty array of non-empty strings, with a literal executable in its first entry and at least one `{url}` placeholder. Only `{url}` and `{browser}` are accepted; unmatched braces and other placeholders are errors. Placeholder values remain single arguments, including spaces, quotes, and shell punctuation. The executable must be available through `PATH` or an absolute path; shell functions, shell expansion, and `~` expansion are not supported. The executable must exit after handing the URL to the browser, and return a non-zero status on failure.
 
-`default` and each network's `browser` must be non-empty strings. When `{browser}` is used, the selected network must have a profile override or a default profile. A launcher that has no `{browser}` placeholder needs no profile. Without `launcher`, the system browser opens even if profile names are configured. Invalid configuration and launch failures are explicit errors. The existing global and project merge rules apply to this table and to network overrides.
+`default` and each network's `browser` must be non-empty strings. When `{browser}` is used, the selected network must have a profile override or a default profile. A launcher that has no `{browser}` placeholder needs no profile. Without `launcher`, the system browser opens even if profile names are configured. Invalid configuration and launch failures are explicit errors. The existing merge rules apply to `default` and to network overrides; `launcher` comes only from the global layer.
 
 For a dotfiles browser starter, use its absolute `browser-starter.ts` path as the command, `--browser` with the configured label, and `--url` with the URL. Exact label matching lets a local configuration use `Poster` rather than `Profile 5`.

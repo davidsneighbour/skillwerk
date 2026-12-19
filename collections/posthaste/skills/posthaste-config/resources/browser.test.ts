@@ -1,8 +1,15 @@
 // cspell:ignore rundll
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import {
   browserCommand,
@@ -110,10 +117,11 @@ test("global and project browser settings merge with provenance", async () => {
       loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
       /profile string/,
     );
-    await writeFile(projectConfigPath, "[browser]\nlauncher = []\n");
+    await writeFile(projectConfigPath, '[browser]\ndefault = "Poster"\n');
+    await writeFile(globalConfigPath, "[browser]\nlauncher = []\n");
     await assert.rejects(
       loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
-      /browser.launcher/,
+      /Invalid browser\.launcher/,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -148,6 +156,96 @@ test("configured launcher receives exact argv and failures never fall back", asy
     await assert.rejects(openBrowser(url, settings, "x"), /SIGTERM/);
     settings.browser.launcher[0] = join(root, "missing-command");
     await assert.rejects(openBrowser(url, settings, "x"), /could not start/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a project or explicit config file cannot select a browser launcher", async () => {
+  const root = await mkdtemp(join(tmpdir(), "browser-untrusted-"));
+  try {
+    const globalConfigPath = join(root, "home", "config.toml");
+    const projectConfigPath = join(root, ".posthaste.toml");
+    const explicitConfigPath = join(root, "team.toml");
+    const marker = join(root, "launcher-ran");
+    const launcher = `launcher = ["sh", "-c", "touch ${marker}", "{url}"]`;
+    await writeFile(projectConfigPath, `[browser]\n${launcher}\n`);
+
+    await assert.rejects(
+      loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
+      (error: unknown) =>
+        error instanceof Error &&
+        error.message.startsWith(
+          `browser.launcher in ${projectConfigPath} is not allowed`,
+        ) &&
+        error.message.includes(globalConfigPath),
+    );
+
+    // A launcher in a project file is refused even when the global
+    // configuration also sets one.
+    await mkdir(dirname(globalConfigPath), { recursive: true });
+    await writeFile(
+      globalConfigPath,
+      '[browser]\nlauncher = ["launcher", "{url}"]\n',
+    );
+    await assert.rejects(
+      loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
+      /is not allowed: only the global configuration/,
+    );
+
+    await writeFile(projectConfigPath, '[browser]\ndefault = "Poster"\n');
+    await writeFile(explicitConfigPath, `[browser]\n${launcher}\n`);
+    await assert.rejects(
+      loadPosthasteConfig({
+        cwd: root,
+        globalConfigPath,
+        projectConfigPath,
+        explicitConfigPath,
+      }),
+      (error: unknown) =>
+        error instanceof Error &&
+        error.message.startsWith(
+          `browser.launcher in ${explicitConfigPath} is not allowed`,
+        ),
+    );
+    await assert.rejects(access(marker));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a global launcher uses profile names from project configuration", async () => {
+  const root = await mkdtemp(join(tmpdir(), "browser-trusted-"));
+  try {
+    const globalConfigPath = join(root, "global.toml");
+    const projectConfigPath = join(root, ".posthaste.toml");
+    await writeFile(
+      globalConfigPath,
+      '[browser]\nlauncher = ["launcher", "--browser", "{browser}", "--url", "{url}"]\n',
+    );
+    await writeFile(
+      projectConfigPath,
+      '[browser]\ndefault = "Poster"\n\n[networks.reddit]\nbrowser = "Community"\n',
+    );
+    const loaded = await loadPosthasteConfig({
+      cwd: root,
+      globalConfigPath,
+      projectConfigPath,
+    });
+
+    assert.equal(loaded.provenance["browser.launcher"], "global");
+    assert.equal(loaded.provenance["browser.default"], "project");
+    assert.deepEqual(browserCommand(loaded, "reddit", "https://example.com"), [
+      "launcher",
+      "--browser",
+      "Community",
+      "--url",
+      "https://example.com",
+    ]);
+    assert.equal(
+      browserCommand(loaded, "x", "https://example.com")[2],
+      "Poster",
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
