@@ -5,12 +5,12 @@ authors:
     given-names: "Patrick"
     orcid: "https://orcid.org/0000-0001-6250-2135"
 title: "Clerkwork"
-version: v3.2.0
+version: v3.3.0
 date-released: 2026-12-20
 url: "https://github.com/davidsneighbour/clerkwork"
 repository-code: "https://github.com/davidsneighbour/clerkwork"
 license: "MIT"
-commit: f488e4f3b7fa1a48b798d3136739d251e116cf69
+commit: 6e4aef1fcb60464bfa84a70a1b99bb33258ddc2c
 keywords:
   - ai
   - skills
