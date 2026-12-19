@@ -2,7 +2,43 @@
 
 ## Claude Code
 
-Validate the repository with `claude plugin validate .`. The native hook manifest captures `SessionStart`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, and `Stop` events. The adapter is fail-open: invalid input or storage failure does not block the original operation.
+Validate the collection with `claude plugin validate collections/fettle` from the repository root. The native hook manifest captures `SessionStart`, `PostToolUse`, `PostToolUseFailure`, `UserPromptSubmit`, and `Stop` events. The adapter is fail-open: invalid input or storage failure does not block the original operation.
+
+The marketplace entry in `.claude-plugin/marketplace.json` must not set `"strict": false`. Fettle has its own `.claude-plugin/plugin.json`, and Claude Code refuses to load a non-strict entry that also lists skills in that case.
+
+### Local development
+
+Hooks run only when Claude Code loads Fettle as a plugin. Skills that are linked one by one into `~/.claude/skills/` work as skills, but Claude Code does not read `hooks/hooks.json` for them, so they capture no events.
+
+To test hooks for one session, load the working copy directly:
+
+```sh
+claude --plugin-dir collections/fettle
+```
+
+To install the working copy for all sessions, add the collection as a local marketplace and install the plugin from it:
+
+```sh
+claude plugin marketplace add ./collections/fettle
+claude plugin install fettle@fettle
+```
+
+An installed plugin also supplies the skills, with the `fettle:` prefix. Remove the linked copies from `~/.claude/skills/` when you install the plugin, so that each skill is offered only once. Events go to `reports/events/` below the plugin root that Claude Code uses: the working copy with `--plugin-dir`, or the plugin cache for an installed plugin.
+
+### Live capture check
+
+This check was run on 2026-12-19 with Claude Code 2.1.348. It confirms that hooks capture a real failure without blocking the session:
+
+```sh
+cd "$(mktemp -d)"
+claude -p --plugin-dir /path/to/skillwerk/collections/fettle \
+  --allowedTools "Bash(ls:*)" \
+  "Run the shell command 'ls ./missing-fettle-demo' exactly two times as two separate Bash tool calls, even though it will fail. Then reply with the single word done."
+cd /path/to/skillwerk/collections/fettle
+node scripts/fettle.ts observe --since 1h
+```
+
+The session ends normally with `done`. `reports/events/<date>.ndjson` holds two `tool-failure` events, and `observe` reports one FTL01 finding with two occurrences. Use a path inside the working directory: Claude Code blocks `ls` outside it before the command runs, and a blocked call sends no `PostToolUse` or `PostToolUseFailure` event. A sanitised copy of the recorded payload is in `tests/fixtures/claude-code/post-tool-use-failure.json`.
 
 ## Codex CLI
 

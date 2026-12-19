@@ -82,6 +82,7 @@ markdownlintrc
 metas
 microdata
 mkfifo
+mktemp
 mockups
 ncurc
 negotiables

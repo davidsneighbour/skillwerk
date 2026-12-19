@@ -140,3 +140,29 @@ for (const field of ["id", "type", "title"]) {
     }
   });
 }
+
+test("non-strict marketplace entries are refused when the plugin has plugin.json", () => {
+  const setup = fixture();
+  try {
+    setup.collection("fettle", []);
+    const plugin = join(
+      setup.root,
+      "collections/fettle/.claude-plugin/plugin.json",
+    );
+    writeFileSync(plugin, JSON.stringify({ name: "fettle" }));
+    const refused = setup.run("--collection", "fettle");
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /must not set `strict` to false/);
+    const marketplace = join(
+      setup.root,
+      "collections/fettle/.claude-plugin/marketplace.json",
+    );
+    const manifest = JSON.parse(readFileSync(marketplace, "utf8"));
+    delete manifest.plugins[0].strict;
+    writeFileSync(marketplace, JSON.stringify(manifest));
+    const accepted = setup.run("--collection", "fettle");
+    assert.equal(accepted.status, 0, accepted.stderr);
+  } finally {
+    setup.cleanup();
+  }
+});

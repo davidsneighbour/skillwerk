@@ -11,7 +11,6 @@
       "name": "fettle",
       "description": "Collection of Fettle skills for evidence-backed engineering of agent skill collections.",
       "source": "./",
-      "strict": false,
       "skills": [
         "./skills/fettle",
         "./skills/fettle-inspect",

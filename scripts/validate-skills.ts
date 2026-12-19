@@ -633,8 +633,20 @@ if (claudeMarketplace) {
     if (plugin.source !== "./") {
       fail(CLAUDE_MARKETPLACE, 'plugin `source` must be "./"');
     }
-    if (plugin.strict !== false) {
+    // Without its own plugin.json, the marketplace entry is the whole plugin
+    // definition and must be non-strict. Claude Code refuses an entry that is
+    // non-strict and lists skills when the plugin has its own plugin.json.
+    const hasPluginManifest = existsSync(
+      join(collectionRoot, ".claude-plugin", "plugin.json"),
+    );
+    if (!hasPluginManifest && plugin.strict !== false) {
       fail(CLAUDE_MARKETPLACE, "plugin must set `strict` to false");
+    }
+    if (hasPluginManifest && plugin.strict === false) {
+      fail(
+        CLAUDE_MARKETPLACE,
+        "plugin with its own .claude-plugin/plugin.json must not set `strict` to false",
+      );
     }
     if (!Array.isArray(plugin.skills)) {
       fail(CLAUDE_MARKETPLACE, "plugin `skills` must be an array");
