@@ -168,7 +168,14 @@ export async function draftIssue(
     `<!-- ${marker(finding)} -->`,
     "",
   ].join("\n");
-  return { finding: finding.id, title, body, marker: marker(finding) };
+  // Every field above can hold captured or agent-written text, and the issue is
+  // published: scrub the assembled title and body as a whole.
+  return {
+    finding: finding.id,
+    title: scrubSecrets(title),
+    body: scrubSecrets(body),
+    marker: marker(finding),
+  };
 }
 
 export interface ExistingIssue {
@@ -311,14 +318,16 @@ function recurrenceComment(finding: Finding, newOccurrences: number): string {
   const latest = finding.evidence.slice(
     -Math.min(newOccurrences, maximumListedEvidence),
   );
-  return [
-    `Fettle observed ${newOccurrences} new occurrence(s) of ${finding.id} (${finding.occurrences} in total, last seen ${finding.lastSeen}).`,
-    "",
-    `Status: ${finding.status}${finding.rule === "FTL07" ? ", reopened as an FTL07 regression after a resolution" : ""}.`,
-    `Latest evidence: ${latest.map((item) => `\`${item}\``).join(", ")}.`,
-    "",
-    "This comment does not approve a change to the skill.",
-  ].join("\n");
+  return scrubSecrets(
+    [
+      `Fettle observed ${newOccurrences} new occurrence(s) of ${finding.id} (${finding.occurrences} in total, last seen ${finding.lastSeen}).`,
+      "",
+      `Status: ${finding.status}${finding.rule === "FTL07" ? ", reopened as an FTL07 regression after a resolution" : ""}.`,
+      `Latest evidence: ${latest.map((item) => `\`${item}\``).join(", ")}.`,
+      "",
+      "This comment does not approve a change to the skill.",
+    ].join("\n"),
+  );
 }
 
 export interface PublishResult {

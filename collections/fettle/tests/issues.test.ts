@@ -223,3 +223,17 @@ test("an issue that already carries the fingerprint is updated, not duplicated",
     { github: { publication: "propose", repository: "example/skills" } },
   );
 });
+
+test("drafts scrub secrets from every field before publication", async () => {
+  await withReports(async (config) => {
+    const token = `ghp${"_"}${"Zz9".repeat(12)}`;
+    const finding = testFinding({
+      summary: `The run printed ${token}.`,
+      suspectedCause: `password=${"hunter".concat("2")}`,
+      evidence: ["event"],
+    });
+    const draft = await draftIssue(config, finding, []);
+    assert.doesNotMatch(draft.body, /Zz9Zz9|hunter2/);
+    assert.match(draft.body, /fettle-fingerprint: fingerprint/);
+  });
+});
