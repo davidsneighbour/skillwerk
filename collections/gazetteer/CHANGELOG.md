@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.1](https://github.com/davidsneighbour/skillwerk/compare/gazetteer%2Fv2.3.0...gazetteer%2Fv2.3.1) (2026-12-19)
+
+### Docs
+
+* correct the collection READMEs for the monorepo ([6bedf20](https://github.com/davidsneighbour/skillwerk/commit/6bedf2096f7c91f26dfb59564aa4a44ee19960fb)), closes [#207](https://github.com/davidsneighbour/skillwerk/issues/207)
+
 ## [2.3.0](https://github.com/davidsneighbour/skillwerk/compare/gazetteer%2Fv2.2.0...gazetteer%2Fv2.3.0) (2026-12-08)
 
 ### Feat
