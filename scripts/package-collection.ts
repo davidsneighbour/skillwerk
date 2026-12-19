@@ -16,6 +16,8 @@ try {
       "--exclude=node_modules",
       "--exclude=.git",
       "--exclude=scratch",
+      // Fettle writes captured events and reports here; never package them.
+      "--exclude=fettle/reports/*",
       "-czf",
       temporaryOutput,
       "-C",
