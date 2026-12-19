@@ -181,3 +181,31 @@ test("recorded review findings are validated", () => {
   assert.equal(finding.causality, "hypothesis");
   assert.equal(finding.title, "Authority hierarchy conflict");
 });
+
+test("plugin-only collections get no portability warnings inside the collection", async () => {
+  const files = (manifests: Record<string, string>) => ({
+    ...manifests,
+    "outside.md": "# Outside\n",
+    "collection/resources/shared.md": "# Shared\n",
+    "collection/scripts/root.ts": "",
+    "collection/skills/sibling/SKILL.md": valid.replace("demo", "sibling"),
+    "collection/skills/demo/SKILL.md": `${valid}
+Run \`node scripts/root.ts\`.
+
+[shared](../../resources/shared.md) [sibling](../sibling/SKILL.md) [outside](../../../outside.md)
+`,
+  });
+  const plugin = { "collection/.claude-plugin/plugin.json": "{}" };
+  const pluginOnly = await inspectFixture(files(plugin));
+  assert.deepEqual(pluginOnly.problems, [
+    "FTL14 warning Reference leaves the skill directory, so a skill-only installation cannot follow it: ../../../outside.md",
+  ]);
+  // With a skills CLI manifest, single skills can be installed, so the warnings stay.
+  const both = await inspectFixture(
+    files({ ...plugin, "collection/skills.sh.json": "{}" }),
+  );
+  assert.equal(
+    both.problems.filter((problem) => problem.startsWith("FTL14")).length,
+    4,
+  );
+});

@@ -1,6 +1,6 @@
 import type { Dirent } from "node:fs";
 import { access, readdir, readFile } from "node:fs/promises";
-import { basename, dirname, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { collectionName } from "./collections.ts";
 import { defaults } from "./config.ts";
 import { parseFrontmatter } from "./frontmatter.ts";
@@ -99,6 +99,14 @@ async function inspectSkill(
   const contents = await readFile(path, "utf8");
   const skillDirectory = dirname(path);
   const collectionRoot = dirname(dirname(skillDirectory));
+  // A plugin-only collection is always installed whole, so references and
+  // scripts inside the collection work. It has its own plugin manifest and no
+  // skills.sh.json, the manifest of the skills CLI route.
+  const pluginOnly =
+    (await exists(join(collectionRoot, ".claude-plugin", "plugin.json"))) &&
+    !(await exists(join(collectionRoot, "skills.sh.json")));
+  const insideCollection = (target: string) =>
+    !relative(collectionRoot, target).startsWith("..");
   const problems: InspectionProblem[] = [];
   const add = (
     rule: InspectionProblem["rule"],
@@ -221,7 +229,10 @@ async function inspectSkill(
       add("FTL13", "error", `Dead relative reference: ${link}`, line);
       continue;
     }
-    if (relative(skillDirectory, target).startsWith("..")) {
+    if (
+      relative(skillDirectory, target).startsWith("..") &&
+      !(pluginOnly && insideCollection(target))
+    ) {
       const sibling =
         dirname(dirname(target)) === dirname(skillDirectory) &&
         basename(target) === "SKILL.md";
@@ -248,14 +259,15 @@ async function inspectSkill(
     scripts.add(script);
     const line = lineOf(contents, match.index);
     if (await exists(resolve(skillDirectory, script))) continue;
-    if (await exists(resolve(collectionRoot, script)))
+    if (await exists(resolve(collectionRoot, script))) {
+      if (pluginOnly) continue;
       add(
         "FTL14",
         "warning",
         `Script exists only at the collection root, not in the skill: ${script}`,
         line,
       );
-    else
+    } else
       add(
         "FTL15",
         "warning",
