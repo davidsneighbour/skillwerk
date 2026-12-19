@@ -56,10 +56,13 @@ export interface FettleEvent {
   /** Set when correlation attributed the skill from an earlier skill invocation. */
   skillAttributed?: boolean;
   durationMs?: number;
+  /** Time the capture hook took until it stored the event, including Node.js start-up. */
+  captureMs?: number;
   data: Record<string, unknown>;
 }
 
-export type FindingStatus = "open" | "resolved";
+/** `invalid` marks a false positive; it feeds detector precision and is never reopened by detection. */
+export type FindingStatus = "open" | "resolved" | "invalid";
 /** `review` marks findings that an agent recorded after a contextual review. */
 export type FindingSource =
   | "observer"
@@ -70,7 +73,13 @@ export type FindingSource =
 
 export interface FindingChange {
   at: string;
-  action: "opened" | "recurred" | "resolved" | "reopened" | "regressed";
+  action:
+    | "opened"
+    | "recurred"
+    | "resolved"
+    | "reopened"
+    | "regressed"
+    | "invalidated";
   reason?: string;
   reference?: string;
 }

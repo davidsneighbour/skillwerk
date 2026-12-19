@@ -41,6 +41,14 @@ import {
   storeDraft,
 } from "./issues.ts";
 import {
+  compare,
+  overhead,
+  precision,
+  readHistory,
+  summariseDays,
+  updateHistory,
+} from "./metrics.ts";
+import {
   loadScenarios,
   prove,
   recordVerdict,
@@ -115,10 +123,10 @@ async function main(): Promise<void> {
   if (command === "capture") {
     if (!config.observation.enabled) return;
     const [host = "unknown", kind = "unknown"] = args;
-    await appendEvent(
-      config,
-      normaliseEvent(host, kind, await stdinJson(), config),
-    );
+    const event = normaliseEvent(host, kind, await stdinJson(), config);
+    // Hook overhead: the time since this process started, so Node.js start-up counts too.
+    event.captureMs = Math.round(process.uptime() * 1000);
+    await appendEvent(config, event);
     return;
   }
   if (command === "inspect") {
@@ -206,6 +214,9 @@ async function main(): Promise<void> {
       eventTimes: new Map(events.map((event) => [event.id, event.timestamp])),
     });
     const findings = merged.findings;
+    // Day summaries outlive the raw logs. A partial read (--since) would undercount, so skip it then.
+    if (sinceIndex < 0)
+      await updateHistory(config, summariseDays(stored, findings));
     const result = report(
       "observer",
       sinceIndex >= 0 ? `since ${args[sinceIndex + 1]}` : "all retained events",
@@ -233,6 +244,11 @@ async function main(): Promise<void> {
             ]
           : []),
         ...coverageNotes(events, scanTranscriptsToo),
+        ...(sinceIndex >= 0
+          ? [
+              "History not updated: --since reads only part of the retained events.",
+            ]
+          : []),
       ],
     );
     console.log(JSON.stringify(result, null, 2));
@@ -476,6 +492,78 @@ async function main(): Promise<void> {
     console.log(JSON.stringify(annotation, null, 2));
     return;
   }
+  if (command === "metrics") {
+    const id = args.find(
+      (item) => !item.startsWith("--") && /^FTL-/.test(item),
+    );
+    const findings = await readFindings(config);
+    const history = await readHistory(config);
+    if (id) {
+      const finding = findings.find((item) => item.id === id);
+      if (!finding) throw new Error(`Finding not found: ${id}`);
+      const at = option(args, "--at") ?? finding.resolution?.at;
+      if (!at)
+        throw new Error(
+          `${id} has no resolution; give the change time with --at <ISO time>`,
+        );
+      const days = Number(option(args, "--days") ?? "7");
+      if (!Number.isInteger(days) || days < 1)
+        throw new Error("--days must be a whole number of 1 or more");
+      const reference =
+        option(args, "--ref") ??
+        (option(args, "--at") ? undefined : finding.resolution?.reference);
+      const comparison = compare(
+        finding,
+        history,
+        { at, ...(reference ? { reference } : {}) },
+        days,
+      );
+      const result = report(
+        "metrics",
+        id,
+        comparison,
+        [],
+        [
+          "Rates count occurrences per observed day. Days without captured events are not counted as zero.",
+          `Findings keep at most 200 evidence events, so very frequent findings can be undercounted.`,
+        ],
+      );
+      console.log(JSON.stringify(result, null, 2));
+      await writeReport(config, "metrics", result);
+      return;
+    }
+    const events = await readEvents(config);
+    const result = report(
+      "metrics",
+      "all findings and retained events",
+      {
+        history: {
+          days: history.length,
+          ...(history.length > 0
+            ? { from: history[0]?.date, to: history.at(-1)?.date }
+            : {}),
+          events: history.reduce((sum, item) => sum + item.events, 0),
+          failures: history.reduce((sum, item) => sum + item.failures, 0),
+        },
+        findings: {
+          open: findings.filter((item) => item.status === "open").length,
+          resolved: findings.filter((item) => item.status === "resolved")
+            .length,
+          invalid: findings.filter((item) => item.status === "invalid").length,
+        },
+        precision: precision(findings),
+        overhead: overhead(events),
+      },
+      [],
+      [
+        "Precision is the share of judged (resolved or invalid) findings that were not marked invalid. Open findings are not judged.",
+        "Overhead is the time from the start of the capture process to the stored event, including Node.js start-up.",
+      ],
+    );
+    console.log(JSON.stringify(result, null, 2));
+    await writeReport(config, "metrics", result);
+    return;
+  }
   if (command === "finding") {
     const [action = "list", id] = args;
     if (action === "list") {
@@ -495,9 +583,9 @@ async function main(): Promise<void> {
       console.log(JSON.stringify(finding, null, 2));
       return;
     }
-    if (!["resolve", "reopen", "delete"].includes(action))
+    if (!["resolve", "reopen", "invalidate", "delete"].includes(action))
       throw new Error(
-        `Unknown finding action: ${action}. Use list, show, resolve, reopen, or delete.`,
+        `Unknown finding action: ${action}. Use list, show, resolve, reopen, invalidate, or delete.`,
       );
     const finding = await changeFinding(
       config,
@@ -573,7 +661,7 @@ async function main(): Promise<void> {
     return;
   }
   throw new Error(
-    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, issue, prove, verdict, steward, finding, record, tag, capture, or fixture.`,
+    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, issue, prove, verdict, steward, finding, metrics, record, tag, capture, or fixture.`,
   );
 }
 

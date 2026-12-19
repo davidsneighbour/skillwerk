@@ -42,7 +42,7 @@
       "minLength": 1
     },
     "status": {
-      "enum": ["open", "resolved"]
+      "enum": ["open", "resolved", "invalid"]
     },
     "resolution": {
       "type": "object",
@@ -73,7 +73,14 @@
             "format": "date-time"
           },
           "action": {
-            "enum": ["opened", "recurred", "resolved", "reopened", "regressed"]
+            "enum": [
+              "opened",
+              "recurred",
+              "resolved",
+              "reopened",
+              "regressed",
+              "invalidated"
+            ]
           },
           "reason": {
             "type": "string"

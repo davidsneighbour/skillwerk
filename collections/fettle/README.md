@@ -30,9 +30,10 @@ npm run fettle -- issue <finding-id> [--publish [--approved]]
 npm run fettle -- prove [<collection>/<skill> | collection-path | --all]
 npm run fettle -- verdict <scenario-id> <case-id> pass|fail --note <text> [--model <name>]
 npm run fettle -- steward [--all]
-npm run fettle -- finding list [--status open|resolved]
+npm run fettle -- finding list [--status open|resolved|invalid]
 npm run fettle -- finding show <finding-id>
-npm run fettle -- finding resolve|reopen|delete <finding-id> --reason <text> [--ref <commit-or-issue>]
+npm run fettle -- finding resolve|reopen|invalidate|delete <finding-id> --reason <text> [--ref <commit-or-issue>]
+npm run fettle -- metrics [<finding-id> [--at <ISO time>] [--days 7] [--ref <change>]]
 npm run fettle -- capture <host> <event-name>
 ```
 
@@ -89,9 +90,22 @@ Publishing uses the GitHub CLI (`gh`). Publishing an issue never gives permissio
 
 ### Finding lifecycle
 
-A finding is `open` or `resolved`. A detection that matches an open finding by fingerprint updates that finding and keeps its ID. Resolve a finding when a verified change fixes it, and give the change as `--ref`. When `observe` later finds evidence that is newer than the resolution, it reopens the finding as an FTL07 regression with the same ID, keeps the first rule in `originalRule`, and records the change in `history`. `delete` removes a finding; its ID is not used again.
+A finding is `open`, `resolved`, or `invalid`. A detection that matches an open finding by fingerprint updates that finding and keeps its ID. Resolve a finding when a verified change fixes it, and give the change as `--ref`. When `observe` later finds evidence that is newer than the resolution, it reopens the finding as an FTL07 regression with the same ID, keeps the first rule in `originalRule`, and records the change in `history`. `invalidate` marks a false positive: detection never reopens an invalid finding, and `metrics` counts it against the precision of its rule. `delete` removes a finding; its ID is not used again.
 
 Every lifecycle action needs a reason. Resolving or deleting a finding changes only Fettle's records, never a skill. Observation never grants permission to edit a skill or publish an issue.
+
+### Metrics
+
+`observe` keeps one summary per day in `reports/history.json`: events, failures, the median capture time, and the occurrences of each finding. A summary holds counts only, no payloads, so it stays after the raw events expire. `observe --since` reads only part of the events and does not update the history.
+
+`metrics` without a finding ID reports:
+
+* the history range and totals;
+* findings by status;
+* precision per rule: the share of judged (resolved or invalid) findings that were not marked invalid;
+* hook overhead: the median, 95th percentile, and maximum `captureMs` of the retained events. `captureMs` is the time from the start of the capture process to the stored event, Node.js start-up included.
+
+`metrics <finding-id>` compares how often the finding occurred per observed day in equal windows before and after a change. The change is the finding's resolution, or `--at` with an optional `--ref`. The change day belongs to neither window, and days without captured events do not count as zero. The result says `fewer`, `more`, `unchanged`, or `insufficient data`, and states a correlation only: Fettle does not control for other changes, so it never claims that the change caused the difference.
 
 ## Configuration
 

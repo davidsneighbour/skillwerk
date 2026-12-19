@@ -149,6 +149,8 @@ export async function mergeFindings(
       result.opened.push(finding);
       continue;
     }
+    // A finding marked invalid is a false positive: detection never reopens it.
+    if (match.status === "invalid") continue;
     if (match.status === "open") {
       const fresh = newEvidence(
         candidate,
@@ -206,10 +208,10 @@ export async function mergeFindings(
   return result;
 }
 
-export type LifecycleAction = "resolve" | "reopen" | "delete";
+export type LifecycleAction = "resolve" | "reopen" | "invalidate" | "delete";
 
 /**
- * Resolves, reopens, or deletes one finding. Every action needs a reason; a
+ * Resolves, reopens, invalidates (marks as a false positive), or deletes one finding. Every action needs a reason; a
  * reference such as a commit, pull request, or issue is optional. Returns the
  * changed finding, or the deleted one.
  */
@@ -235,12 +237,18 @@ export async function changeFinding(
     await writeJsonAtomic(sequencePath(config), { last: number - 1 });
     return finding;
   }
-  if (action === "resolve") {
-    if (finding.status === "resolved")
-      throw new Error(`${id} is already resolved`);
-    finding.status = "resolved";
+  if (action === "resolve" || action === "invalidate") {
+    const status = action === "resolve" ? "resolved" : "invalid";
+    if (finding.status === status)
+      throw new Error(`${id} is already ${status}`);
+    finding.status = status;
     finding.resolution = { at, reason, ...extra };
-    record(finding, { at, action: "resolved", reason, ...extra });
+    record(finding, {
+      at,
+      action: action === "resolve" ? "resolved" : "invalidated",
+      reason,
+      ...extra,
+    });
   } else {
     if (finding.status === "open") throw new Error(`${id} is already open`);
     finding.status = "open";

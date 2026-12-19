@@ -70,6 +70,11 @@
       "type": "number",
       "minimum": 0
     },
+    "captureMs": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Time the capture hook took until it stored the event, including Node.js start-up."
+    },
     "data": {
       "type": "object"
     }
