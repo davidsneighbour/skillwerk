@@ -11,8 +11,8 @@
     "deploy": "npm run check && npm run build && netlify deploy --no-build --prod --dir \"$PWD/dist\" --site 3b1bba30-7642-4402-a304-99036cebfa52"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "5.3.1",
-    "@fontsource-variable/fraunces": "5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "5.3.2",
+    "@fontsource-variable/fraunces": "5.3.2",
     "@lucide/astro": "1.90.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.0",
