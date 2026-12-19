@@ -14,6 +14,15 @@ import {
   writeFixture,
 } from "./engineer.ts";
 import {
+  annotate,
+  applyAnnotations,
+  correlate,
+  coverageNotes,
+  pruneAnnotations,
+  readAnnotations,
+  scanTranscripts,
+} from "./evidence.ts";
+import {
   changeFinding,
   type LifecycleAction,
   mergeFindings,
@@ -176,10 +185,21 @@ async function main(): Promise<void> {
   }
   if (command === "observe") {
     const pruned = await pruneEvents(config);
+    await pruneAnnotations(config);
     const sinceIndex = args.indexOf("--since");
-    const events = await readEvents(
+    const stored = await readEvents(
       config,
       parseSince(sinceIndex >= 0 ? args[sinceIndex + 1] : undefined),
+    );
+    const scanTranscriptsToo = args.includes("--transcripts");
+    const transcripts = scanTranscriptsToo
+      ? await scanTranscripts(stored)
+      : { events: [], read: 0, skipped: [] };
+    const events = correlate(
+      applyAnnotations(
+        [...stored, ...transcripts.events],
+        await readAnnotations(config),
+      ),
     );
     const detected = detect(events, config);
     const merged = await mergeFindings(config, detected, {
@@ -198,11 +218,22 @@ async function main(): Promise<void> {
         open: findings.filter((item) => item.status === "open").length,
       },
       detected,
-      pruned.length > 0
-        ? [
-            `Removed ${pruned.length} expired raw event file(s): ${pruned.join(", ")}.`,
-          ]
-        : [],
+      [
+        ...(pruned.length > 0
+          ? [
+              `Removed ${pruned.length} expired raw event file(s): ${pruned.join(", ")}.`,
+            ]
+          : []),
+        ...(scanTranscriptsToo
+          ? [
+              `Read ${transcripts.read} transcript(s); found ${transcripts.events.length} unknown-skill error(s).`,
+              ...transcripts.skipped.map(
+                (item) => `Transcript skipped: ${item}`,
+              ),
+            ]
+          : []),
+        ...coverageNotes(events, scanTranscriptsToo),
+      ],
     );
     console.log(JSON.stringify(result, null, 2));
     await writeReport(config, "observer", result);
@@ -431,6 +462,20 @@ async function main(): Promise<void> {
     await writeReport(config, "steward", result);
     return;
   }
+  if (command === "tag") {
+    const [eventId, tag] = args;
+    if (!eventId || !tag)
+      throw new Error("tag requires <event-id> <tag> --reason <text>");
+    const annotation = {
+      eventId,
+      tag,
+      reason: option(args, "--reason") ?? "",
+      at: new Date().toISOString(),
+    };
+    await annotate(config, annotation);
+    console.log(JSON.stringify(annotation, null, 2));
+    return;
+  }
   if (command === "finding") {
     const [action = "list", id] = args;
     if (action === "list") {
@@ -528,7 +573,7 @@ async function main(): Promise<void> {
     return;
   }
   throw new Error(
-    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, issue, prove, verdict, steward, finding, record, capture, or fixture.`,
+    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, issue, prove, verdict, steward, finding, record, tag, capture, or fixture.`,
   );
 }
 

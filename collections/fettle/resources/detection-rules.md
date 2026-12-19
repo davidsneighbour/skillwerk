@@ -5,13 +5,24 @@ Every detector identifies its required evidence. Missing host evidence produces 
 ## Runtime rules
 
 * `FTL01` — repeated tool failure. Requires at least the configured number of failed events with the same operation and normalised error.
-* `FTL02` — instruction conflict. Requires an event explicitly tagged with both the action and the conflicting instruction reference.
+* `FTL02` — instruction conflict. Requires an event tagged `instruction-conflict:`. Capture adds the tag (as a heuristic) when a tool error says that a hook, policy, rule, or permission blocked or denied the call. Claude Code sends no tool event for a call that its own permission system blocks, so most conflicts need a contextual review that adds the tag with `fettle tag`.
 * `FTL03` — missing prerequisite. Requires a failed event classified as a missing tool, permission, file, or environment setting.
-* `FTL04` — repeated user correction. Requires repeated prompt events explicitly tagged as corrections for the same skill and behaviour.
-* `FTL05` — skill invocation failure. Requires an expected skill and evidence that it was skipped, unavailable, or invoked incorrectly.
-* `FTL06` — unnecessary interaction. Requires repeated requests for a fact already identified in permitted context.
+* `FTL04` — repeated user correction. Requires at least `detection.repetitionThreshold` prompt events tagged `user-correction:` with the same correction pattern for the same skill. Capture tags prompts that start with or contain correction phrases such as "stop", "don't", "that's wrong", "not what I asked", "I said", or "undo" (a heuristic). Correlation attributes the prompt to the most recent skill invocation of its execution.
+* `FTL05` — skill invocation failure. Requires an event tagged `skill-invocation:`. Capture tags a failed `Skill` tool call. Claude Code rejects an unknown skill before any tool hook runs, so `observe --transcripts` reads `Unknown skill` errors from the session transcripts (only `.jsonl` files below Claude Code's `projects` directory, at most 50 MB each). A skipped skill cannot be detected from host events.
+* `FTL06` — unnecessary interaction. Requires at least `detection.repetitionThreshold` events tagged `unnecessary-interaction:`. Correlation tags `AskUserQuestion` calls that ask the same question again in one execution (a heuristic). Whether the answer was already in permitted context needs a contextual review.
 * `FTL07` — regression. Requires a resolved finding and new matching evidence that is newer than the resolution, or an event tagged `regression:`. A regression reopens the original finding with its ID.
 * `FTL08` — excessive overhead. Requires measured tool-call or duration data above a configured threshold.
+
+### Evidence sources
+
+Tags come from four sources. Host fields and annotations count as explicit evidence; a finding built only on heuristic tags has causality `hypothesis`.
+
+* Host fields: tags in the hook payload.
+* Capture heuristics: rules applied to one hook payload when it is stored.
+* Correlation: rules applied to all events of an execution during `observe`, including skill attribution (`skillAttributed`).
+* Annotations: `fettle tag <event-id> <tag> --reason <text>` after a contextual review. Annotations expire with the raw events.
+
+`observe` notes each rule whose evidence the analysed events do not contain.
 
 ## Static rules
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { applyCaptureHeuristics } from "./evidence.ts";
 import type { FettleConfig, FettleEvent, Outcome } from "./types.ts";
 
 function value(payload: Record<string, unknown>, ...keys: string[]): unknown {
@@ -134,5 +135,5 @@ export function normaliseEvent(
   const duration = value(payload, "duration_ms", "durationMs");
   if (typeof duration === "number" && duration >= 0)
     event.durationMs = duration;
-  return event;
+  return applyCaptureHeuristics(event, payload);
 }

@@ -14,22 +14,65 @@
     "data"
   ],
   "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "timestamp": { "type": "string", "format": "date-time" },
-    "host": { "type": "string", "minLength": 1 },
-    "executionId": { "type": "string", "minLength": 1 },
-    "kind": { "type": "string", "minLength": 1 },
-    "outcome": { "enum": ["success", "failure", "unknown"] },
-    "operation": { "type": "string", "minLength": 1 },
-    "skill": { "type": "string" },
-    "error": { "type": "string" },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "host": {
+      "type": "string",
+      "minLength": 1
+    },
+    "executionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome": {
+      "enum": ["success", "failure", "unknown"]
+    },
+    "operation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "skill": {
+      "type": "string"
+    },
+    "skillAttributed": {
+      "type": "boolean",
+      "description": "Set during correlation when the skill comes from an earlier skill invocation of the same execution."
+    },
+    "error": {
+      "type": "string"
+    },
     "tags": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "uniqueItems": true
     },
-    "durationMs": { "type": "number", "minimum": 0 },
-    "data": { "type": "object" }
+    "heuristicTags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Tags that a Fettle heuristic added. Findings that rest only on them are hypotheses."
+    },
+    "durationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object"
+    }
   },
   "additionalProperties": false
 }

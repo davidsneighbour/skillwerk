@@ -23,7 +23,8 @@ The repository root is both a Claude Code plugin and a Codex plugin. Claude Code
 ```sh
 npm run fettle -- inspect [collection-or-skill | --all]
 npm run fettle -- record < finding.json
-npm run fettle -- observe [--since 7d]
+npm run fettle -- observe [--since 7d] [--transcripts]
+npm run fettle -- tag <event-id> <tag> --reason <text>
 npm run fettle -- engineer <finding-id> [--store < proposal.json | --write-fixture]
 npm run fettle -- issue <finding-id> [--publish [--approved]]
 npm run fettle -- prove [<collection>/<skill> | collection-path | --all]

@@ -51,6 +51,10 @@ export interface FettleEvent {
   skill?: string;
   error?: string;
   tags?: string[];
+  /** Tags that a Fettle heuristic added; findings that rest only on them are hypotheses. */
+  heuristicTags?: string[];
+  /** Set when correlation attributed the skill from an earlier skill invocation. */
+  skillAttributed?: boolean;
   durationMs?: number;
   data: Record<string, unknown>;
 }
