@@ -1,0 +1,41 @@
+name: Fettle audit
+# Weekly Inspector and Steward audit of all collections. The reports are kept
+# as a workflow artefact. This workflow never publishes GitHub issues: it does
+# not run `fettle issue --publish`, and its token can only read the repository.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 25
+      # Fettle has no runtime dependencies, so no npm install is needed.
+      # Inspect fails the job when a skill has errors; steward still runs.
+      - name: Inspect all collections
+        id: inspect
+        continue-on-error: true
+        run: node collections/fettle/scripts/fettle.ts inspect --all
+      - name: Check collection health
+        run: node collections/fettle/scripts/fettle.ts steward --all
+      - name: Keep reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fettle-reports
+          path: collections/fettle/reports/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Fail when inspection found errors
+        if: steps.inspect.outcome == 'failure'
+        run: |
+          echo "fettle inspect --all found skill errors; see the fettle-reports artefact."
+          exit 1

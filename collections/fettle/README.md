@@ -88,6 +88,8 @@ Publishing uses the GitHub CLI (`gh`). Publishing an issue never gives permissio
 
 `steward` runs the collection rules FTL21 to FTL25 over every configured collection, Fettle included, and stores each problem as a finding. Its report counts skills, open findings of all personas, and problems by rule for each collection.
 
+In this repository, the `Fettle audit` workflow (`.github/workflows/fettle-audit.yml`) runs `inspect --all` and `steward --all` every Monday and on manual dispatch. It keeps `reports/` as the `fettle-reports` artefact for 30 days and fails when inspection finds skill errors. It only reads the repository and never publishes issues.
+
 ### Finding lifecycle
 
 A finding is `open`, `resolved`, or `invalid`. A detection that matches an open finding by fingerprint updates that finding and keeps its ID. Resolve a finding when a verified change fixes it, and give the change as `--ref`. When `observe` later finds evidence that is newer than the resolution, it reopens the finding as an FTL07 regression with the same ID, keeps the first rule in `originalRule`, and records the change in `history`. `invalidate` marks a false positive: detection never reopens an invalid finding, and `metrics` counts it against the precision of its rule. `delete` removes a finding; its ID is not used again.
