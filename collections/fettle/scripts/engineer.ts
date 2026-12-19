@@ -1,9 +1,15 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { inspectSkills } from "./audit.ts";
+import { scrubSecrets } from "./capture.ts";
 import { collectionName } from "./collections.ts";
-import { loadScenarios, type Scenario, skillDirectory } from "./prove.ts";
+import {
+  loadScenarios,
+  type Scenario,
+  skillDirectory,
+  validateScenario,
+} from "./prove.ts";
 import { readJson, reportsPath, writeJsonAtomic } from "./storage.ts";
 import type {
   FettleConfig,
@@ -74,6 +80,8 @@ export function resolveSkill(
       ? affected
       : undefined;
   }
+  // Skill names in events come from host payloads: never let one become a path.
+  if (!/^[a-z0-9-]+$/.test(affected)) return undefined;
   const matches = config.collections
     .filter((root) => existsSync(join(root, affected, "SKILL.md")))
     .map((root) => `${collectionName(root)}/${affected}`);
@@ -355,6 +363,33 @@ export async function readProposal(
 }
 
 /**
+ * Reduces an event to the fields that detectors read, for a fixture that may
+ * be committed: no raw payload, secrets scrubbed from the operation and error,
+ * and execution IDs replaced with placeholders that keep their grouping.
+ */
+export function fixtureEvent(
+  event: FettleEvent,
+  executions: Map<string, string>,
+): FettleEvent {
+  if (!executions.has(event.executionId))
+    executions.set(event.executionId, `execution-${executions.size + 1}`);
+  return {
+    id: event.id,
+    timestamp: event.timestamp,
+    host: event.host,
+    executionId: executions.get(event.executionId) ?? "execution",
+    kind: event.kind,
+    outcome: event.outcome,
+    operation: scrubSecrets(event.operation),
+    ...(event.skill ? { skill: event.skill } : {}),
+    ...(event.error ? { error: scrubSecrets(event.error) } : {}),
+    ...(event.tags ? { tags: event.tags } : {}),
+    ...(event.durationMs !== undefined ? { durationMs: event.durationMs } : {}),
+    data: {},
+  };
+}
+
+/**
  * Copies the drafted regression fixture of a finding into the scenarios
  * directory, as a draft scenario for the Prover, with its evidence events
  * minus their raw payloads. Refuses to overwrite an existing scenario file.
@@ -369,11 +404,15 @@ export async function writeFixture(
     throw new Error(
       `No drafted fixture for ${finding.id}; run \`fettle engineer ${finding.id}\` first`,
     );
-  const target = join(
-    config.scenariosDirectory,
+  validateScenario(scenario, draft);
+  const root = resolve(config.scenariosDirectory);
+  const target = resolve(
+    root,
     ...scenario.skill.split("/"),
     `${scenario.id}.json`,
   );
+  if (!target.startsWith(`${root}${sep}`))
+    throw new Error(`Fixture path leaves the scenarios directory: ${target}`);
   if (existsSync(target)) throw new Error(`Scenario already exists: ${target}`);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, `${JSON.stringify(scenario, null, 2)}\n`, "utf8");
@@ -382,19 +421,24 @@ export async function writeFixture(
     "proposals",
     `${scenario.id}.events.ndjson`,
   );
+  const executions = new Map<string, string>();
   if (existsSync(events)) {
-    // Scenarios are committed, so keep only the fields that detectors read and
-    // drop the raw host payload, which can hold prompts and command output.
     const minimal = (await readFile(events, "utf8"))
       .split("\n")
       .filter(Boolean)
       .map((line) =>
-        JSON.stringify({ ...(JSON.parse(line) as FettleEvent), data: {} }),
+        JSON.stringify(
+          fixtureEvent(JSON.parse(line) as FettleEvent, executions),
+        ),
       );
+    // Owner-only until a person has reviewed the file and decided to commit it.
     await writeFile(
       join(dirname(target), basename(events)),
       `${minimal.join("\n")}\n`,
-      "utf8",
+      {
+        encoding: "utf8",
+        mode: 0o600,
+      },
     );
   }
   return target;

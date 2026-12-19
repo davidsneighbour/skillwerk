@@ -212,10 +212,14 @@ export async function loadScenarios(
 }
 
 /** Finds the directory of a `<collection>/<skill>` among the configured collections. */
+/** The `<collection>/<skill>` identity of a skill. Anything else never becomes a path. */
+export const skillPattern = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+
 export function skillDirectory(
   config: FettleConfig,
   skill: string,
 ): string | undefined {
+  if (!skillPattern.test(skill)) return undefined;
   const [collection, name] = skill.split("/");
   const root = config.collections.find(
     (item) => collectionName(item) === collection,

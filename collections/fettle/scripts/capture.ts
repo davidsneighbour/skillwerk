@@ -33,21 +33,50 @@ export function redact(input: unknown, redactedKeys: string[]): unknown {
   return input;
 }
 
+// cspell:ignore pousr abprs AKIA
+const secretPatterns: Array<[RegExp, string]> = [
+  // Credentials in URLs: https://user:password@host
+  [/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s:@/]+:[^\s@/]+@/gi, "$1[REDACTED]@"],
+  // Authorization header values
+  [/\b(bearer|basic|token)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [REDACTED]"],
+  // key=value or key: value pairs with a secret-like key
+  [
+    /\b([A-Za-z0-9_-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)[A-Za-z0-9_-]*)(\s*[=:]\s*)(["']?)[^\s"'&,;]+/gi,
+    "$1$2$3[REDACTED]",
+  ],
+  // Well-known token formats
+  [
+    /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,})\b/g,
+    "[REDACTED]",
+  ],
+];
+
+/** Replaces secret-looking substrings, such as URL credentials, bearer tokens, and API keys. */
+export function scrubSecrets(text: string): string {
+  return secretPatterns.reduce(
+    (value, [pattern, replacement]) => value.replace(pattern, replacement),
+    text,
+  );
+}
+
 const maximumDepth = 8;
 
 /**
- * Bounds a payload before storage: strings longer than maximumLength are cut,
- * and values nested deeper than eight levels are replaced by a marker.
+ * Bounds a payload before storage: secret-looking substrings are replaced,
+ * strings longer than maximumLength are cut, and values nested deeper than
+ * eight levels are replaced by a marker.
  */
 export function bound(
   input: unknown,
   maximumLength: number,
   depth = 0,
 ): unknown {
-  if (typeof input === "string")
-    return input.length > maximumLength
-      ? `${input.slice(0, maximumLength)}…[${input.length - maximumLength} characters removed]`
-      : input;
+  if (typeof input === "string") {
+    const text = scrubSecrets(input);
+    return text.length > maximumLength
+      ? `${text.slice(0, maximumLength)}…[${text.length - maximumLength} characters removed]`
+      : text;
+  }
   if (input === null || typeof input !== "object") return input;
   if (depth >= maximumDepth) return "[nested too deeply]";
   if (Array.isArray(input))
@@ -86,7 +115,7 @@ export function normaliseEvent(
       "unknown",
     kind,
     outcome,
-    operation: tool,
+    operation: scrubSecrets(tool),
     data: bound(
       redact(payload, config.observation.redactKeys),
       config.observation.maximumFieldLength,
@@ -95,7 +124,10 @@ export function normaliseEvent(
   const skill = text(payload, "skill", "skill_name", "skillName");
   if (skill) event.skill = skill;
   if (error)
-    event.error = error.slice(0, config.observation.maximumFieldLength);
+    event.error = scrubSecrets(error).slice(
+      0,
+      config.observation.maximumFieldLength,
+    );
   const tags = value(payload, "tags");
   if (Array.isArray(tags) && tags.every((tag) => typeof tag === "string"))
     event.tags = tags;
