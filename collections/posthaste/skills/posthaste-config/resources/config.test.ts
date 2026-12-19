@@ -487,3 +487,96 @@ test("credentials.use_global in global configuration is ignored", async () => {
     /credentials\.use_global: expected true or false/u,
   );
 });
+
+test("an explicit config file overrides project config and yields to environment and CLI", async () => {
+  const paths = await tempConfigPaths();
+  const explicitConfigPath = join(paths.cwd, "team.toml");
+  await writeToml(
+    paths.globalConfigPath,
+    '[paths]\nposted_log = "~/global.jsonl"\n',
+  );
+  await writeToml(
+    paths.projectConfigPath,
+    '[paths]\ndotenv = "project.env"\nposted_log = "project.jsonl"\n\n[posting]\ndefault_networks = ["mastodon"]\n',
+  );
+  await writeToml(
+    explicitConfigPath,
+    '[paths]\ndotenv = "team.env"\nposted_log = "team.jsonl"\n\n[posting]\ndefault_networks = ["reddit"]\n',
+  );
+
+  const config = await loadPosthasteConfig({
+    ...paths,
+    explicitConfigPath: "team.toml",
+    defaults: DEFAULTS,
+    environment: { paths: { dotenv: "environment.env" } },
+    cli: { posting: { defaultNetworks: ["bluesky"] } },
+    knownNetworks: KNOWN_NETWORKS,
+  });
+
+  assert.equal(config.paths.postedLog, "team.jsonl");
+  assert.equal(config.provenance["paths.posted_log"], "explicit");
+  assert.equal(config.paths.dotenv, "environment.env");
+  assert.equal(config.provenance["paths.dotenv"], "environment");
+  assert.deepEqual(config.posting.defaultNetworks, ["bluesky"]);
+  assert.equal(config.provenance["posting.default_networks"], "cli");
+  // A relative explicit path resolves against the working directory.
+  assert.equal(config.sources.explicitConfigPath, explicitConfigPath);
+  assert.equal(config.sources.explicitConfigPresent, true);
+});
+
+test("without an explicit config file the sources report none", async () => {
+  const config = await loadWithTempConfig();
+
+  assert.equal(config.sources.explicitConfigPath, undefined);
+  assert.equal(config.sources.explicitConfigPresent, false);
+});
+
+test("a missing explicit config file is an error", async () => {
+  const paths = await tempConfigPaths();
+  const explicitConfigPath = join(paths.cwd, "missing.toml");
+
+  await assert.rejects(
+    loadPosthasteConfig({ ...paths, explicitConfigPath, defaults: DEFAULTS }),
+    (error: unknown) =>
+      error instanceof Error &&
+      error.message ===
+        `Explicit Posthaste config file not found: ${explicitConfigPath}`,
+  );
+});
+
+test("a malformed explicit config file reports its path", async () => {
+  const paths = await tempConfigPaths();
+  const explicitConfigPath = join(paths.cwd, "team.toml");
+  await writeToml(explicitConfigPath, "[posting");
+
+  await assert.rejects(
+    loadPosthasteConfig({ ...paths, explicitConfigPath, defaults: DEFAULTS }),
+    (error: unknown) =>
+      error instanceof Error &&
+      error.message.startsWith(
+        `Malformed Posthaste TOML config at ${explicitConfigPath}:`,
+      ),
+  );
+});
+
+test("credentials.use_global in an explicit config file is ignored", async () => {
+  const paths = await tempConfigPaths();
+  const explicitConfigPath = join(paths.cwd, "team.toml");
+  await writeToml(paths.projectConfigPath, "version = 1\n");
+  await writeToml(explicitConfigPath, "[credentials]\nuse_global = true\n");
+
+  const config = await loadPosthasteConfig({
+    ...paths,
+    explicitConfigPath,
+    defaults: DEFAULTS,
+  });
+
+  assert.equal(config.credentials.useGlobal, undefined);
+  assert.ok(
+    config.warnings.some((warning) =>
+      warning.startsWith(
+        "credentials.use_global is a project setting; the value from explicit configuration is ignored.",
+      ),
+    ),
+  );
+});

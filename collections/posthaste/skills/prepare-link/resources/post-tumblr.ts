@@ -54,6 +54,7 @@ Options:
                           Uploaded via NPF multipart, not a hosted URL.
   --image-alt <text>     Required when --image is used. Alt text for the image.
   --dotenv <path>        Dotenv path. Default: ${DEFAULT_DOTENV_PATH}.
+  --config <path>        Explicit Posthaste TOML file, applied above the project config.
   --dry-run              Print JSON describing the post without publishing.
   --help                 Show this help text.
 `);
@@ -110,6 +111,10 @@ function parseArgs(argv: string[]): TumblrConfig {
       case "--dotenv":
         config.dotenvPath = nextValue(arg);
         config.explicitDotenvPath = true;
+        break;
+
+      case "--config":
+        config.configPath = nextValue(arg);
         break;
 
       case "--dry-run":

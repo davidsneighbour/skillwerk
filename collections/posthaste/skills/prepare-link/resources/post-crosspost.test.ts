@@ -1414,3 +1414,118 @@ test("project-only credentials ignore the global ~/.env", async () => {
   assert.equal(parsed.project.dotenvPath, join(box.cwd, ".env"));
   assert.deepEqual(parsed.configuredNetworks, []);
 });
+
+test("--config adds an explicit layer that --info reports", async () => {
+  const box = await sandbox(
+    undefined,
+    `
+[posting]
+default_networks = ["mastodon"]
+`,
+  );
+  const teamConfig = join(box.cwd, "team.toml");
+  await writeFile(
+    teamConfig,
+    `
+[posting]
+default_networks = ["linkedin"]
+`,
+    "utf8",
+  );
+
+  const result = run(POST_CROSSPOST, box, ["--info", "--config", "team.toml"]);
+
+  assert.equal(result.status, 0, result.stderr);
+  const info = JSON.parse(result.stdout) as Record<string, unknown>;
+  assert.equal(info.explicitConfigPath, teamConfig);
+  assert.equal(info.explicitConfigPresent, true);
+  assert.deepEqual(info.effectiveDefaultNetworks, ["linkedin"]);
+  assert.equal(info.effectiveDefaultNetworksProvenance, "explicit");
+
+  const without = run(POST_CROSSPOST, box, ["--info"]);
+  const plain = JSON.parse(without.stdout) as Record<string, unknown>;
+  assert.equal(plain.explicitConfigPath, undefined);
+  assert.equal(plain.explicitConfigPresent, false);
+});
+
+test("a missing --config file stops the run", async () => {
+  const box = await sandbox();
+  const result = run(POST_CROSSPOST, box, [
+    "--info",
+    "--config",
+    "absent.toml",
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    new RegExp(
+      `Explicit Posthaste config file not found: ${join(box.cwd, "absent.toml")}`,
+      "u",
+    ),
+  );
+});
+
+test("--config is passed on to the direct posting scripts", async () => {
+  const box = await sandbox(undefined, "[credentials]\nuse_global = false\n");
+  const teamConfig = join(box.cwd, "team.toml");
+  await writeFile(teamConfig, "version = 1\n", "utf8");
+  await writeFile(
+    join(box.cwd, ".env"),
+    "TUMBLR_ACCESS_TOKEN=fixture\nTUMBLR_BLOG_IDENTIFIER=fixture.tumblr.com\n",
+    { encoding: "utf8", mode: 0o600 },
+  );
+
+  const result = run(POST_CROSSPOST, box, [
+    "--dry-run",
+    "--message",
+    "Hello",
+    "--to",
+    "tumblr",
+    "--config",
+    "team.toml",
+  ]);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /post-tumblr\.ts"/u);
+  assert.ok(
+    result.stdout.includes(`"--config" "${teamConfig}"`),
+    result.stdout,
+  );
+});
+
+test("the Tumblr token refresh receives the explicit config file", async () => {
+  const box = await sandbox();
+  const teamConfig = join(box.cwd, "team.toml");
+  await writeFile(teamConfig, "version = 1\n", "utf8");
+  const config = await loadPosthasteConfig({
+    cwd: box.cwd,
+    globalConfigPath: box.globalConfigPath,
+    projectConfigPath: box.projectConfigPath,
+    explicitConfigPath: teamConfig,
+    defaults: { paths: { dotenv: "~/.env" } },
+  });
+  const calls: string[][] = [];
+
+  const refreshed = await refreshTumblrToken(
+    config,
+    {
+      TUMBLR_ACCESS_TOKEN_EXPIRES_AT: new Date(
+        Date.now() + 60_000,
+      ).toISOString(),
+      TUMBLR_REFRESH_TOKEN: "fixture",
+      TUMBLR_CONSUMER_KEY: "fixture",
+      TUMBLR_CONSUMER_SECRET: "fixture",
+    },
+    "/x/.env",
+    false,
+    async (_command: string, args: string[]) => {
+      calls.push(args);
+      return { exitCode: 0, stdout: "", stderr: "" };
+    },
+    POST_CROSSPOST,
+  );
+
+  assert.equal(refreshed.refreshed, true);
+  assert.deepEqual(calls[0]?.slice(-2), ["--config", teamConfig]);
+});

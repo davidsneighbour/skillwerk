@@ -27,6 +27,8 @@ interface CliConfig {
   network?: ManualNetwork;
   postUrl?: string;
   logPath?: string;
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
   force: boolean;
   dryRun: boolean;
 }
@@ -49,6 +51,8 @@ Options:
                           patreon: https://www.patreon.com/posts/<slug>-<id>
   --log-path <path>       Posted log. Default: [paths].posted_log, else
                           ${DEFAULT_LOG_PATH}.
+  --config <path>         Explicit Posthaste TOML file, applied above the
+                          project config. The file must exist.
   --force                 Record even when the log already has this network
                           for the URL.
   --dry-run               Print the record without writing it.
@@ -132,6 +136,9 @@ function parseArgs(argv: string[]): CliConfig {
       case "--log-path":
         config.logPath = next();
         break;
+      case "--config":
+        config.configPath = next();
+        break;
       case "--force":
         config.force = true;
         break;
@@ -160,6 +167,9 @@ async function main(): Promise<void> {
   const network = config.network as ManualNetwork;
   const post = parseManualPostUrl(network, config.postUrl as string);
   const resolvedConfig = await loadPosthasteConfig({
+    ...(config.configPath !== undefined
+      ? { explicitConfigPath: config.configPath }
+      : {}),
     defaults: { paths: { postedLog: DEFAULT_LOG_PATH } },
     cli: config.logPath ? { paths: { postedLog: config.logPath } } : undefined,
   });

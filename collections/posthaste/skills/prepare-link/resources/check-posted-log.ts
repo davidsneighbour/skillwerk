@@ -14,6 +14,8 @@ interface CliConfig {
   targetNetworks: Network[];
   logPath: string;
   explicitLogPath: boolean;
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
 }
 
 type Network =
@@ -54,6 +56,8 @@ Options:
                       otherwise all supported networks not disabled in TOML.
                       x and patreon are checked only when named here.
   --log-path <path>   Log file path. Default: ${DEFAULT_LOG_PATH}.
+  --config <path>     Explicit Posthaste TOML file, applied above the project
+                      config. The file must exist.
   --help               Show this help text.
 
 Output:
@@ -122,6 +126,15 @@ function parseArgs(argv: string[]): CliConfig {
         config.explicitLogPath = true;
         break;
 
+      case "--config": {
+        const value = argv[++index];
+        if (!value) {
+          throw new Error("--config needs a file path.");
+        }
+        config.configPath = value;
+        break;
+      }
+
       default:
         throw new Error(`Unknown option: ${arg}`);
     }
@@ -137,6 +150,9 @@ function parseArgs(argv: string[]): CliConfig {
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await loadPosthasteConfig({
+    ...(config.configPath !== undefined
+      ? { explicitConfigPath: config.configPath }
+      : {}),
     defaults: CHECK_POSTED_LOG_DEFAULTS,
     cli: config.explicitLogPath
       ? {

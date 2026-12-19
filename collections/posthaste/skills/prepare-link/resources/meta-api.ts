@@ -394,6 +394,7 @@ export async function runMetaCli(
     "--message": "message",
     "--message-file": "messageFile",
     "--dotenv": "dotenvPath",
+    "--config": "configPath",
     "--image": "image",
     "--image-url": "imageUrl",
     "--image-alt": "imageAlt",
@@ -403,7 +404,7 @@ export async function runMetaCli(
     const arg = args[i] ?? "";
     if (arg === "--help" || arg === "-h") {
       console.log(
-        `Usage: node post-${network}.ts --message-file <file> [--image <file>] [--image-url <public HTTPS JPEG>] [--image-alt <text>] [--source-url <url>] [--dotenv <file>] [--dry-run|--check]\nInstagram needs --image-url; --image optionally verifies the approved local copy. Dry runs never make network requests or publish.`,
+        `Usage: node post-${network}.ts --message-file <file> [--image <file>] [--image-url <public HTTPS JPEG>] [--image-alt <text>] [--source-url <url>] [--dotenv <file>] [--config <file>] [--dry-run|--check]\nInstagram needs --image-url; --image optionally verifies the approved local copy. Dry runs never make network requests or publish.`,
       );
       return;
     }

@@ -16,6 +16,8 @@ export interface CommonDirectConfig {
   messageFile?: string;
   dotenvPath: string;
   explicitDotenvPath?: boolean;
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
   dryRun: boolean;
 }
 
@@ -111,6 +113,9 @@ export async function loadDirectRuntimeConfig(
   networkDefaults: NetworkConfigDefaults,
 ): Promise<DirectRuntimeConfig> {
   const config = await loadPosthasteConfig({
+    ...(cliConfig.configPath !== undefined
+      ? { explicitConfigPath: cliConfig.configPath }
+      : {}),
     defaults: {
       paths: {
         dotenv: cliConfig.dotenvPath,

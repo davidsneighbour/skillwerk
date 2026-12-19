@@ -157,6 +157,7 @@ To change the log location permanently, set `[paths].posted_log` with `posthaste
 The info output must include:
 
 * global and project config paths and whether each file exists
+* the explicit config path from `--config` and whether one was given (`explicitConfigPath`, `explicitConfigPresent`)
 * the effective dotenv path
 * the posted log path and whether it exists
 * effective default networks and provenance where available

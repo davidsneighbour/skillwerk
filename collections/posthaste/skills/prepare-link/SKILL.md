@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
   state: "experimental"
 ---
 
@@ -63,6 +63,8 @@ This skill publishes through Crosspost to `mastodon`, `bluesky`, `linkedin`, and
 X (Twitter) and Patreon are never part of the default `post` command, the multi-network confirmation table, or the default posted-log dedup checks. Start them only when the user explicitly names them. See [X (Twitter) manual posting](#x-twitter-manual-posting) and [Patreon browser-assisted posting](#patreon-browser-assisted-posting).
 
 Posthaste works per project: publishing, `--check`, `--verify`, and `--record-approval` stop unless the project has a `.posthaste.toml` that sets `[credentials].use_global` (see the project setup requirement in `posthaste-config`). `--info` and `--ready` still run and report the project as not set up.
+
+When the user supplies a Posthaste config file of their own, such as a shared team file, pass it as `--config <path>` to every script of the run: the info, check, and publish commands of `post-crosspost.ts`, and `check-posted-log.ts` and `record-manual-post.ts`. The coordinator passes it on to the direct posting scripts itself. The file applies above the project configuration and must exist (see the runtime behaviour in `posthaste-config`).
 
 Target networks come from `--to` first, then `[posting].default_networks` in the resolved Posthaste configuration, then every supported network that has its required environment values. The helper reads credentials only from the process environment and the configured dotenv files. TOML `[networks.<network>.env]` values are environment variable names, not credential values.
 
@@ -354,7 +356,7 @@ The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr and Reddi
 
 Pass `--force` only when the user explicitly wants to repost to a network that is already logged. Pass `--no-log` only if the user explicitly does not want this post tracked.
 
-On success, the script itself appends a per-network record to the posted log; no separate logging step is needed. The log path is `[paths].posted_log`, by default `~/.local/share/posthaste-prepare-link/posted.jsonl`. Pass `--log-path` to both the check and publish scripts together if the user wants another location. Deleting the log deletes the duplicate-tracking history. The record format is in the [network reference](resources/network-reference.md#posted-log-records).
+On success, the script itself appends a per-network record to the posted log; no separate logging step is needed. The log path is `[paths].posted_log`, by default `~/.local/share/posthaste-prepare-link/posted.jsonl`. Pass `--log-path`, or the same `--config` file, to both the check and publish scripts together if the user wants another location. Deleting the log deletes the duplicate-tracking history. The record format is in the [network reference](resources/network-reference.md#posted-log-records).
 
 ### LinkedIn token renewal
 

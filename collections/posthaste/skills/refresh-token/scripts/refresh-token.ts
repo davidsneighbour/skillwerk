@@ -45,6 +45,8 @@ export interface CliOptions {
   redirectUri?: string;
   scope?: string;
   dotenvPath?: string;
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
   httpsKey?: string;
   httpsCert?: string;
   writeEnv: boolean;
@@ -107,6 +109,9 @@ export function parseArgs(argv: string[]): CliOptions {
         break;
       case "--dotenv":
         options.dotenvPath = value();
+        break;
+      case "--config":
+        options.configPath = value();
         break;
       case "--https-key":
         options.httpsKey = value();
@@ -187,6 +192,8 @@ Options:
   --dotenv <path>        Dotenv file to read and update. Default: [paths].dotenv,
                          else ~/.env when the project sets
                          [credentials].use_global = true, else the project .env.
+  --config <path>        Explicit Posthaste TOML file, applied above the project
+                         config. The file must exist.
   --https-key <path>     Private key for an https loopback callback server.
   --https-cert <path>    Certificate for an https loopback callback server.
                          Default: a temporary self-signed certificate.
@@ -333,6 +340,9 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
   }
 
   const runtimeConfig = await loadPosthasteConfig({
+    ...(options.configPath !== undefined
+      ? { explicitConfigPath: options.configPath }
+      : {}),
     defaults: {
       paths: { dotenv: DEFAULT_DOTENV_PATH },
       networks: {

@@ -69,11 +69,11 @@ Posthaste uses layered TOML configuration for persistent, non-secret defaults:
 | ~/.config/posthaste/config.toml | global user configuration |
 | .posthaste.toml | project configuration |
 
-Configuration is applied over defaults owned by each skill. Project settings override global settings, explicitly supplied config files override project settings, environment-specific overrides such as `CROSSPOST_DOTENV` override those files where applicable, and explicit command, argument, or user-request values from the chat override configuration. The runtime scripts read the global and project files directly; an explicitly supplied config file is currently applied only by the agent, not by the scripts.
+Configuration is applied over defaults owned by each skill. Project settings override global settings, explicitly supplied config files override project settings, environment-specific overrides such as `CROSSPOST_DOTENV` override those files where applicable, and explicit command, argument, or user-request values from the chat override configuration. The runtime scripts read the global and project files directly. To add an explicitly supplied config file, pass it with `--config <path>` to any script that loads the configuration; the file must exist. `post-crosspost.ts` passes it on to the direct posting scripts and the Tumblr token refresh that it starts.
 
 The commands in this README run from the `collections/posthaste/` folder of a Skillwerk checkout. In an installation, replace `skills/` with the directory that holds the installed skills.
 
-Run `node skills/prepare-link/resources/post-crosspost.ts --info` to see which files were found, the effective values, and where each value came from. The output shows environment variable names, never their values.
+Run `node skills/prepare-link/resources/post-crosspost.ts --info` (with `--config <path>` for an explicit file) to see which files were found, the effective values, and where each value came from. The output shows environment variable names, never their values.
 
 Run `node skills/prepare-link/resources/doctor.ts` (or `/posthaste doctor`) to check that the system and the project meet the requirements: Node.js, npx, Git, OpenSSL, the `smol-toml` and `sharp` packages, the `posthaste-config` skill, the project setup, dotenv file modes, the `.posthaste/` workspace and its permissions, Git ignore rules for `.env` and `.posthaste/`, and every network's tokens. It changes nothing and never prints credential values.
 

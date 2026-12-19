@@ -12,6 +12,7 @@ export type ConfigSource =
   | "default"
   | "global"
   | "project"
+  | "explicit"
   | "environment"
   | "cli";
 
@@ -82,6 +83,10 @@ export interface ResolvedPosthasteConfig {
     globalConfigPresent: boolean;
     projectConfigPath: string;
     projectConfigPresent: boolean;
+    /** Absolute path of the explicitly supplied file, when one was given. */
+    explicitConfigPath?: string;
+    /** True when an explicit file was given; a missing one is an error. */
+    explicitConfigPresent: boolean;
   };
   provenance: Record<string, ConfigSource>;
   warnings: string[];
@@ -91,6 +96,13 @@ export interface LoadPosthasteConfigOptions {
   cwd?: string;
   globalConfigPath?: string;
   projectConfigPath?: string;
+  /**
+   * An explicitly supplied config file, such as the `--config` argument. It
+   * applies above project configuration and below the environment and CLI
+   * layers. Relative paths resolve against `cwd`. Unlike the global and
+   * project files, a missing explicit file is an error.
+   */
+  explicitConfigPath?: string;
   defaults?: PosthasteConfigDefaults;
   environment?: Partial<PosthasteConfigDefaults>;
   cli?: Partial<PosthasteConfigDefaults>;
@@ -198,6 +210,24 @@ export async function loadPosthasteConfig(
     });
   }
 
+  const explicitConfigPath =
+    options.explicitConfigPath === undefined
+      ? undefined
+      : resolve(cwd, expandHomePath(options.explicitConfigPath));
+
+  if (explicitConfigPath !== undefined) {
+    if (!(await fileExists(explicitConfigPath))) {
+      throw new Error(
+        `Explicit Posthaste config file not found: ${explicitConfigPath}`,
+      );
+    }
+
+    layers.push({
+      source: "explicit",
+      values: await parseTomlFile(explicitConfigPath),
+    });
+  }
+
   if (options.environment) {
     layers.push({
       source: "environment",
@@ -253,6 +283,8 @@ export async function loadPosthasteConfig(
       globalConfigPresent,
       projectConfigPath,
       projectConfigPresent,
+      ...(explicitConfigPath !== undefined ? { explicitConfigPath } : {}),
+      explicitConfigPresent: explicitConfigPath !== undefined,
     },
     provenance,
     warnings,

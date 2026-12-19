@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.1.2"
+  version: "2.2.0"
   state: "experimental"
 ---
 
@@ -169,12 +169,13 @@ The current runtime supports these shared keys:
 * `[networks.<network>.env].*`
 
 The runtime loader applies these layers: consuming skill defaults, global TOML,
-project TOML from the current working directory, an `environment` layer for
-documented environment overrides such as `CROSSPOST_DOTENV`, and a `cli` layer
-for explicit arguments. Merging copies tables, so a later layer never changes
-the defaults object of the consuming skill. The runtime scripts do not yet accept
-an explicitly supplied config file; that layer applies only when an agent
-follows this skill's rules directly.
+project TOML from the current working directory, an `explicit` layer for an
+explicitly supplied config file, an `environment` layer for documented
+environment overrides such as `CROSSPOST_DOTENV`, and a `cli` layer for
+explicit arguments. Merging copies tables, so a later layer never changes the
+defaults object of the consuming skill.
+
+Pass an explicitly supplied file to the loader as `explicitConfigPath`. Every runtime script that loads Posthaste configuration accepts it as `--config <path>`: the `prepare-link` coordinator `post-crosspost.ts`, `check-posted-log.ts`, `record-manual-post.ts`, the direct posting scripts (`post-reddit.ts`, `post-threads.ts`, `post-tumblr.ts`, `post-facebook.ts`, `post-instagram.ts`), `post-twitter-intent.ts`, `doctor.ts`, and `refresh-token.ts`. The coordinator passes the file on to the direct posting scripts and the Tumblr token refresh that it starts, and the doctor passes it on to its readiness check. A relative path resolves against the working directory. Unlike the global and project files, a missing explicit file is an error, because the user asked for it; a malformed one reports its path. Relative `[paths]` values inside the file also resolve against the working directory, not against the file's folder. `[credentials].use_global` stays a project setting: a value in the explicit file is ignored with a warning. `post-crosspost.ts --info` reports `explicitConfigPath`, `explicitConfigPresent`, and `explicit` as the provenance of the values the file sets.
 
 The loader exports `DEFAULT_POSTED_LOG_PATH`, the system-wide posted-log default, `SUGGESTED_PROJECT_POSTED_LOG_PATH`, the project-local suggestion (`.posthaste/posted.jsonl`), and `DEFAULT_WORKSPACE_PATH` (`.posthaste`). Use these values in setup instead of copying the paths.
 

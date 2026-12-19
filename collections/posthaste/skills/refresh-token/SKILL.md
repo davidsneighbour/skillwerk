@@ -2,7 +2,7 @@
 name: refresh-token
 description: Create or refresh OAuth credentials for the prepare-link direct publishers on Reddit, Threads, and Tumblr, through a local loopback server or the shared hosted callback page, without printing tokens. Use when a network is missing its token values, when a Threads or Tumblr token has expired or is close to expiry, when a Reddit grant lacks scopes, or when the user asks to set up or renew credentials for one of these networks.
 metadata:
-  version: "2.1.2"
+  version: "2.2.0"
   state: "experimental"
 ---
 
@@ -48,7 +48,7 @@ The helper imports shared configuration code from the `posthaste-config` skill, 
 
 ## Configuration
 
-Values come from the option, then the process environment, then the dotenv files (see [Credential file precedence](#credential-file-precedence)). The project's `[credentials].use_global` decides where tokens are stored: with `true`, in `~/.env`; with `false`, in the project `.env`. `[paths].dotenv` or `--dotenv` select another file. Each network maps semantic keys to environment variable names, with defaults in its provider. Users rename them in the Posthaste configuration:
+Values come from the option, then the process environment, then the dotenv files (see [Credential file precedence](#credential-file-precedence)). The project's `[credentials].use_global` decides where tokens are stored: with `true`, in `~/.env`; with `false`, in the project `.env`. `[paths].dotenv` or `--dotenv` select another file. `--config <path>` adds an explicitly supplied Posthaste config file above the project configuration; the file must exist. Each network maps semantic keys to environment variable names, with defaults in its provider. Users rename them in the Posthaste configuration:
 
 ```toml
 [networks.tumblr.env]

@@ -18,6 +18,8 @@ interface TwitterIntentConfig {
   messageFile?: string;
   maxChars: number;
   open: boolean;
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
 }
 
 function printHelp(): void {
@@ -46,6 +48,8 @@ Options:
   --message-file <path>   File containing the post text.
   --max-chars <n>         Weighted-length limit to validate against. Default: ${DEFAULT_MAX_CHARS}.
   --open                  Open using the configured launcher or system browser.
+  --config <path>         Explicit Posthaste TOML file for the browser settings,
+                          applied above the project config. The file must exist.
   --help                  Show this help text.
 
 Output:
@@ -124,6 +128,10 @@ function parseArgs(argv: string[]): TwitterIntentConfig {
         config.open = true;
         break;
 
+      case "--config":
+        config.configPath = nextValue(arg);
+        break;
+
       default:
         throw new Error(`Unknown option: ${arg}`);
     }
@@ -185,7 +193,15 @@ async function main(): Promise<void> {
 
   const intentUrl = buildIntentUrl(message);
   if (config.open)
-    await openBrowser(intentUrl, await loadPosthasteConfig(), "x");
+    await openBrowser(
+      intentUrl,
+      await loadPosthasteConfig(
+        config.configPath !== undefined
+          ? { explicitConfigPath: config.configPath }
+          : {},
+      ),
+      "x",
+    );
   const opened = config.open;
 
   printJson({

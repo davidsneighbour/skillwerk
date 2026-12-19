@@ -61,6 +61,8 @@ export interface DoctorDeps {
   nodeVersion: string;
   offline: boolean;
   targetNetworks: string[];
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
   run(command: string, args: string[], cwd: string): CommandResult;
   /** Undefined when the package does not resolve. */
   installedPackage(name: string): Promise<InstalledPackage | undefined>;
@@ -609,6 +611,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
       explicitLogPath: false,
       logPath: "",
       targetNetworks: [],
+      ...(deps.configPath !== undefined ? { configPath: deps.configPath } : {}),
     });
   } catch (error) {
     checks.push({
@@ -729,6 +732,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
 
   const readinessArgs = [
     ...(deps.offline ? ["--offline"] : []),
+    ...(deps.configPath !== undefined ? ["--config", deps.configPath] : []),
     ...(deps.targetNetworks.length > 0
       ? ["--to", deps.targetNetworks.join(",")]
       : []),
@@ -837,7 +841,7 @@ function defaultReadiness(args: string[], cwd: string) {
 }
 
 export function defaultDeps(
-  options: Pick<DoctorDeps, "offline" | "targetNetworks">,
+  options: Pick<DoctorDeps, "offline" | "targetNetworks" | "configPath">,
 ): DoctorDeps {
   const cwd = process.cwd();
   return {
@@ -876,7 +880,7 @@ export function defaultDeps(
 }
 
 function printHelp(): void {
-  console.log(`Usage: node doctor.ts [--offline] [--to <network,...>]
+  console.log(`Usage: node doctor.ts [--offline] [--to <network,...>] [--config <path>]
 
 Check that this system and the current project can run Posthaste:
 dependencies (Node.js, npx, Crosspost, Git, OpenSSL, smol-toml, sharp),
@@ -887,6 +891,8 @@ credentials and tokens (through the prepare-link readiness check).
 Options:
   --offline        Skip version lookups and online token checks.
   --to <networks>  Check these networks instead of the configured ones.
+  --config <path>  Explicit Posthaste TOML file, applied above the project
+                   config. The file must exist.
   -h, --help       Show this help.
 
 Prints JSON. Exit code 0 when no check fails, 3 when a check fails.
@@ -894,7 +900,11 @@ The doctor changes nothing and never prints secret values.`);
 }
 
 function parseArgs(argv: string[]) {
-  const options = { offline: false, targetNetworks: [] as string[] };
+  const options: {
+    offline: boolean;
+    targetNetworks: string[];
+    configPath?: string;
+  } = { offline: false, targetNetworks: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--help" || arg === "-h") {
@@ -902,6 +912,10 @@ function parseArgs(argv: string[]) {
       process.exit(0);
     } else if (arg === "--offline") {
       options.offline = true;
+    } else if (arg === "--config") {
+      const value = argv[++index];
+      if (!value) throw new Error("--config needs a value.");
+      options.configPath = value;
     } else if (arg === "--to") {
       const value = argv[++index];
       if (!value) throw new Error("--to needs a value.");

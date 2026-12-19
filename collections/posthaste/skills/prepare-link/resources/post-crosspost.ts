@@ -104,6 +104,8 @@ interface CliConfig {
   imageAlt?: string;
   dotenvPath: string;
   explicitDotenvPath: boolean;
+  /** Explicitly supplied Posthaste config file from --config. */
+  configPath?: string;
   sourceUrl?: string;
   canonicalUrl?: string;
   logPath: string;
@@ -378,6 +380,9 @@ Options:
                                      prepare-image.ts.
   --image-alt <text>                 Required when --image or --image-url is used.
   --dotenv <path>                    Dotenv path for posting credentials. Default: paths.dotenv, else ${DEFAULT_DOTENV_PATH}.
+  --config <path>                    Explicit Posthaste TOML file, applied above the project
+                                     config. The file must exist. Passed on to the direct
+                                     posting scripts and the Tumblr token refresh.
   --source-url <url>                 Original link this post is about. Enables log tracking.
   --canonical-url <url>              Canonical form of the source URL, if different.
   --log-path <path>                  Posted-log file path. Default: paths.posted_log, else ${DEFAULT_LOG_PATH}.
@@ -409,7 +414,7 @@ Required environment by network (default names; rename them with
 
 Configuration:
   Built-in defaults < ~/.config/posthaste/config.toml < <cwd>/.posthaste.toml
-  < CROSSPOST_DOTENV (dotenv path only) < CLI arguments.
+  < --config file < CROSSPOST_DOTENV (dotenv path only) < CLI arguments.
   Run --info to see the effective values and where each one came from.
 
 Notes:
@@ -442,6 +447,7 @@ export async function resolveRuntimeConfig(
     CliConfig,
     | "explicitDotenvPath"
     | "dotenvPath"
+    | "configPath"
     | "explicitLogPath"
     | "logPath"
     | "targetNetworks"
@@ -449,6 +455,9 @@ export async function resolveRuntimeConfig(
 ): Promise<ResolvedPosthasteConfig> {
   return loadPosthasteConfig({
     defaults: PREPARE_LINK_DEFAULTS,
+    ...(config.configPath !== undefined
+      ? { explicitConfigPath: config.configPath }
+      : {}),
     environment: process.env.CROSSPOST_DOTENV
       ? {
           paths: {
@@ -816,6 +825,10 @@ function parseArgs(argv: string[]): CliConfig {
         config.explicitDotenvPath = true;
         break;
 
+      case "--config":
+        config.configPath = nextValue(arg);
+        break;
+
       case "--source-url":
         config.sourceUrl = nextValue(arg);
         break;
@@ -1115,6 +1128,8 @@ async function printInfo(
         globalConfigPresent: config.sources.globalConfigPresent,
         projectConfigPath: config.sources.projectConfigPath,
         projectConfigPresent: config.sources.projectConfigPresent,
+        explicitConfigPath: config.sources.explicitConfigPath,
+        explicitConfigPresent: config.sources.explicitConfigPresent,
         warnings: config.warnings,
         dotenvPath,
         dotenvPathProvenance: provenanceFor(config, "paths.dotenv"),
@@ -1672,6 +1687,9 @@ export async function refreshTumblrToken(
       "--write-env",
       "--dotenv",
       resolve(expandHomePath(dotenvPath)),
+      ...(config.sources.explicitConfigPath
+        ? ["--config", config.sources.explicitConfigPath]
+        : []),
     ],
     process.env,
   ).catch((error: unknown) => ({
@@ -1893,6 +1911,12 @@ function commandForDirectNetwork(
     "--dotenv",
     resolve(expandHomePath(effectiveDotenvPath)),
   ];
+
+  // The direct scripts load the Posthaste config themselves; give them the
+  // same explicit file.
+  if (config.configPath !== undefined) {
+    args.push("--config", resolve(expandHomePath(config.configPath)));
+  }
 
   if (config.dryRun) {
     args.push("--dry-run");
@@ -2144,6 +2168,7 @@ async function runReadiness(
         onlineChecks: cliConfig.offline ? "skipped" : "attempted",
         project,
         projectConfigPresent: config.sources.projectConfigPresent,
+        explicitConfigPath: config.sources.explicitConfigPath,
         warnings: config.warnings,
       },
       null,

@@ -284,3 +284,32 @@ test("cancelling a callback listener after a launcher failure releases the port"
   listener.cancel();
   await assert.rejects(listener.code, /cancelled/);
 });
+
+test("--config loads an explicit config file, and a missing one stops the helper", async () => {
+  const options = parseArgs([
+    "--network",
+    "tumblr",
+    "--config",
+    "team.toml",
+    "--write-env",
+  ]);
+  assert.equal(options.configPath, "team.toml");
+  assert.deepEqual(options.networkFlags, []);
+
+  const dir = await mkdtemp(join(tmpdir(), "refresh-token-"));
+  await writeFile(
+    join(dir, ".posthaste.toml"),
+    "[credentials]\nuse_global = false\n",
+  );
+  const run = runHelper(
+    ["--network", "tumblr", "--write-env", "--config", "team.toml"],
+    dir,
+  );
+  assert.equal(run.status, 1);
+  assert.ok(
+    run.stderr.includes(
+      `Explicit Posthaste config file not found: ${join(dir, "team.toml")}`,
+    ),
+    run.stderr,
+  );
+});

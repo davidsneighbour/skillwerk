@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "7be103551d553059f95c8085366880b3e145bc20",
-        "reviewed_content_hash": "a59064f89ddf6983eb8196d49418abaf7e2f1ae0bb5114fcb71fdf8c1aa42cde",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #13."
+        "reviewed_commit": "abfcd785dce87c74fe6d7c9884e53967c28d87ce",
+        "reviewed_content_hash": "cf8cd4af08ee0878e25ad278676150c21e1477b5830db11b3a4fe3c2c5025e3a",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #12."
       }
     },
     "patternbook/accessible-design": {
@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "2bf4353c82365539331749a3a137871d2e27855f",
-        "reviewed_content_hash": "d7d84d108156655718cd9d29fcf04a5f591cf68109c43a06fa6ed0f553270f1b",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #9."
+        "reviewed_commit": "abfcd785dce87c74fe6d7c9884e53967c28d87ce",
+        "reviewed_content_hash": "aa85b776d55cf25b92d60056d26319a25d809ea13db7b4996fc4803cac87fac6",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #12."
       }
     },
     "posthaste/structure": {
@@ -530,9 +530,9 @@
       "review": {
         "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "2bf4353c82365539331749a3a137871d2e27855f",
-        "reviewed_content_hash": "2a01557ad67481776aac5fe4cc86323ee9ef29760ae1ee0cffdef8b2975721f6",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #9."
+        "reviewed_commit": "abfcd785dce87c74fe6d7c9884e53967c28d87ce",
+        "reviewed_content_hash": "5ae8be54c80630c93afaf9814b92f913fc1c771ebd7ddfd78d6554eebcb36fc5",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #12."
       }
     },
     "posthaste/unsplash": {

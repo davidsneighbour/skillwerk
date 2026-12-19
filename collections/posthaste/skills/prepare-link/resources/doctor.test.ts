@@ -303,3 +303,37 @@ test("the posthaste-config module path points at the sibling skill", () => {
     ),
   );
 });
+
+test("the doctor loads an explicit config file and reports a missing one", async () => {
+  const root = await mkdtemp(join(tmpdir(), "doctor-explicit-"));
+  const home = join(root, "home");
+  const cwd = join(root, "project");
+  await mkdir(home, { recursive: true });
+  await mkdir(cwd, { recursive: true });
+  await writeFile(
+    join(cwd, ".posthaste.toml"),
+    "[credentials]\nuse_global = false\n",
+  );
+  const missing = join(cwd, "missing.toml");
+
+  const result = spawnSync(
+    process.execPath,
+    [DOCTOR, "--offline", "--config", missing],
+    {
+      cwd,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", HOME: home },
+    },
+  );
+  assert.equal(result.status, 3, result.stderr);
+  const report = JSON.parse(result.stdout) as { checks: DoctorCheck[] };
+  const configuration = report.checks.find(
+    (check) => check.name === "configuration",
+  );
+  assert.equal(configuration?.status, "fail");
+  assert.ok(
+    configuration?.detail.includes(
+      `Explicit Posthaste config file not found: ${missing}`,
+    ),
+  );
+});
