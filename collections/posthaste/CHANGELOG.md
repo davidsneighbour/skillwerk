@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.1.1](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.1.0...posthaste%2Fv3.1.1) (2026-12-19)
+
+### Fix
+
+* declare how skill scripts load npm packages and check it ([9725b68](https://github.com/davidsneighbour/skillwerk/commit/9725b6879c39ed0ef8b97d8f6c9d03ea9dd5ebb7)), closes [#13](https://github.com/davidsneighbour/skillwerk/issues/13)
+* **posthaste:** report a missing posthaste-config skill clearly ([7be1035](https://github.com/davidsneighbour/skillwerk/commit/7be103551d553059f95c8085366880b3e145bc20)), closes [#9](https://github.com/davidsneighbour/skillwerk/issues/9)
+
+### Docs
+
+* correct the collection READMEs for the monorepo ([6bedf20](https://github.com/davidsneighbour/skillwerk/commit/6bedf2096f7c91f26dfb59564aa4a44ee19960fb)), closes [#207](https://github.com/davidsneighbour/skillwerk/issues/207)
+
 ## [3.1.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.0.0...posthaste%2Fv3.1.0) (2026-12-08)
 
 ### Feat
