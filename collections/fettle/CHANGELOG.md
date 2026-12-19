@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.3.1](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.3.0...fettle%2Fv2.3.1) (2026-12-19)
+
+### Fix
+
+* **fettle:** skip skill-only portability warnings for plugin-only collections ([2bf4353](https://github.com/davidsneighbour/skillwerk/commit/2bf4353c82365539331749a3a137871d2e27855f)), closes [#208](https://github.com/davidsneighbour/skillwerk/issues/208), references [#8](https://github.com/davidsneighbour/skillwerk/issues/8)
+
+### Docs
+
+* correct the collection READMEs for the monorepo ([6bedf20](https://github.com/davidsneighbour/skillwerk/commit/6bedf2096f7c91f26dfb59564aa4a44ee19960fb)), closes [#207](https://github.com/davidsneighbour/skillwerk/issues/207)
+
 ## [2.3.0](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.2.0...fettle%2Fv2.3.0) (2026-12-19)
 
 ### Feat
