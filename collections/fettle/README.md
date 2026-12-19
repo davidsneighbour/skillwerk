@@ -29,16 +29,18 @@ Codex reads the Claude Code marketplace file `.claude-plugin/marketplace.json`. 
 
 ## Set-up
 
-For development in the repository:
+For development, work in a Skillwerk checkout and run the commands from the repository root:
 
 ```sh
 npm install
-npm run check
+npm run check -- --collection fettle
 ```
 
-The repository root is both a Claude Code plugin and a Codex plugin. Claude Code discovers `hooks/hooks.json` and the skills automatically. Codex discovers the skills and, from 0.177.4, runs hooks files in the Claude Code format after you trust the hooks. Capture records which host sent each event. Codex hook events carry no exit code, so use `observe --transcripts` to find failed Codex commands. See [Host integration](plugin/README.md).
+The collection folder `collections/fettle/` is both a Claude Code plugin and a Codex plugin. Claude Code discovers `hooks/hooks.json` and the skills automatically. Codex discovers the skills and, from 0.177.4, runs hooks files in the Claude Code format after you trust the hooks. Capture records which host sent each event. Codex hook events carry no exit code, so use `observe --transcripts` to find failed Codex commands. See [Host integration](plugin/README.md).
 
 ## Commands
+
+Run these commands in `collections/fettle/`. From the repository root, use `npm run fettle --workspace collections/fettle -- <command>` instead.
 
 ```sh
 npm run fettle -- inspect [collection-or-skill | --all]
@@ -57,7 +59,7 @@ npm run fettle -- metrics [<finding-id> [--at <ISO time>] [--days 7] [--ref <cha
 npm run fettle -- capture <host> <event-name>
 ```
 
-Commands write generated data below `reports/`, which Git ignores.
+Commands write generated data below `collections/fettle/reports/`, which Git ignores.
 
 ### Inspection
 

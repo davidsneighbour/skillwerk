@@ -32,6 +32,15 @@ configuration code from `posthaste-config`, so it must be installed in the same
 skills directory. Without it, those scripts stop with `ERR_MODULE_NOT_FOUND`,
 and the doctor reports the missing skill.
 
+To install the collection as a Claude Code plugin instead, download `posthaste.tar.gz` from the latest `posthaste/v*` [release](https://github.com/davidsneighbour/skillwerk/releases), extract it, and add the extracted `posthaste` folder as a local marketplace:
+
+```bash
+claude plugin marketplace add /path/to/posthaste
+claude plugin install posthaste@posthaste
+```
+
+The skills CLI installs the current state of the `main` branch. The plugin installs the released version.
+
 ## Update
 
 Re-run the install command to refresh an existing install:
@@ -41,6 +50,13 @@ npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collection
 ```
 
 Use `--global` when the skills should be available outside the current project.
+
+For a plugin installation, replace the extracted folder with the new release, then run:
+
+```bash
+claude plugin marketplace update posthaste
+claude plugin update posthaste@posthaste
+```
 
 ## Configuration
 
@@ -54,6 +70,8 @@ Posthaste uses layered TOML configuration for persistent, non-secret defaults:
 | .posthaste.toml | project configuration |
 
 Configuration is applied over defaults owned by each skill. Project settings override global settings, explicitly supplied config files override project settings, environment-specific overrides such as `CROSSPOST_DOTENV` override those files where applicable, and explicit command, argument, or user-request values from the chat override configuration. The runtime scripts read the global and project files directly; an explicitly supplied config file is currently applied only by the agent, not by the scripts.
+
+The commands in this README run from the `collections/posthaste/` folder of a Skillwerk checkout. In an installation, replace `skills/` with the directory that holds the installed skills.
 
 Run `node skills/prepare-link/resources/post-crosspost.ts --info` to see which files were found, the effective values, and where each value came from. The output shows environment variable names, never their values.
 
@@ -168,9 +186,9 @@ Reddit, Threads, Tumblr, Facebook Pages, and Instagram professional accounts use
 * Threads uses `refresh-token --network threads` to create or refresh a long-lived access token through the shared hosted callback page. Posting needs `THREADS_ACCESS_TOKEN` and `THREADS_USER_ID`; app setup also uses `THREADS_APP_ID` and `THREADS_APP_SECRET`.
 * Tumblr uses `refresh-token --network tumblr` to create or refresh OAuth2 credentials through the shared hosted callback page. Posting needs `TUMBLR_ACCESS_TOKEN` and `TUMBLR_BLOG_IDENTIFIER`; app setup also uses `TUMBLR_CONSUMER_KEY`, `TUMBLR_CONSUMER_SECRET`, and often `TUMBLR_REFRESH_TOKEN`.
 
-After setting up any of these networks, verify what Posthaste can see:
-
 Facebook needs `FACEBOOK_PAGE_ACCESS_TOKEN` and `FACEBOOK_PAGE_ID`; Instagram also needs `INSTAGRAM_USER_ID`. The shared Meta adapters verify the Page and linked professional account, support non-publishing checks and offline dry runs, and use the existing duplicate log. Instagram requires a publicly hosted JPEG within its image limits. When other networks use a local approved image, pass its hosted counterpart with `--instagram-image-url`; the bytes must match before real publication. See the `prepare-link` skill for the complete workflow.
+
+After setting up any of these networks, verify what Posthaste can see:
 
 ```bash
 node skills/prepare-link/resources/post-crosspost.ts --info
@@ -191,10 +209,11 @@ node skills/prepare-link/resources/post-crosspost.ts --info
 
 | Exhibit | Skill |
 | :---: | :--- |
-| [![Apparatus](../../.github/assets/images/skillwerk/apparatus-thumb.png)](https://github.com/davidsneighbour/apparatus) | **[Apparatus:](https://github.com/davidsneighbour/apparatus)** A collection of practical, tool-driven skills for operating browsers, diagnostics, media utilities, and other reusable technical machinery. |
-| [![Clerkwork](../../.github/assets/images/skillwerk/clerkwork-thumb.png)](https://github.com/davidsneighbour/clerkwork) | **[Clerkwork:](https://github.com/davidsneighbour/clerkwork)** It's an engineers world. Start your engines, maintain, contrive, and put in the works. |
-| [![Gallimaufry](../../.github/assets/images/skillwerk/gallimaufry-thumb.png)](https://github.com/davidsneighbour/gallimaufry) | **[Gallimaufry:](https://github.com/davidsneighbour/gallimaufry)** A miscellaneous collection of small AI skills and odd useful workflows. |
-| [![Gazetteer](../../.github/assets/images/skillwerk/gazetteer-thumb.png)](https://github.com/davidsneighbour/gazetteer) | **[Gazetteer:](https://github.com/davidsneighbour/gazetteer)** Place-aware patterns for geographic content, local context, and location-rich publishing. |
-| [![Idiolect](../../.github/assets/images/skillwerk/idiolect-thumb.png)](https://github.com/davidsneighbour/idiolect) | **[Idiolect:](https://github.com/davidsneighbour/idiolect)** Finding your own language in skill outputs. |
-| [![Patternbook](../../.github/assets/images/skillwerk/patternbook-thumb.png)](https://github.com/davidsneighbour/patternbook) | **[Patternbook:](https://github.com/davidsneighbour/patternbook)** Patterns for better digital work. |
-| [![Posthaste](../../.github/assets/images/skillwerk/posthaste-thumb.png)](https://github.com/davidsneighbour/posthaste) | **[Posthaste:](https://github.com/davidsneighbour/posthaste)** A collection of skills to post to social media of all kinds. |
+| [![Apparatus](../../.github/assets/images/skillwerk/apparatus-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/apparatus) | **[Apparatus:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/apparatus)** A collection of practical, tool-driven skills for operating browsers, diagnostics, media utilities, and other reusable technical machinery. |
+| [![Clerkwork](../../.github/assets/images/skillwerk/clerkwork-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/clerkwork) | **[Clerkwork:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/clerkwork)** It's an engineers world. Start your engines, maintain, contrive, and put in the works. |
+| [![Fettle](../../.github/assets/images/skillwerk/fettle-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/fettle) | **[Fettle:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/fettle)** A plugin-first engineering system for agent skills. |
+| [![Gallimaufry](../../.github/assets/images/skillwerk/gallimaufry-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/gallimaufry) | **[Gallimaufry:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/gallimaufry)** A miscellaneous collection of small AI skills and odd useful workflows. |
+| [![Gazetteer](../../.github/assets/images/skillwerk/gazetteer-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/gazetteer) | **[Gazetteer:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/gazetteer)** Place-aware patterns for geographic content, local context, and location-rich publishing. |
+| [![Idiolect](../../.github/assets/images/skillwerk/idiolect-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/idiolect) | **[Idiolect:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/idiolect)** Finding your own language in skill outputs. |
+| [![Patternbook](../../.github/assets/images/skillwerk/patternbook-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/patternbook) | **[Patternbook:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/patternbook)** Patterns for better digital work. |
+| [![Posthaste](../../.github/assets/images/skillwerk/posthaste-thumb.png)](https://github.com/davidsneighbour/skillwerk/tree/main/collections/posthaste) | **[Posthaste:](https://github.com/davidsneighbour/skillwerk/tree/main/collections/posthaste)** A collection of skills to post to social media of all kinds. |
