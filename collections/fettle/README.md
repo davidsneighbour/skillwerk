@@ -9,7 +9,27 @@ Fettle is a plugin-first engineering system for agent skills. It captures lightw
 * Claude Code 2.1.261 or later for native hook integration
 * Codex CLI 0.157.0 or later for plugin discovery; 0.177.4 or later for lifecycle hooks (see [Host integration](plugin/README.md))
 
+## Installation
+
+Fettle supports only installation as a plugin. The skills CLI copies single skill folders, but Fettle's skills link to shared files in `resources/`, and its hooks and scripts need the whole collection.
+
+Download `fettle.tar.gz` from the latest `fettle/v*` release, extract it, and add the extracted `fettle` folder as a local marketplace:
+
+```sh
+# Claude Code
+claude plugin marketplace add /path/to/fettle
+claude plugin install fettle@fettle
+
+# Codex CLI
+codex plugin marketplace add /path/to/fettle
+codex plugin add fettle@fettle
+```
+
+Codex reads the Claude Code marketplace file `.claude-plugin/marketplace.json`. To work on Fettle itself, see [Local development](plugin/README.md#local-development).
+
 ## Set-up
+
+For development in the repository:
 
 ```sh
 npm install

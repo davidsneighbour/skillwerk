@@ -42,11 +42,13 @@ Use [`coadjutor`](collections/clerkwork/skills/coadjutor/SKILL.md), included in 
 
 ## Install a collection
 
-Replace `<collection>` with `apparatus`, `clerkwork`, `fettle`, `gallimaufry`, `gazetteer`, `idiolect`, `patternbook`, or `posthaste`:
+Replace `<collection>` with `apparatus`, `clerkwork`, `gallimaufry`, `gazetteer`, `idiolect`, `patternbook`, or `posthaste`:
 
 ```sh
 npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/<collection>/skills --yes
 ```
+
+Fettle is installed only as a Claude Code or Codex plugin, not with the skills CLI, because its hooks and scripts need the whole collection. See [Fettle installation](collections/fettle/README.md#installation).
 
 Each collection remains self-contained. Collection-specific versions use tags such as `clerkwork/v2.0.0`, and release archives contain one collection only.
 

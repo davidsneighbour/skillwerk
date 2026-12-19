@@ -7,7 +7,8 @@
 //   - `description` is present and at most 1024 chars
 //   - `metadata.state`, if present, is "experimental" or "beta"
 //   - agents/openai.yaml exists and has valid OpenAI UI metadata
-//   - skills/ and skills.sh.json entries are 1:1
+//   - skills/ and skills.sh.json entries are 1:1; a plugin-only collection
+//     has no skills.sh.json and has .claude-plugin/plugin.json instead
 //   - skills/ and the Claude marketplace skill paths are 1:1
 //
 // And against the content checks carried over from the former skill-check
@@ -22,7 +23,15 @@
 //     home directories
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
+import { pluginOnlyCollections } from "./collections.ts";
 
 const NAME_MAX = 64;
 const DESCRIPTION_MAX = 1024;
@@ -581,7 +590,26 @@ for (const slug of slugs) {
   }
 }
 
-const skillsManifest = readJson<SkillsManifest>(SKILLS_SH_MANIFEST);
+// A plugin-only collection does not offer the skills CLI route, so it must
+// not publish a skills.sh.json manifest, and it needs its own plugin manifest.
+const pluginOnly = (pluginOnlyCollections as readonly string[]).includes(
+  basename(resolve(collectionRoot)),
+);
+if (pluginOnly) {
+  if (existsSync(SKILLS_SH_MANIFEST))
+    fail(
+      SKILLS_SH_MANIFEST,
+      "a plugin-only collection must not offer the skills CLI route; remove this file",
+    );
+  if (!existsSync(join(collectionRoot, ".claude-plugin", "plugin.json")))
+    fail(
+      join(collectionRoot, ".claude-plugin", "plugin.json"),
+      "a plugin-only collection needs its own plugin manifest",
+    );
+}
+const skillsManifest = pluginOnly
+  ? null
+  : readJson<SkillsManifest>(SKILLS_SH_MANIFEST);
 
 if (skillsManifest) {
   const groupings = Array.isArray(skillsManifest.groupings)

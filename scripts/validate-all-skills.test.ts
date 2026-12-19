@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { collections } from "./collections.ts";
+import { collections, pluginOnlyCollections } from "./collections.ts";
 
 const validator = fileURLToPath(
   new URL("./validate-all-skills.ts", import.meta.url),
@@ -27,10 +27,17 @@ function fixture() {
     const base = `collections/${name}`;
     mkdirSync(join(root, base, "skills"), { recursive: true });
     write(`${base}/package.json`, JSON.stringify({ name: `@test/${name}` }));
-    write(
-      `${base}/skills.sh.json`,
-      JSON.stringify({ groupings: [{ skills }] }),
+    // A plugin-only collection has its own plugin.json and no skills.sh.json.
+    const pluginOnly = (pluginOnlyCollections as readonly string[]).includes(
+      name,
     );
+    if (pluginOnly)
+      write(`${base}/.claude-plugin/plugin.json`, JSON.stringify({ name }));
+    else
+      write(
+        `${base}/skills.sh.json`,
+        JSON.stringify({ groupings: [{ skills }] }),
+      );
     write(
       `${base}/.claude-plugin/marketplace.json`,
       JSON.stringify({
@@ -38,7 +45,7 @@ function fixture() {
           {
             name,
             source: "./",
-            strict: false,
+            ...(pluginOnly ? {} : { strict: false }),
             skills: skills.map((skill) => `./skills/${skill}`),
           },
         ],
@@ -145,23 +152,37 @@ test("non-strict marketplace entries are refused when the plugin has plugin.json
   const setup = fixture();
   try {
     setup.collection("fettle", []);
-    const plugin = join(
-      setup.root,
-      "collections/fettle/.claude-plugin/plugin.json",
-    );
-    writeFileSync(plugin, JSON.stringify({ name: "fettle" }));
-    const refused = setup.run("--collection", "fettle");
-    assert.notEqual(refused.status, 0);
-    assert.match(refused.stderr, /must not set `strict` to false/);
+    const accepted = setup.run("--collection", "fettle");
+    assert.equal(accepted.status, 0, accepted.stderr);
     const marketplace = join(
       setup.root,
       "collections/fettle/.claude-plugin/marketplace.json",
     );
     const manifest = JSON.parse(readFileSync(marketplace, "utf8"));
-    delete manifest.plugins[0].strict;
+    manifest.plugins[0].strict = false;
     writeFileSync(marketplace, JSON.stringify(manifest));
+    const refused = setup.run("--collection", "fettle");
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /must not set `strict` to false/);
+  } finally {
+    setup.cleanup();
+  }
+});
+
+test("a plugin-only collection must not offer the skills CLI route", () => {
+  const setup = fixture();
+  try {
     const accepted = setup.run("--collection", "fettle");
     assert.equal(accepted.status, 0, accepted.stderr);
+    writeFileSync(
+      join(setup.root, "collections/fettle/skills.sh.json"),
+      JSON.stringify({ groupings: [{ skills: [] }] }),
+    );
+    rmSync(join(setup.root, "collections/fettle/.claude-plugin/plugin.json"));
+    const refused = setup.run("--collection", "fettle");
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /must not offer the skills CLI route/);
+    assert.match(refused.stderr, /needs its own plugin manifest/);
   } finally {
     setup.cleanup();
   }

@@ -10,20 +10,60 @@ The marketplace entry in `.claude-plugin/marketplace.json` must not set `"strict
 
 Hooks run only when Claude Code loads Fettle as a plugin. Skills that are linked one by one into `~/.claude/skills/` work as skills, but Claude Code does not read `hooks/hooks.json` for them, so they capture no events.
 
-To test hooks for one session, load the working copy directly:
+Load the working copy so that changes apply without a new installation. All three ways below read the files in the repository. Changes apply at the next session start, or at once with `/reload-plugins`. Events go to `reports/events/` in the working copy.
 
-```sh
-claude --plugin-dir collections/fettle
+* For every session, set an environment variable in your shell profile (Claude Code 2.1.280 or later). Project and local settings cannot set it.
+
+  ```sh
+  export CLAUDE_CODE_PLUGIN_DIRS=/path/to/skillwerk/collections/fettle
+  ```
+
+  Claude Code lists the plugin as `fettle@inline` (checked with 2.1.348).
+
+* For one session, pass the folder on the command line:
+
+  ```sh
+  claude --plugin-dir /path/to/skillwerk/collections/fettle
+  ```
+
+* For a local plugin installation, add the working copy as a local marketplace and install from it. This also tests `.claude-plugin/marketplace.json`. According to the Claude Code documentation, a plugin with a relative `source` (Fettle's is `./`) from a local marketplace loads from its folder, not from a copy in the plugin cache.
+
+  ```sh
+  claude plugin marketplace add /path/to/skillwerk/collections/fettle
+  claude plugin install fettle@fettle
+  ```
+
+Use only one of these ways at a time, and do not also have a released Fettle installed, so that each skill is offered only once. An installed plugin supplies the skills with the `fettle:` prefix. Remove linked copies from `~/.claude/skills/`.
+
+#### Codex
+
+Codex does not work well with a local plugin. It has no `--plugin-dir` option, and it copies a plugin into `~/.codex/plugins/cache/<marketplace>/<plugin>/<version>/` when you install it, also from a local marketplace. After a change, remove the plugin and add it again (`codex plugin remove`, `codex plugin add fettle@fettle`).
+
+For hooks and commands, you can point Codex at the working copy instead. Put a hooks file in the Claude Code format in `~/.codex/hooks.json`, or in `.codex/hooks.json` of a trusted project. Use the commands from `hooks/hooks.json` with the absolute path of the working copy in place of `${CLAUDE_PLUGIN_ROOT}`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /path/to/skillwerk/collections/fettle/scripts/fettle.ts capture auto tool-result",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
 ```
 
-To install the working copy for all sessions, add the collection as a local marketplace and install the plugin from it:
+Add the other events in the same way. Codex asks you to trust the hooks once. Events go to `reports/events/` in the working copy. Run the analysis from the working copy, with `--transcripts` for Codex failures:
 
 ```sh
-claude plugin marketplace add ./collections/fettle
-claude plugin install fettle@fettle
+node /path/to/skillwerk/collections/fettle/scripts/fettle.ts observe --transcripts
 ```
-
-An installed plugin also supplies the skills, with the `fettle:` prefix. Remove the linked copies from `~/.claude/skills/` when you install the plugin, so that each skill is offered only once. Events go to `reports/events/` below the plugin root that Claude Code uses: the working copy with `--plugin-dir`, or the plugin cache for an installed plugin.
 
 ### Live capture check
 

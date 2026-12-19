@@ -11,28 +11,25 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { collections, selectedCollection } from "./collections.ts";
+import {
+  collections,
+  pluginOnlyCollections,
+  selectedCollection,
+} from "./collections.ts";
 
 // Clean-room check for packaged collection archives. For each collection it
 // extracts dist/<collection>.tar.gz outside the repository, installs every
 // skill with the pinned `skills` CLI into an empty project, and verifies that
-// the installed copy is complete and self-contained. Run `npm run package`
+// the installed copy is complete and self-contained. A plugin-only collection
+// is installed as a whole plugin, never with the skills CLI, so its skills are
+// checked in the extracted archive: every reference must stay inside the
+// plugin and exist. Run `npm run package`
 // first so the check tests the archive that will be published.
 
 const INSTALLER = resolve("node_modules", ".bin", "skills");
 const AGENT = "claude-code";
 const INSTALL_DIRECTORY = join(".claude", "skills");
 const SCRIPT_EXTENSIONS = /\.(?:[cm]?[jt]s)$/;
-
-// Known, tracked host-specific exceptions. Matching problems are reported but
-// do not fail the check. Remove an entry when its issue is resolved.
-const EXCEPTIONS: Record<string, { matches: RegExp; reason: string }> = {
-  fettle: {
-    matches: /points outside the installed skills$/,
-    reason:
-      "plugin-first: Claude Code and Codex install the whole collection, the skills CLI does not (#8)",
-  },
-};
 
 const selected = selectedCollection(process.argv.slice(2));
 const targets = selected ? [selected] : collections;
@@ -83,10 +80,14 @@ type Result = { problems: string[]; notes: string[] };
 // A reference may leave its skill only to reach another installed skill of the
 // same collection; that works when the whole collection is installed, so it is
 // reported as a dependency, not a failure.
+// `boundary` is the folder that an installation contains: the installed
+// skills for the skills CLI, or the whole plugin for a plugin-only collection.
 const checkReferences = (
   installRoot: string,
   skill: string,
   result: Result,
+  boundary = installRoot,
+  boundaryName = "the installed skills",
 ): void => {
   const skillRoot = join(installRoot, skill);
   for (const file of filesBelow(skillRoot)) {
@@ -99,11 +100,14 @@ const checkReferences = (
     for (const reference of references) {
       const target = resolve(dirname(path), reference);
       const where = `${skill}/${file}: \`${reference}\``;
-      if (!isInside(installRoot, target)) {
-        result.problems.push(`${where} points outside the installed skills`);
+      if (!isInside(boundary, target)) {
+        result.problems.push(`${where} points outside ${boundaryName}`);
       } else if (!existsSync(target)) {
         result.problems.push(`${where} does not exist`);
-      } else if (!isInside(skillRoot, target)) {
+      } else if (
+        isInside(installRoot, target) &&
+        !isInside(skillRoot, target)
+      ) {
         const sibling = relative(installRoot, target).split("/")[0];
         result.notes.push(`${where} requires sibling skill ${sibling}`);
       }
@@ -165,6 +169,25 @@ const testCollection = (collection: string, workspace: string): Result => {
     )
     .map((entry) => entry.name)
     .sort();
+
+  if ((pluginOnlyCollections as readonly string[]).includes(collection)) {
+    for (const manifest of [".claude-plugin/plugin.json", "skills.sh.json"]) {
+      const present = existsSync(join(collectionRoot, manifest));
+      if (manifest === "skills.sh.json" ? present : !present)
+        problems.push(
+          present
+            ? `plugin-only archive offers the skills CLI route: ${manifest}`
+            : `plugin-only archive has no ${manifest}`,
+        );
+    }
+    for (const skill of expected)
+      checkReferences(skillsRoot, skill, result, collectionRoot, "the plugin");
+    if (problems.length === 0)
+      console.log(
+        `✓ ${collection}: ${expected.length} skill(s) checked as a plugin (plugin-only, no skills CLI install)`,
+      );
+    return result;
+  }
 
   writeFileSync(
     join(project, "package.json"),
@@ -232,21 +255,10 @@ for (const collection of targets) {
   const workspace = mkdtempSync(join(tmpdir(), `skillwerk-${collection}-`));
   try {
     const { problems, notes } = testCollection(collection, workspace);
-    const exception = EXCEPTIONS[collection];
-    const excepted = problems.filter((problem) =>
-      exception?.matches.test(problem),
-    );
-    const failures = problems.filter((problem) => !excepted.includes(problem));
-    if (failures.length > 0) {
+    if (problems.length > 0) {
       failed = true;
-      console.error(`✗ ${collection}: ${failures.length} problem(s)`);
-      for (const problem of failures) console.error(`  ${problem}`);
-    } else if (excepted.length > 0) {
-      console.log(`✓ ${collection}: passed with a known exception`);
-    }
-    if (exception && excepted.length > 0) {
-      console.log(`  exception: ${exception.reason}`);
-      for (const problem of excepted) console.log(`    ${problem}`);
+      console.error(`✗ ${collection}: ${problems.length} problem(s)`);
+      for (const problem of problems) console.error(`  ${problem}`);
     }
     for (const note of notes) console.log(`  note: ${note}`);
   } finally {
