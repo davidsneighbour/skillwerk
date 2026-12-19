@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.1](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.5.0...patternbook%2Fv2.5.1) (2026-12-19)
+
+### Docs
+
+* correct the collection READMEs for the monorepo ([6bedf20](https://github.com/davidsneighbour/skillwerk/commit/6bedf2096f7c91f26dfb59564aa4a44ee19960fb)), closes [#207](https://github.com/davidsneighbour/skillwerk/issues/207)
+
 ## [2.5.0](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.4.0...patternbook%2Fv2.5.0) (2026-12-19)
 
 ### Feat
