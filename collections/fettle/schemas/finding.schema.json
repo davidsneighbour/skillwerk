@@ -28,14 +28,14 @@
       "minLength": 1
     },
     "rule": {
-      "pattern": "^FTL0[1-8]$"
+      "pattern": "^FTL[0-9]{2}$"
     },
     "originalRule": {
       "pattern": "^FTL[0-9]{2}$",
       "description": "The rule that first detected the finding, kept when a regression turns it into FTL07."
     },
     "source": {
-      "enum": ["observer", "inspector", "steward", "manual"]
+      "enum": ["observer", "inspector", "steward", "review", "manual"]
     },
     "title": {
       "type": "string",

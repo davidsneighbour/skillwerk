@@ -17,6 +17,7 @@ export function testConfig(
       redactKeys: ["token", "password"],
     },
     detection: { ...defaults.detection },
+    inspection: { ...defaults.inspection },
     github: { publication: "propose" },
     automaticSkillModification: false,
     ...overrides,

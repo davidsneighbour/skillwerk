@@ -22,6 +22,7 @@ The repository root is both a Claude Code plugin and a Codex plugin. Claude Code
 
 ```sh
 npm run fettle -- inspect [collection-or-skill | --all]
+npm run fettle -- record < finding.json
 npm run fettle -- observe [--since 7d]
 npm run fettle -- engineer <finding-id>
 npm run fettle -- prove [collection-or-skill]
@@ -33,6 +34,22 @@ npm run fettle -- capture <host> <event-name>
 ```
 
 Commands write generated data below `reports/`, which Git ignores.
+
+### Inspection
+
+`inspect` runs the static checks FTL11 to FTL17 (see [detection rules](resources/detection-rules.md)), stores each problem as a finding, and exits with status 1 when a skill has an error. Warnings do not make a skill invalid. The report lists every skill with its problems, line count, and estimated token count.
+
+`record` reads one finding from standard input and stores it with source `review`. Use it for the results of a contextual review, for example:
+
+```json
+{
+  "rule": "FTL18",
+  "affectedSkill": "clerkwork/agent-align",
+  "summary": "Step 2 and step 5 give different orders for the same check.",
+  "evidence": ["clerkwork/agent-align/SKILL.md:24", "clerkwork/agent-align/SKILL.md:41"],
+  "causality": "established"
+}
+```
 
 ### Finding lifecycle
 
@@ -55,6 +72,8 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 | `observation.redactKeys` | secret-like keys | Payload keys whose values are replaced with `[REDACTED]`, at any depth. |
 | `detection.repetitionThreshold` | `2` | Occurrences needed before a repeated pattern becomes a finding. |
 | `detection.overheadToolCallThreshold` | `30` | Events per execution above which FTL08 reports overhead. |
+| `inspection.maximumLines` | `500` | `SKILL.md` line count above which FTL16 warns. |
+| `inspection.maximumEstimatedTokens` | `5000` | Estimated `SKILL.md` token count above which FTL16 warns. |
 | `github.publication` | `propose` | Issue publication mode. |
 
 `automaticSkillModification` must be `false`. Fettle refuses to run with any other value.

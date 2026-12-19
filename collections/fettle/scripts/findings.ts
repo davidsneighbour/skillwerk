@@ -1,4 +1,10 @@
-import { readJson, reportsPath, writeJsonAtomic } from "./storage.ts";
+import { isRuleId, rules } from "./rules.ts";
+import {
+  fingerprint,
+  readJson,
+  reportsPath,
+  writeJsonAtomic,
+} from "./storage.ts";
 import type { FettleConfig, Finding, FindingChange } from "./types.ts";
 
 /** Most recent evidence references kept on one finding. `occurrences` keeps the full count. */
@@ -243,4 +249,72 @@ export async function changeFinding(
   }
   await writeFindings(config, findings);
   return finding;
+}
+
+function strings(value: unknown): string[] | undefined {
+  return Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((item) => typeof item === "string" && item.trim())
+    ? value
+    : undefined;
+}
+
+/**
+ * Validates a finding from a contextual review (read from standard input)
+ * and fills the fields that Fettle owns.
+ */
+export function recordedFinding(
+  input: Record<string, unknown>,
+  now = new Date(),
+): Finding {
+  const { rule, affectedSkill, summary, causality } = input;
+  if (!isRuleId(rule))
+    throw new Error(`rule must be one of ${Object.keys(rules).join(", ")}`);
+  if (typeof affectedSkill !== "string" || !affectedSkill.includes("/"))
+    throw new Error(
+      "affectedSkill must name the skill as <collection>/<skill>",
+    );
+  if (typeof summary !== "string" || !summary.trim())
+    throw new Error("summary is required");
+  const evidence = strings(input.evidence);
+  if (!evidence)
+    throw new Error(
+      "evidence must list at least one file location, event ID, or other reference",
+    );
+  if (
+    causality !== undefined &&
+    !["established", "hypothesis", "unknown"].includes(String(causality))
+  )
+    throw new Error("causality must be established, hypothesis, or unknown");
+  const title =
+    typeof input.title === "string" && input.title.trim()
+      ? input.title
+      : rules[rule].title;
+  const at = now.toISOString();
+  return {
+    id: "FTL-0000",
+    fingerprint: fingerprint(rule, affectedSkill, title.toLowerCase()),
+    rule,
+    source: "review",
+    title,
+    status: "open",
+    causality: (causality as Finding["causality"] | undefined) ?? "hypothesis",
+    affectedSkill,
+    firstSeen: at,
+    lastSeen: at,
+    occurrences: 1,
+    evidence,
+    summary,
+    ...(typeof input.suspectedCause === "string"
+      ? { suspectedCause: input.suspectedCause }
+      : {}),
+    proposedInvestigation:
+      typeof input.proposedInvestigation === "string" &&
+      input.proposedInvestigation.trim()
+        ? input.proposedInvestigation
+        : "Review the evidence with the skill owner before proposing a change.",
+    acceptanceCriteria: strings(input.acceptanceCriteria) ?? [
+      "A contextual review no longer finds this problem.",
+    ],
+  };
 }

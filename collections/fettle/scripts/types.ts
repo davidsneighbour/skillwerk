@@ -1,13 +1,8 @@
 export type Outcome = "success" | "failure" | "unknown";
-export type RuleId =
-  | "FTL01"
-  | "FTL02"
-  | "FTL03"
-  | "FTL04"
-  | "FTL05"
-  | "FTL06"
-  | "FTL07"
-  | "FTL08";
+
+import type { RuleId } from "./rules.ts";
+
+export type { RuleId };
 
 export interface FettleConfig {
   version: 1;
@@ -24,6 +19,10 @@ export interface FettleConfig {
   detection: {
     repetitionThreshold: number;
     overheadToolCallThreshold: number;
+  };
+  inspection: {
+    maximumLines: number;
+    maximumEstimatedTokens: number;
   };
   github: { publication: "local" | "propose" | "automatic" };
   automaticSkillModification: false;
@@ -45,7 +44,13 @@ export interface FettleEvent {
 }
 
 export type FindingStatus = "open" | "resolved";
-export type FindingSource = "observer" | "inspector" | "steward" | "manual";
+/** `review` marks findings that an agent recorded after a contextual review. */
+export type FindingSource =
+  | "observer"
+  | "inspector"
+  | "steward"
+  | "review"
+  | "manual";
 
 export interface FindingChange {
   at: string;
@@ -77,11 +82,26 @@ export interface Finding {
   acceptanceCriteria: string[];
 }
 
+export interface InspectionProblem {
+  rule: RuleId;
+  severity: "error" | "warning";
+  message: string;
+  /** File path relative to the inspected skill directory. */
+  file: string;
+  line?: number;
+}
+
 export interface Inspection {
   path: string;
   name: string;
+  /** `<collection>/<skill-directory>`, the identity that findings use. */
+  skill: string;
+  version?: string;
   valid: boolean;
+  /** Messages of all problems, kept for readers of earlier reports. */
   issues: string[];
+  problems: InspectionProblem[];
   references: string[];
   lineCount: number;
+  estimatedTokens: number;
 }

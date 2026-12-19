@@ -23,6 +23,10 @@ export const defaults = {
     repetitionThreshold: 2,
     overheadToolCallThreshold: 30,
   },
+  inspection: {
+    maximumLines: 500,
+    maximumEstimatedTokens: 5_000,
+  },
 } as const;
 
 /**
@@ -56,6 +60,7 @@ export async function loadConfig(): Promise<FettleConfig> {
       ...parsed.observation,
     },
     detection: { ...defaults.detection, ...parsed.detection },
+    inspection: { ...defaults.inspection, ...parsed.inspection },
     github: { publication: "propose", ...parsed.github },
     automaticSkillModification: false,
   };

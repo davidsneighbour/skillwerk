@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { inspectSkills } from "./audit.ts";
+import { inspectionFindings, inspectSkills } from "./audit.ts";
 import { normaliseEvent } from "./capture.ts";
 import { collectionName, unlistedCollections } from "./collections.ts";
 import { loadConfig, projectRoot } from "./config.ts";
@@ -12,6 +12,7 @@ import {
   type LifecycleAction,
   mergeFindings,
   readFindings,
+  recordedFinding,
 } from "./findings.ts";
 import {
   appendEvent,
@@ -85,21 +86,64 @@ async function main(): Promise<void> {
   }
   if (command === "inspect") {
     const all = args.includes("--all");
-    const scope = all ? "all configured collections" : (args[0] ?? "./skills");
+    const scope = all
+      ? "all configured collections"
+      : (args.find((item) => !item.startsWith("--")) ?? "./skills");
     const inspections = all
       ? (
           await Promise.all(
-            config.collections.map((root) => inspectSkills(root)),
+            config.collections.map((root) =>
+              inspectSkills(root, config.inspection),
+            ),
           )
         ).flat()
-      : await inspectSkills(resolve(projectRoot, scope));
-    const result = report("inspector", scope, {
-      inspected: inspections.length,
-      valid: inspections.filter((item) => item.valid).length,
-      inspections,
+      : await inspectSkills(resolve(projectRoot, scope), config.inspection);
+    const detected = inspectionFindings(inspections);
+    const merged = await mergeFindings(config, detected, {
+      scope: {
+        source: "inspector",
+        skills: new Set(inspections.map((item) => item.skill)),
+      },
     });
+    const result = report(
+      "inspector",
+      scope,
+      {
+        inspected: inspections.length,
+        valid: inspections.filter((item) => item.valid).length,
+        errors: inspections
+          .flatMap((item) => item.problems)
+          .filter((item) => item.severity === "error").length,
+        warnings: inspections
+          .flatMap((item) => item.problems)
+          .filter((item) => item.severity === "warning").length,
+        opened: merged.opened.map((item) => item.id),
+        resolved: merged.resolved.map((item) => item.id),
+        inspections,
+      },
+      merged.findings.filter(
+        (finding) =>
+          finding.source === "inspector" &&
+          finding.status === "open" &&
+          inspections.some((item) => item.skill === finding.affectedSkill),
+      ),
+      [
+        "Deterministic checks only. Clarity, conflicting requirements, and the dogma > rule > instruction hierarchy need a contextual review; record its results with `fettle record`.",
+      ],
+    );
     console.log(JSON.stringify(result, null, 2));
     await writeReport(config, "inspector", result);
+    if (inspections.some((item) => !item.valid)) process.exitCode = 1;
+    return;
+  }
+  if (command === "record") {
+    const input = await stdinJson();
+    const finding = recordedFinding(input);
+    const merged = await mergeFindings(config, [finding]);
+    const stored = merged.findings.find(
+      (item) => item.fingerprint === finding.fingerprint,
+    );
+    console.log(JSON.stringify(stored, null, 2));
     return;
   }
   if (command === "observe") {
@@ -268,7 +312,7 @@ async function main(): Promise<void> {
     return;
   }
   throw new Error(
-    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, steward, finding, capture, or fixture.`,
+    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, steward, finding, record, capture, or fixture.`,
   );
 }
 
