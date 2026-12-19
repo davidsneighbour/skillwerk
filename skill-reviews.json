@@ -384,11 +384,11 @@
     },
     "fettle/fettle": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "c66f894526abe91a1549ee8d1539a15fa56e4406609bd793097946b12beb2064",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
+        "reviewed_content_hash": "2942102768805977580bd381c10a2215c8aaa74b9c6042e8f7e7c39f28560c3e",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #38."
       }
     },
     "gallimaufry/distil": {
@@ -546,47 +546,47 @@
     },
     "fettle/fettle-engineer": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "77e968455f0408fb48bef5437ddfe5f20e1a7dda0f6a7a863c0cf8d319aa6d86",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
+        "reviewed_content_hash": "b2518130378b6a965600c4f4173f2e6fcbf56e447adfae1d5072ae39f808f29b",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #47."
       }
     },
     "fettle/fettle-inspect": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "45567b11629e383821a2bdcfd720eb4fd462a5ea5c5121a324def2166069860f",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
+        "reviewed_content_hash": "91ec3ee66d4ee04d7bb067b473d37d5ba6ef0e2784e0f97715a1ab83d232175c",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #43."
       }
     },
     "fettle/fettle-observe": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "4989089a02df9cd4adb1db3e077b92b6e3a256bfc50cbafd29a4bb0f50150412",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
+        "reviewed_content_hash": "495fff334744d3f54b2a4d13f4ebb203d6481cc4e9cf9e9c7547f63077c3f483",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #46."
       }
     },
     "fettle/fettle-prove": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "896af94cb8fd66aa0c9ceb58da0bc1cbc4e2d5032190e2da7eb3535eec5256dd",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
+        "reviewed_content_hash": "6e986735af912585c1a4c61bc0ef499d56afa8b7b1b3a6cbcb05fc976f393ea4",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #44."
       }
     },
     "fettle/fettle-steward": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-19",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "c64827d19ea8ff6df0c89283aebbd692570bf33401cb2030189c5f8f49f69cfd",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "810d47b96c2ce45a28c23d69b46d863dfef50e3d",
+        "reviewed_content_hash": "c4f8b696bd842a5dc51f18a7813fe558ae789574dfb78efae15c8cbb342fdb54",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #49."
       }
     },
     "gallimaufry/interrogate-source": {

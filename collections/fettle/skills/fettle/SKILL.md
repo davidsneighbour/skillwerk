@@ -1,9 +1,9 @@
 ---
 name: fettle
 description: Interface to the Fettle skill collection. Use `fettle overview` to list the Fettle workflows, route a concrete request such as `fettle inspect <skill>` or `fettle observe` to the matching Fettle skill, or use `fettle release <skill>` to prepare the release of an individual skill with a validated Semantic Versioning proposal. Fettle identifies the job and hands it off; it does not duplicate the target skill's work.
-argument-hint: "<overview|inspect|observe|engineer|prove|steward|release|version> [skill|collection|finding-id]"
+argument-hint: "<overview|inspect|observe|engineer|prove|steward|finding|metrics|issue|release|version> [skill|collection|finding-id]"
 metadata:
-  version: "1.0.2"
+  version: "1.1.0"
   state: "experimental"
 ---
 
@@ -45,6 +45,10 @@ A bare `fettle`, `fettle overview`, `fettle help`, or equivalent request must pr
 * `fettle engineer <finding-id>`, `fettle fix <finding-id>`, or `fettle propose <finding-id>` → `fettle-engineer`
 * `fettle prove`, `fettle test <skill>`, or `fettle regression <skill>` → `fettle-prove`
 * `fettle steward`, `fettle collections`, or `fettle health` → `fettle-steward`
+* `fettle record` (a contextual finding from a review) → `fettle-inspect`
+* `fettle finding <list|show|resolve|reopen|invalidate|delete>`, `fettle tag <event-id>`, or `fettle metrics` → `fettle-observe`
+* `fettle issue <finding-id>` → `fettle-engineer`
+* `fettle verdict <scenario-id>` → `fettle-prove`
 * `fettle release <skill>` → Skill release section
 * `fettle version <skill>` or `fettle bump <skill>` → [versioning](instructions/versioning.md)
 
