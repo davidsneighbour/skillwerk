@@ -14,6 +14,8 @@ Do not check, lint, or fix `CHANGELOG.md` files in any location. Release tooling
 
 Use npm, ESM, and strict TypeScript. Run `npm run check` before committing shared changes. Run `npm run check -- --collection <name>` for one collection.
 
+A skill script may import an npm package in one of two ways only. It imports the package statically when the skill's `runtime.json` declares it and the script runs through the skill's runtime bootstrapper, as in `apparatus/web-screenshot`. Otherwise it loads the package with a dynamic `import()` and, when the package is missing, stops with an instruction such as `npm install --save-dev <package>`; agents give the user that command and do not install packages without consent. Type-only imports are allowed, and skills have no `package.json` of their own. `npm run test:archive` reports other package imports. Runtime packages stay in the root `devDependencies` only so that type checking and tests work in this repository.
+
 Preserve imported source history and `refs/archive/<collection>/...`. Use collection-prefixed release tags in the form `<collection>/v<version>`.
 
 ## Issues and commits

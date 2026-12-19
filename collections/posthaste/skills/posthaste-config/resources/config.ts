@@ -2,7 +2,9 @@ import { constants as fsConstants } from "node:fs";
 import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
-import { parse, TomlError, type TomlValue } from "smol-toml";
+// Type-only: erased at run time. smol-toml loads on first use (loadToml), so a
+// missing package gives an install instruction instead of a crash at start-up.
+import type { TomlValue } from "smol-toml";
 
 import { type BrowserConfig, validateBrowserConfig } from "./browser.ts";
 
@@ -301,16 +303,28 @@ function defaultsToRaw(
   return raw;
 }
 
+export async function loadToml(): Promise<typeof import("smol-toml")> {
+  try {
+    return await import("smol-toml");
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") {
+      throw new Error(
+        "smol-toml is not installed in this project. Run `npm install --save-dev smol-toml` here, then rerun this command.",
+      );
+    }
+    throw error;
+  }
+}
+
 async function parseTomlFile(filePath: string): Promise<PlainRecord> {
   const content = await readFile(filePath, "utf8");
+  const { parse } = await loadToml();
 
   try {
     return asPlainRecord(parse(content) as TomlValue);
   } catch (error) {
-    const detail =
-      error instanceof TomlError || error instanceof Error
-        ? error.message
-        : String(error);
+    const detail = error instanceof Error ? error.message : String(error);
     throw new Error(
       `Malformed Posthaste TOML config at ${filePath}: ${detail}`,
     );

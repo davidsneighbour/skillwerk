@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.1.1"
+  version: "2.1.2"
   state: "experimental"
 ---
 
@@ -151,6 +151,8 @@ skills/posthaste-config/resources/config.ts
 Executable TypeScript scripts should import that module rather than duplicating
 TOML parsing, config discovery, merge logic, provenance handling, or shared
 validation.
+
+The loader parses TOML with the `smol-toml` package, which it loads only when a configuration file exists. If the package is missing, the script stops with the instruction `npm install --save-dev smol-toml` for the current project. Give the user that command and wait for confirmation; do not install it yourself.
 
 The shared network catalogue includes Facebook Pages and Instagram professional accounts. Their publishing transport and account requirements belong to `prepare-link`; environment-name mappings use the existing `[networks.<network>.env]` tables.
 

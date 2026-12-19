@@ -9,6 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import {
@@ -76,6 +77,76 @@ const scriptImports = (source: string): string[] =>
   ].map((match) => match[1] ?? "");
 
 type Result = { problems: string[]; notes: string[] };
+
+// npm packages that a skill script imports. A skill may import a package
+// statically only when its runtime.json declares it (the runtime bootstrapper
+// installs it); otherwise only with a dynamic import() in a file that tells
+// the user how to install it. Type-only imports are erased at run time, and
+// tests are development files, so both are ignored. See AGENTS.md.
+const packageName = (specifier: string): string | undefined => {
+  if (/^(?:\.|\/|node:|[a-z][a-z0-9+.-]*:)/i.test(specifier)) return undefined;
+  const parts = specifier.split("/");
+  const name = specifier.startsWith("@")
+    ? parts.slice(0, 2).join("/")
+    : (parts[0] ?? "");
+  return builtinModules.includes(name) ? undefined : name;
+};
+
+const packageImports = (
+  source: string,
+): { name: string; dynamic: boolean }[] => {
+  const found: { name: string; dynamic: boolean }[] = [];
+  const statics =
+    /^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s*)?["']([^"']+)["']/gm;
+  for (const match of source.matchAll(statics)) {
+    const name = packageName(match[1] ?? "");
+    if (name) found.push({ name, dynamic: false });
+  }
+  for (const match of source.matchAll(
+    /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g,
+  )) {
+    const name = packageName(match[1] ?? "");
+    if (name) found.push({ name, dynamic: true });
+  }
+  return found;
+};
+
+const checkPackageImports = (
+  skillsRoot: string,
+  skill: string,
+  result: Result,
+): void => {
+  const skillRoot = join(skillsRoot, skill);
+  const runtimePath = join(skillRoot, "runtime.json");
+  const declared = new Set(
+    existsSync(runtimePath)
+      ? Object.keys(
+          (
+            JSON.parse(readFileSync(runtimePath, "utf8")) as {
+              packages?: Record<string, string>;
+            }
+          ).packages ?? {},
+        )
+      : [],
+  );
+  for (const file of filesBelow(skillRoot)) {
+    if (!SCRIPT_EXTENSIONS.test(file) || /\.test\.[cm]?[jt]s$/.test(file))
+      continue;
+    const source = readFileSync(join(skillRoot, file), "utf8");
+    for (const { name, dynamic } of packageImports(source)) {
+      if (declared.has(name)) continue;
+      const where = `${skill}/${file}: \`${name}\``;
+      if (!dynamic)
+        result.problems.push(
+          `${where} is imported statically but not declared in ${skill}/runtime.json`,
+        );
+      else if (!source.includes(`npm install --save-dev ${name}`))
+        result.problems.push(
+          `${where} is imported dynamically without an install instruction (npm install --save-dev ${name})`,
+        );
+    }
+  }
+};
 
 // A reference may leave its skill only to reach another installed skill of the
 // same collection; that works when the whole collection is installed, so it is
@@ -182,6 +253,8 @@ const testCollection = (collection: string, workspace: string): Result => {
     }
     for (const skill of expected)
       checkReferences(skillsRoot, skill, result, collectionRoot, "the plugin");
+    for (const skill of expected)
+      checkPackageImports(skillsRoot, skill, result);
     if (problems.length === 0)
       console.log(
         `✓ ${collection}: ${expected.length} skill(s) checked as a plugin (plugin-only, no skills CLI install)`,
@@ -243,6 +316,7 @@ const testCollection = (collection: string, workspace: string): Result => {
       }
     }
     checkReferences(installRoot, skill, result);
+    checkPackageImports(installRoot, skill, result);
   }
 
   if (problems.length === 0)
