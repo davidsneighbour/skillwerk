@@ -140,6 +140,7 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 * [Host integration](plugin/README.md)
 * [Detection rules](resources/detection-rules.md)
 * [Governance and privacy](resources/governance.md)
+* [End-to-end demonstration](resources/end-to-end.md)
 * [Event schema](schemas/event.schema.json)
 * [Finding schema](schemas/finding.schema.json)
 * [Report schema](schemas/report.schema.json)

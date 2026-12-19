@@ -9,6 +9,7 @@ import { loadConfig, projectRoot } from "./config.ts";
 import { detect } from "./detect.ts";
 import {
   engineerContext,
+  resolveSkill,
   storeProposal,
   validateProposal,
   writeFixture,
@@ -203,12 +204,22 @@ async function main(): Promise<void> {
     const transcripts = scanTranscriptsToo
       ? await scanTranscripts(stored)
       : { events: [], read: 0, skipped: [] };
+    // Qualify bare skill names as <collection>/<skill> when exactly one
+    // configured collection has the skill, so that findings match the names
+    // that inspect, engineer, and steward use.
+    const qualified = new Map<string, string | undefined>();
     const events = correlate(
       applyAnnotations(
         [...stored, ...transcripts.events],
         await readAnnotations(config),
       ),
-    );
+    ).map((event) => {
+      if (!event.skill) return event;
+      if (!qualified.has(event.skill))
+        qualified.set(event.skill, resolveSkill(config, event.skill));
+      const skill = qualified.get(event.skill);
+      return skill ? { ...event, skill } : event;
+    });
     const detected = detect(events, config);
     const merged = await mergeFindings(config, detected, {
       eventTimes: new Map(events.map((event) => [event.id, event.timestamp])),

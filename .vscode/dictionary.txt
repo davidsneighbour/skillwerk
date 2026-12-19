@@ -37,6 +37,7 @@ dnbhq
 DNSKEY
 Dockerfiles
 domcontentloaded
+EACCES
 Eeuo
 EROFS
 evilmartians

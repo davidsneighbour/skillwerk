@@ -1,0 +1,22 @@
+{
+  "summary": "State that the skill needs network access, and stop after the first network failure instead of retrying.",
+  "changes": [
+    {
+      "file": "SKILL.md",
+      "change": "Add a prerequisite section: the run needs network access to the npm registry. Add a step: when npm install fails with a network or permission error, stop and report the missing permission.",
+      "evidence": ["$EVIDENCE"]
+    }
+  ],
+  "expectedBenefit": "Runs without network permission end after one failure with a clear message, so the repeated failure does not occur.",
+  "risks": [
+    "Runs behind a registry mirror can report a network error that a retry would fix."
+  ],
+  "applicableRules": [
+    {
+      "level": "rule",
+      "source": "FTL03 Missing prerequisite",
+      "statement": "A skill states the permissions and tools that it needs.",
+      "conflict": false
+    }
+  ]
+}
