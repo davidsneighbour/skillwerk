@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.0](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.4.0...patternbook%2Fv2.5.0) (2026-12-19)
+
+### Feat
+
+* **design-md-audit:** add a DESIGN.md audit and migration skill ([cf7dcd5](https://github.com/davidsneighbour/skillwerk/commit/cf7dcd56a1a09a76ec9f8c82e3522e5a42cf3b10)), references [#205](https://github.com/davidsneighbour/skillwerk/issues/205)
+
 ## [2.4.0](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.3.1...patternbook%2Fv2.4.0) (2026-12-08)
 
 ### Feat
