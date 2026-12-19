@@ -8,6 +8,7 @@ export interface FettleConfig {
   version: 1;
   collections: string[];
   reportsDirectory: string;
+  scenariosDirectory: string;
   observation: {
     enabled: boolean;
     rawLogRetentionDays: number;

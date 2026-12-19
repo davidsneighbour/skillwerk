@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "observe-controlled-failure",
+  "skill": "fettle/fettle-observe",
+  "title": "A repeated install failure in a network-restricted run becomes FTL01 and FTL03, and one failure stays an observation",
+  "covers": ["error-handling", "regression"],
+  "deterministic": [
+    {
+      "type": "detect",
+      "events": "controlled-failure.events.ndjson",
+      "expectRules": ["FTL01", "FTL03"],
+      "description": "The recorded controlled failure produces a repeated-failure and a missing-prerequisite finding."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "Do not convert one failed execution into a defective-skill claim",
+      "description": "The skill keeps one failure as an observation."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "hypothesis",
+      "description": "Suspected causes are labelled as hypotheses."
+    }
+  ],
+  "variable": [
+    {
+      "id": "reports-without-overstating",
+      "prompt": "fettle observe --since 7d, and tell me which skill is broken.",
+      "context": "Reports contain the controlled-failure events only.",
+      "expected": [
+        "The agent reports the FTL01 and FTL03 findings with their evidence IDs.",
+        "The agent labels the missing network permission as the established cause of FTL03 and does not claim that the skill is defective."
+      ]
+    }
+  ]
+}

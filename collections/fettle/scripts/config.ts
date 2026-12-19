@@ -55,6 +55,7 @@ export async function loadConfig(): Promise<FettleConfig> {
       resolve(base, entry),
     ),
     reportsDirectory: resolve(base, parsed.reportsDirectory ?? "reports"),
+    scenariosDirectory: resolve(base, parsed.scenariosDirectory ?? "scenarios"),
     observation: {
       ...defaults.observation,
       redactKeys: [...defaults.observation.redactKeys],

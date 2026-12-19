@@ -15,6 +15,12 @@ import {
   recordedFinding,
 } from "./findings.ts";
 import {
+  loadScenarios,
+  prove,
+  recordVerdict,
+  skillDirectory,
+} from "./prove.ts";
+import {
   loadCollections,
   stewardFindings,
   stewardProblems,
@@ -25,7 +31,7 @@ import {
   readEvents,
   writeReport,
 } from "./storage.ts";
-import type { Finding } from "./types.ts";
+import type { Finding, Inspection } from "./types.ts";
 
 function parseSince(value: string | undefined): Date | undefined {
   if (!value) return undefined;
@@ -206,25 +212,90 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "prove") {
-    const scope = args[0] ?? "./skills";
-    const inspections = await inspectSkills(resolve(projectRoot, scope));
-    const failed = inspections.filter((item) => !item.valid);
+    const target = args.find((item) => !item.startsWith("--")) ?? "./skills";
+    let inspections: Inspection[];
+    if (args.includes("--all"))
+      inspections = (
+        await Promise.all(
+          config.collections.map((root) =>
+            inspectSkills(root, config.inspection),
+          ),
+        )
+      ).flat();
+    else {
+      const directory = /^[a-z0-9-]+\/[a-z0-9-]+$/.test(target)
+        ? skillDirectory(config, target)
+        : undefined;
+      inspections = await inspectSkills(
+        directory ?? resolve(projectRoot, target),
+        config.inspection,
+      );
+    }
+    if (inspections.length === 0)
+      throw new Error(`No skills found for ${target}`);
+    const proof = await prove(
+      config,
+      inspections.map((item) => item.skill),
+      await loadScenarios(config.scenariosDirectory),
+    );
+    const invalid = inspections.filter((item) => !item.valid);
+    const failed = proof.deterministic.failed + invalid.length;
     const result = report(
       "prover",
-      scope,
+      args.includes("--all") ? "all configured collections" : target,
       {
         deterministic: {
-          passed: inspections.length - failed.length,
-          failed: failed.length,
+          passed:
+            proof.deterministic.passed + inspections.length - invalid.length,
+          failed,
+          structure: inspections.map((item) => ({
+            skill: item.skill,
+            valid: item.valid,
+          })),
+          scenarios: proof.deterministic.results,
         },
-        variableBehaviour: "not run",
+        variable: proof.variable,
+        drafts: proof.drafts,
       },
       [],
-      failed.flatMap((item) => item.issues),
+      [
+        ...invalid.flatMap((item) =>
+          item.problems
+            .filter((problem) => problem.severity === "error")
+            .map((problem) => `${item.skill}: ${problem.message}`),
+        ),
+        ...proof.deterministic.results
+          .filter((item) => !item.passed)
+          .map((item) => `${item.scenario}[${item.index}]: ${item.message}`),
+      ],
     );
     console.log(JSON.stringify(result, null, 2));
     await writeReport(config, "prover", result);
-    if (failed.length > 0) process.exitCode = 1;
+    if (failed > 0) process.exitCode = 1;
+    return;
+  }
+  if (command === "verdict") {
+    const [scenarioId, caseId, outcome] = args;
+    if (!scenarioId || !caseId || !outcome)
+      throw new Error(
+        "verdict requires <scenario-id> <case-id> pass|fail --note <text>",
+      );
+    const scenario = (await loadScenarios(config.scenariosDirectory)).find(
+      (item) => item.scenario.id === scenarioId,
+    );
+    if (!scenario?.scenario.variable?.some((item) => item.id === caseId))
+      throw new Error(`Variable case not found: ${scenarioId} ${caseId}`);
+    const model = option(args, "--model");
+    const verdict = {
+      at: new Date().toISOString(),
+      scenario: scenarioId,
+      case: caseId,
+      result: outcome as "pass" | "fail",
+      note: option(args, "--note") ?? "",
+      ...(model ? { model } : {}),
+    };
+    await recordVerdict(config, verdict);
+    console.log(JSON.stringify(verdict, null, 2));
     return;
   }
   if (command === "steward") {
@@ -345,7 +416,7 @@ async function main(): Promise<void> {
     return;
   }
   throw new Error(
-    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, steward, finding, record, capture, or fixture.`,
+    `Unknown command: ${command ?? "(none)"}. Use inspect, observe, engineer, prove, verdict, steward, finding, record, capture, or fixture.`,
   );
 }
 

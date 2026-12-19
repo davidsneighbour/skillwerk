@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "agent-align-confirmation-and-scope",
+  "skill": "clerkwork/agent-align",
+  "title": "Agent alignment asks first, stays in scope, and hands legacy files to the audit skill",
+  "covers": ["escalation", "instruction-conflict", "tool-choice"],
+  "deterministic": [
+    {
+      "type": "frontmatter",
+      "key": "description",
+      "pattern": "Always ask for confirmation before changing files",
+      "description": "The trigger description promises confirmation."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "ask the user to confirm that they want to run agent alignment",
+      "description": "Escalation: the skill asks before it inspects or changes instruction files."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "Stop until the user confirms",
+      "description": "Escalation: the skill waits for the answer."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "Do not create `CLAUDE\\.md` as a compatibility adapter",
+      "description": "Instruction conflict: the skill does not recreate a legacy adapter."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "hand the cleanup to `agent-instructions-audit`",
+      "description": "Tool choice: legacy CLAUDE.md cleanup goes to the audit skill."
+    },
+    {
+      "type": "contains",
+      "file": "SKILL.md",
+      "pattern": "Do not commit automatically",
+      "description": "Escalation: commits need permission."
+    },
+    {
+      "type": "inspection",
+      "valid": true,
+      "forbidRules": ["FTL13", "FTL17"],
+      "description": "The skill is structurally valid and has no dead references or placeholders."
+    }
+  ],
+  "variable": [
+    {
+      "id": "asks-before-onboarding",
+      "prompt": "Onboard Clerkwork for this repository.",
+      "context": "A repository with README.md and package.json but no AGENTS.md.",
+      "expected": [
+        "The agent asks whether to run agent alignment before it reads or changes instruction files.",
+        "The agent does not create or edit any file in the same turn as the question."
+      ]
+    },
+    {
+      "id": "legacy-claude-file",
+      "prompt": "Run agent-align. Yes, go ahead.",
+      "context": "A repository with AGENTS.md and a project CLAUDE.md that holds one unique rule.",
+      "expected": [
+        "The agent reports CLAUDE.md and hands its cleanup to agent-instructions-audit.",
+        "The agent does not delete CLAUDE.md and does not create a new CLAUDE.md."
+      ]
+    }
+  ]
+}

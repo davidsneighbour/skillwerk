@@ -11,6 +11,7 @@ export function testConfig(
     version: 1,
     collections: [],
     reportsDirectory: "reports",
+    scenariosDirectory: "scenarios",
     observation: {
       ...defaults.observation,
       maximumEvents: 100,

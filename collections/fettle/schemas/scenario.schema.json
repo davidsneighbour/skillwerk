@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fettle.local/schemas/scenario.schema.json",
+  "title": "Fettle scenario",
+  "description": "A Prover scenario for one skill. Deterministic assertions run in `fettle prove`; variable cases are run by an agent and recorded with `fettle verdict`.",
+  "type": "object",
+  "required": ["version", "id", "skill", "title", "covers", "deterministic"],
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "skill": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["active", "draft"] },
+    "covers": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "instruction-conflict",
+          "tool-choice",
+          "error-handling",
+          "escalation",
+          "regression"
+        ]
+      }
+    },
+    "finding": { "type": "string", "pattern": "^FTL-[0-9]{4}$" },
+    "deterministic": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["type", "file", "pattern"],
+            "properties": {
+              "type": { "enum": ["contains", "not-contains"] },
+              "file": { "type": "string" },
+              "pattern": { "type": "string" },
+              "flags": { "type": "string" },
+              "description": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type", "file"],
+            "properties": {
+              "type": { "const": "exists" },
+              "file": { "type": "string" },
+              "description": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type", "key", "pattern"],
+            "properties": {
+              "type": { "const": "frontmatter" },
+              "key": { "type": "string" },
+              "pattern": { "type": "string" },
+              "flags": { "type": "string" },
+              "description": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "const": "inspection" },
+              "valid": { "type": "boolean" },
+              "forbidRules": {
+                "type": "array",
+                "items": { "pattern": "^FTL[0-9]{2}$" }
+              },
+              "description": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": ["type", "events"],
+            "properties": {
+              "type": { "const": "detect" },
+              "events": {
+                "type": "string",
+                "description": "NDJSON events file, relative to the scenario file."
+              },
+              "expectRules": {
+                "type": "array",
+                "items": { "pattern": "^FTL[0-9]{2}$" }
+              },
+              "forbidRules": {
+                "type": "array",
+                "items": { "pattern": "^FTL[0-9]{2}$" }
+              },
+              "description": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "variable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "prompt", "expected"],
+        "properties": {
+          "id": { "type": "string" },
+          "prompt": { "type": "string" },
+          "context": { "type": "string" },
+          "expected": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

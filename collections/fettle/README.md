@@ -25,7 +25,8 @@ npm run fettle -- inspect [collection-or-skill | --all]
 npm run fettle -- record < finding.json
 npm run fettle -- observe [--since 7d]
 npm run fettle -- engineer <finding-id>
-npm run fettle -- prove [collection-or-skill]
+npm run fettle -- prove [<collection>/<skill> | collection-path | --all]
+npm run fettle -- verdict <scenario-id> <case-id> pass|fail --note <text> [--model <name>]
 npm run fettle -- steward [--all]
 npm run fettle -- finding list [--status open|resolved]
 npm run fettle -- finding show <finding-id>
@@ -51,6 +52,15 @@ Commands write generated data below `reports/`, which Git ignores.
 }
 ```
 
+### Scenarios
+
+`prove` checks the structure of each selected skill and runs the scenarios for it from `scenarios/<collection>/<skill>/*.json` (see the [scenario schema](schemas/scenario.schema.json)). A scenario has two separate parts:
+
+* Deterministic assertions, which `prove` runs: `contains` and `not-contains` (a pattern in a skill file), `exists`, `frontmatter` (a pattern in a frontmatter value such as `description` or `metadata.version`), `inspection` (validity and forbidden static rules), and `detect` (the rules that a recorded NDJSON event file must or must not produce).
+* Variable cases: a prompt, its context, and the expected behaviour. Fettle does not run them. An agent runs a case and records one verdict per run with `verdict`. The report shows the number of runs and passes for each case; one run is not proof of general behaviour.
+
+`prove` exits with status 1 when a skill is structurally invalid or a deterministic assertion fails. Scenarios with `"status": "draft"` are listed but not run. `covers` names what a scenario tests: `instruction-conflict`, `tool-choice`, `error-handling`, `escalation`, or `regression`.
+
 ### Collection health
 
 `steward` runs the collection rules FTL21 to FTL25 over every configured collection, Fettle included, and stores each problem as a finding. Its report counts skills, open findings of all personas, and problems by rule for each collection.
@@ -67,6 +77,7 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 
 | Setting | Default | Effect |
 | --- | --- | --- |
+| `scenariosDirectory` | `scenarios` | Directory of Prover scenarios. |
 | `collections` | `["./skills"]` | Skills directories that `inspect --all` and `steward` audit. The Skillwerk copy lists all eight collections. When Fettle runs inside a `collections` directory, `steward` notes sibling collections that are missing from this list. |
 | `observation.enabled` | `true` | Turns event capture on or off. |
 | `observation.rawLogRetentionDays` | `7` | Raw event files older than this number of days are deleted. The first capture of a day and every `observe` run apply it. |
@@ -91,5 +102,6 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 * [Event schema](schemas/event.schema.json)
 * [Finding schema](schemas/finding.schema.json)
 * [Report schema](schemas/report.schema.json)
+* [Scenario schema](schemas/scenario.schema.json)
 
 The original concept plan and its open work are tracked in [#38](https://github.com/davidsneighbour/skillwerk/issues/38).
