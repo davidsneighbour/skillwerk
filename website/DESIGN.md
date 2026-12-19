@@ -247,7 +247,7 @@ Two engraved scenes in `src/assets/flourishes/` decorate the space that pages le
 
 `study-table.png` stands under the footer on every page, at the width of the layout. `src/components/PageFlourishes.astro` renders it. Its table runs off the bottom edge, so it sits on the bottom of the page. A short horizontal mask fades the cut ends of the table.
 
-`gathering.png` fills the empty reading area on the 404 page. Its figures also appear in the study table, so the 404 page sets `table={false}` on the layout to leave out the table.
+`gathering.png` fills the empty reading area on the 404 page. The 404 page sets `table={false}` on the layout to leave out the study table.
 
 Both flourishes are decorative: they have empty alternative text, and the study table is hidden from assistive technology. They render with Astro's `<Picture>` as AVIF with a WebP fallback. The study table loads lazily.
 
