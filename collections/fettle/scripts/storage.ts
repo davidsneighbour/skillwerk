@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import {
   appendFile,
   mkdir,
+  readdir,
   readFile,
   rename,
+  rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -21,28 +24,44 @@ export function fingerprint(...parts: Array<string | undefined>): string {
     .slice(0, 20);
 }
 
-export async function appendEvent(
+const eventFilePattern = /^(\d{4}-\d{2}-\d{2})\.ndjson$/;
+const dayInMilliseconds = 86_400_000;
+
+/** The oldest day (YYYY-MM-DD, UTC) whose raw event file is still retained. */
+export function retentionCutoff(
   config: FettleConfig,
-  event: FettleEvent,
-): Promise<void> {
-  const path = reportsPath(
-    config,
-    "events",
-    `${event.timestamp.slice(0, 10)}.ndjson`,
+  now = new Date(),
+): string {
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
   );
-  await mkdir(dirname(path), { recursive: true });
-  await appendFile(path, `${JSON.stringify(event)}\n`, {
-    encoding: "utf8",
-    mode: 0o600,
-  });
+  return new Date(
+    today - config.observation.rawLogRetentionDays * dayInMilliseconds,
+  )
+    .toISOString()
+    .slice(0, 10);
 }
 
-export async function readEvents(
+async function fileSize(path: string): Promise<number | undefined> {
+  try {
+    return (await stat(path)).size;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+/**
+ * Deletes raw event files older than observation.rawLogRetentionDays and
+ * returns the names of the deleted files. Other files are left alone.
+ */
+export async function pruneEvents(
   config: FettleConfig,
-  since?: Date,
-): Promise<FettleEvent[]> {
+  now = new Date(),
+): Promise<string[]> {
   const directory = reportsPath(config, "events");
-  const { readdir } = await import("node:fs/promises");
   let names: string[];
   try {
     names = await readdir(directory);
@@ -50,15 +69,92 @@ export async function readEvents(
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   }
+  const cutoff = retentionCutoff(config, now);
+  const expired = names.filter((name) => {
+    const day = name.match(eventFilePattern)?.[1];
+    return day !== undefined && day < cutoff;
+  });
+  for (const name of expired)
+    await rm(resolve(directory, name), { force: true });
+  return expired.sort();
+}
+
+/**
+ * Appends one event to the file of its day. The first event of a new day
+ * also prunes expired files, so capture stays cheap. A day file stops growing
+ * at observation.maximumEventFileBytes: the event that would cross the limit
+ * is replaced by one capture-limit marker, and later events of that day are
+ * dropped. Returns false when the event was not stored.
+ */
+export async function appendEvent(
+  config: FettleConfig,
+  event: FettleEvent,
+  now = new Date(),
+): Promise<boolean> {
+  const path = reportsPath(
+    config,
+    "events",
+    `${event.timestamp.slice(0, 10)}.ndjson`,
+  );
+  await mkdir(dirname(path), { recursive: true });
+  const size = await fileSize(path);
+  if (size === undefined) await pruneEvents(config, now);
+  const limit = config.observation.maximumEventFileBytes;
+  if ((size ?? 0) >= limit) return false;
+  let line = `${JSON.stringify(event)}\n`;
+  let stored = true;
+  if ((size ?? 0) + Buffer.byteLength(line) > limit) {
+    const marker: FettleEvent = {
+      id: `${event.id}-limit`,
+      timestamp: event.timestamp,
+      host: event.host,
+      executionId: event.executionId,
+      kind: "capture-limit",
+      outcome: "unknown",
+      operation: "capture-limit",
+      data: { maximumEventFileBytes: limit },
+    };
+    line = `${JSON.stringify(marker)}\n`;
+    stored = false;
+  }
+  await appendFile(path, line, { encoding: "utf8", mode: 0o600 });
+  return stored;
+}
+
+/**
+ * Reads retained events, oldest first. Files older than the retention period
+ * and lines that are not valid JSON (for example a write that a killed hook
+ * left incomplete) are skipped. Returns at most observation.maximumEvents
+ * events, keeping the newest.
+ */
+export async function readEvents(
+  config: FettleConfig,
+  since?: Date,
+  now = new Date(),
+): Promise<FettleEvent[]> {
+  const directory = reportsPath(config, "events");
+  let names: string[];
+  try {
+    names = await readdir(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+  const cutoff = retentionCutoff(config, now);
   const events: FettleEvent[] = [];
-  for (const name of names
-    .filter((value) => value.endsWith(".ndjson"))
-    .sort()) {
+  for (const name of names.sort()) {
+    const day = name.match(eventFilePattern)?.[1];
+    if (day === undefined || day < cutoff) continue;
     const lines = (await readFile(resolve(directory, name), "utf8"))
       .split("\n")
       .filter(Boolean);
     for (const line of lines) {
-      const event = JSON.parse(line) as FettleEvent;
+      let event: FettleEvent;
+      try {
+        event = JSON.parse(line) as FettleEvent;
+      } catch {
+        continue;
+      }
       if (!since || new Date(event.timestamp) >= since) events.push(event);
     }
   }

@@ -3,22 +3,10 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { detect } from "../scripts/detect.ts";
-import type { FettleConfig, FettleEvent } from "../scripts/types.ts";
+import type { FettleEvent } from "../scripts/types.ts";
+import { testConfig } from "./helpers.ts";
 
-const config: FettleConfig = {
-  version: 1,
-  collections: [],
-  reportsDirectory: "reports",
-  observation: {
-    enabled: true,
-    rawLogRetentionDays: 7,
-    maximumEvents: 100,
-    redactKeys: [],
-  },
-  detection: { repetitionThreshold: 2, overheadToolCallThreshold: 30 },
-  github: { publication: "propose" },
-  automaticSkillModification: false,
-};
+const config = testConfig();
 
 test("controlled failure produces repeated-failure and prerequisite findings", async () => {
   const contents = await readFile(

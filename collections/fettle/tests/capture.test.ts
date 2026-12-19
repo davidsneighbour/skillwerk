@@ -1,22 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normaliseEvent, redact } from "../scripts/capture.ts";
-import type { FettleConfig } from "../scripts/types.ts";
+import { testConfig } from "./helpers.ts";
 
-const config: FettleConfig = {
-  version: 1,
-  collections: [],
-  reportsDirectory: "reports",
-  observation: {
-    enabled: true,
-    rawLogRetentionDays: 7,
-    maximumEvents: 100,
-    redactKeys: ["token", "password"],
-  },
-  detection: { repetitionThreshold: 2, overheadToolCallThreshold: 30 },
-  github: { publication: "propose" },
-  automaticSkillModification: false,
-};
+const config = testConfig();
 
 test("redact removes nested configured secrets", () => {
   assert.deepEqual(

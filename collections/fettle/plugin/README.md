@@ -16,4 +16,4 @@ The adapter accepts arbitrary host payloads, normalises known fields, redacts co
 
 ## Failure policy
 
-Capture is bounded by `observation.maximumEvents`. Hook failures are diagnostics only. Fettle does not block the host, publish GitHub issues, or modify skills automatically.
+Capture is bounded: payload strings are cut to `observation.maximumFieldLength`, one day's event file stops at `observation.maximumEventFileBytes`, and files older than `observation.rawLogRetentionDays` are deleted. Hook failures are diagnostics only. Fettle does not block the host, publish GitHub issues, or modify skills automatically.

@@ -8,6 +8,7 @@ import { detect } from "./detect.ts";
 import {
   appendEvent,
   mergeFindings,
+  pruneEvents,
   readEvents,
   readFindings,
   writeReport,
@@ -80,6 +81,7 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "observe") {
+    const pruned = await pruneEvents(config);
     const sinceIndex = args.indexOf("--since");
     const events = await readEvents(
       config,
@@ -96,6 +98,11 @@ async function main(): Promise<void> {
         open: findings.filter((item) => item.status === "open").length,
       },
       detected,
+      pruned.length > 0
+        ? [
+            `Removed ${pruned.length} expired raw event file(s): ${pruned.join(", ")}.`,
+          ]
+        : [],
     );
     console.log(JSON.stringify(result, null, 2));
     await writeReport(config, "observer", result);

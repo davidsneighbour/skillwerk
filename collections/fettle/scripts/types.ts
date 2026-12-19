@@ -17,6 +17,8 @@ export interface FettleConfig {
     enabled: boolean;
     rawLogRetentionDays: number;
     maximumEvents: number;
+    maximumEventFileBytes: number;
+    maximumFieldLength: number;
     redactKeys: string[];
   };
   detection: {

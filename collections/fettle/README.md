@@ -31,6 +31,24 @@ npm run fettle -- capture <host> <event-name>
 
 Commands write generated data below `reports/`, which Git ignores. Observation never grants permission to edit a skill or publish an issue.
 
+## Configuration
+
+Fettle reads `fettle.json` from the collection root. To use a different file, for example a project-level override, set `FETTLE_CONFIG` to its path. Relative paths in the file resolve against the directory of the file. Values that the file does not set use these defaults:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `observation.enabled` | `true` | Turns event capture on or off. |
+| `observation.rawLogRetentionDays` | `7` | Raw event files older than this number of days are deleted. The first capture of a day and every `observe` run apply it. |
+| `observation.maximumEventFileBytes` | `5000000` | Maximum size of one day's event file. When the limit is reached, Fettle writes one `capture-limit` marker and drops the other events of that day. |
+| `observation.maximumFieldLength` | `2000` | Longer strings in a captured payload are cut before storage. |
+| `observation.maximumEvents` | `10000` | Maximum number of events that one analysis reads, newest first. |
+| `observation.redactKeys` | secret-like keys | Payload keys whose values are replaced with `[REDACTED]`, at any depth. |
+| `detection.repetitionThreshold` | `2` | Occurrences needed before a repeated pattern becomes a finding. |
+| `detection.overheadToolCallThreshold` | `30` | Events per execution above which FTL08 reports overhead. |
+| `github.publication` | `propose` | Issue publication mode. |
+
+`automaticSkillModification` must be `false`. Fettle refuses to run with any other value.
+
 ## Documentation
 
 * [Host integration](plugin/README.md)
