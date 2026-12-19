@@ -22,6 +22,7 @@ export const defaults = {
   detection: {
     repetitionThreshold: 2,
     overheadToolCallThreshold: 30,
+    overlapThreshold: 0.5,
   },
   inspection: {
     maximumLines: 500,

@@ -19,6 +19,7 @@ export interface FettleConfig {
   detection: {
     repetitionThreshold: number;
     overheadToolCallThreshold: number;
+    overlapThreshold: number;
   };
   inspection: {
     maximumLines: number;

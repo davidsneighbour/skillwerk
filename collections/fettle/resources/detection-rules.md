@@ -30,6 +30,16 @@ Some problems need judgement, not pattern matching. The `fettle-inspect` skill r
 * `FTL18` — unclear or conflicting instructions. Two steps require incompatible actions, or a step cannot be followed without guessing.
 * `FTL19` — authority hierarchy conflict. The skill tells the agent to override a dogma or rule, or to resolve a conflict silently, against `dogma > rule > instruction`.
 
+## Collection rules
+
+`fettle steward` audits all configured collections, Fettle included, and stores each problem as a finding with source `steward`. It resolves its findings when a later audit no longer finds them. The owner of a finding is the collection in its `affectedSkill`.
+
+* `FTL21` — duplicate skill name (error). Two skills in the configured collections use the same `name`.
+* `FTL22` — cross-collection dependency. A runtime import or sourced script that resolves into a sibling collection is an error, because collections must install on their own. A Markdown link into a sibling collection, or a `collections/<other>/` repository path, is a warning.
+* `FTL23` — overlapping skill responsibility (warning, hypothesis). Two descriptions share at least `detection.overlapThreshold` of their content words (Jaccard similarity). Compare the instructions before recommending consolidation.
+* `FTL24` — orphan resource (warning). A file in a skill's `references/`, `resources/`, `assets/`, `examples/`, `templates/`, `instructions/`, or `rules/` directory is not named by any other file of the skill. Test files are not counted.
+* `FTL25` — unregistered or obsolete skill. A skill that `skills.sh.json` or the Claude marketplace does not list is an error. A description that marks the skill as deprecated, obsolete, or superseded, and a skill directory without `SKILL.md`, are warnings.
+
 ## Evidence and causality
 
 One failure is an observation, not a defective skill. Findings say `hypothesis` when evidence supports correlation but not causation.

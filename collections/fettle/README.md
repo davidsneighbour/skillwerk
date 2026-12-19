@@ -51,6 +51,10 @@ Commands write generated data below `reports/`, which Git ignores.
 }
 ```
 
+### Collection health
+
+`steward` runs the collection rules FTL21 to FTL25 over every configured collection, Fettle included, and stores each problem as a finding. Its report counts skills, open findings of all personas, and problems by rule for each collection.
+
 ### Finding lifecycle
 
 A finding is `open` or `resolved`. A detection that matches an open finding by fingerprint updates that finding and keeps its ID. Resolve a finding when a verified change fixes it, and give the change as `--ref`. When `observe` later finds evidence that is newer than the resolution, it reopens the finding as an FTL07 regression with the same ID, keeps the first rule in `originalRule`, and records the change in `history`. `delete` removes a finding; its ID is not used again.
@@ -72,6 +76,7 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 | `observation.redactKeys` | secret-like keys | Payload keys whose values are replaced with `[REDACTED]`, at any depth. |
 | `detection.repetitionThreshold` | `2` | Occurrences needed before a repeated pattern becomes a finding. |
 | `detection.overheadToolCallThreshold` | `30` | Events per execution above which FTL08 reports overhead. |
+| `detection.overlapThreshold` | `0.5` | Description similarity from which FTL23 reports overlapping skills. |
 | `inspection.maximumLines` | `500` | `SKILL.md` line count above which FTL16 warns. |
 | `inspection.maximumEstimatedTokens` | `5000` | Estimated `SKILL.md` token count above which FTL16 warns. |
 | `github.publication` | `propose` | Issue publication mode. |

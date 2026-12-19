@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { inspectionFindings, inspectSkills } from "./audit.ts";
 import { normaliseEvent } from "./capture.ts";
-import { collectionName, unlistedCollections } from "./collections.ts";
+import { unlistedCollections } from "./collections.ts";
 import { loadConfig, projectRoot } from "./config.ts";
 import { detect } from "./detect.ts";
 import {
@@ -14,6 +14,11 @@ import {
   readFindings,
   recordedFinding,
 } from "./findings.ts";
+import {
+  loadCollections,
+  stewardFindings,
+  stewardProblems,
+} from "./steward.ts";
 import {
   appendEvent,
   pruneEvents,
@@ -223,31 +228,36 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "steward") {
-    const collections = await Promise.all(
-      config.collections.map(async (root) => ({
-        name: collectionName(root),
-        root,
-        found: existsSync(root),
-        skills: await inspectSkills(root),
-      })),
+    const collections = await loadCollections(config.collections);
+    const problems = stewardProblems(
+      collections,
+      config.detection.overlapThreshold,
     );
-    const names = collections.flatMap((collection) =>
-      collection.skills.map((skill) => skill.name),
-    );
-    const duplicates = [
-      ...new Set(names.filter((name, index) => names.indexOf(name) !== index)),
-    ];
+    const merged = await mergeFindings(config, stewardFindings(problems), {
+      scope: {
+        source: "steward",
+        skills: new Set([
+          ...collections.flatMap((collection) =>
+            collection.skills.map((skill) => skill.skill),
+          ),
+          ...problems.map((problem) => problem.skill),
+        ]),
+      },
+    });
     const notes = [
-      ...collections
-        .filter((collection) => !collection.found)
-        .map(
-          (collection) => `Configured collection not found: ${collection.root}`,
-        ),
+      ...config.collections
+        .filter((root) => !existsSync(root))
+        .map((root) => `Configured collection not found: ${root}`),
       ...(await unlistedCollections(config)).map(
         (name) =>
           `Collection ${name} has skills but is not configured in fettle.json.`,
       ),
+      "Overlap (FTL23) compares descriptions only. Treat it as a lead and compare the instructions before recommending consolidation.",
     ];
+    const open = merged.findings.filter(
+      (finding) =>
+        finding.status === "open" && finding.affectedSkill !== undefined,
+    );
     const result = report(
       "steward",
       args.includes("--all")
@@ -258,11 +268,34 @@ async function main(): Promise<void> {
           name: collection.name,
           path: collection.root,
           skills: collection.skills.length,
+          openFindings: open.filter((finding) =>
+            finding.affectedSkill?.startsWith(`${collection.name}/`),
+          ).length,
+          problems: Object.fromEntries(
+            [
+              ...Map.groupBy(
+                problems.filter((problem) =>
+                  problem.skill.startsWith(`${collection.name}/`),
+                ),
+                (problem) => problem.rule,
+              ),
+            ].map(([rule, group]) => [rule, group.length]),
+          ),
         })),
-        totalSkills: names.length,
-        duplicateNames: duplicates,
+        totalSkills: collections.reduce(
+          (total, collection) => total + collection.skills.length,
+          0,
+        ),
+        errors: problems.filter((problem) => problem.severity === "error")
+          .length,
+        warnings: problems.filter((problem) => problem.severity === "warning")
+          .length,
+        opened: merged.opened.map((item) => item.id),
+        resolved: merged.resolved.map((item) => item.id),
       },
-      [],
+      merged.findings.filter(
+        (finding) => finding.source === "steward" && finding.status === "open",
+      ),
       notes,
     );
     console.log(JSON.stringify(result, null, 2));
