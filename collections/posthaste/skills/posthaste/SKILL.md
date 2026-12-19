@@ -2,7 +2,7 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set, show the Posthaste setup overview with `info`, and check system and project requirements with `doctor`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), or asks whether the system meets the Posthaste requirements, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "2.1.1"
+  version: "2.1.2"
   state: "experimental"
 ---
 
@@ -62,7 +62,7 @@ Add `--offline` to skip the version lookups and the online token checks, or `--t
 
 The checks cover these areas:
 
-1. **Dependencies**: Node.js (22.18 or later on the 22 line, or 24.2 or later), npx, the pinned Crosspost range, Git, OpenSSL (a warning only; it is needed only for an https loopback redirect URI), and the `smol-toml` and `sharp` packages that the scripts import. Online, it also compares the installed versions with the latest releases. A newer version gives a warning, not a failure. Without `smol-toml`, the doctor stops after the dependency checks, because every other check loads the configuration.
+1. **Dependencies**: Node.js (22.18 or later on the 22 line, or 24.2 or later), npx, the pinned Crosspost range, Git, OpenSSL (a warning only; it is needed only for an https loopback redirect URI), the `smol-toml` and `sharp` packages that the scripts import, and the `posthaste-config` skill, whose configuration code the `prepare-link` and `refresh-token` scripts import from the same skills directory. Online, it also compares the installed versions with the latest releases. A newer version gives a warning, not a failure. Without `smol-toml` or `posthaste-config`, the doctor stops after the dependency checks, because every other check loads the configuration.
 2. **Configuration**: the merged configuration loads without errors or warnings, and the project is set up (`.posthaste.toml` with `[credentials].use_global`).
 3. **Environment**: each dotenv file that Posthaste reads for this project exists with mode `0600`. Missing variables show in the network checks.
 4. **Workspace**: the workspace (by default `.posthaste/`) exists, the user can read and write it, and no one else can write it.

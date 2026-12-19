@@ -2,7 +2,7 @@
 name: refresh-token
 description: Create or refresh OAuth credentials for the prepare-link direct publishers on Reddit, Threads, and Tumblr, through a local loopback server or the shared hosted callback page, without printing tokens. Use when a network is missing its token values, when a Threads or Tumblr token has expired or is close to expiry, when a Reddit grant lacks scopes, or when the user asks to set up or renew credentials for one of these networks.
 metadata:
-  version: "2.1.1"
+  version: "2.1.2"
   state: "experimental"
 ---
 
@@ -41,6 +41,10 @@ The helper enforces these checks:
 * network-specific options are accepted only for their network
 * a set-up project: it stops unless the project has a `.posthaste.toml` that sets `[credentials].use_global`
 * a target dotenv file that Git ignores: it refuses to write credentials into a repository file that Git would commit
+
+## Requirements
+
+The helper imports shared configuration code from the `posthaste-config` skill, so it must be installed in the same skills directory as `refresh-token`. Installing the whole collection does this. Without it, the helper stops with `ERR_MODULE_NOT_FOUND` for a path that contains `posthaste-config`. The `prepare-link` doctor reports the missing skill and the install command. Do not install skills yourself; give the user the command and wait for confirmation.
 
 ## Configuration
 

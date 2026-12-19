@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.2.1"
+  version: "2.3.0"
   state: "experimental"
 ---
 
@@ -11,6 +11,8 @@ Turn a single URL into one confirmed social post: fetch the page's own metadata 
 ## Resource paths
 
 Resolve `POSTHASTE_RESOURCES` from this skill's actual base directory before running examples. For a Claude installation, this is commonly `POSTHASTE_RESOURCES="$HOME/.claude/skills/prepare-link/resources"`; other installers use a different skills directory. In this repository, use `POSTHASTE_RESOURCES="$PWD/collections/posthaste/skills/prepare-link/resources"`. Do not assume that a consuming project contains `skills/`.
+
+The scripts import shared configuration code from the `posthaste-config` skill, so it must be installed in the same skills directory as `prepare-link`. Installing the whole collection does this. If a script stops with `ERR_MODULE_NOT_FOUND` for a path that contains `posthaste-config`, run the doctor: it reports the missing skill and the install command. Do not install skills yourself; give the user the command and wait for confirmation.
 
 <!-- cspell:ignore getaddrinfo ENOTFOUND EACCES ENOSPC mktemp nsec npub -->
 
@@ -52,7 +54,7 @@ Run the check again directly before delivery when time has passed since the last
 node "$POSTHASTE_RESOURCES/doctor.ts"
 ```
 
-The doctor checks the whole system, not only the networks: Node.js, npx, Crosspost, Git, OpenSSL, `smol-toml`, `sharp`, the configuration and project setup, dotenv file modes, the workspace and its permissions, the Git ignore state of the workspace and the dotenv files, and then this readiness check. It changes nothing and never prints credential values. See the Doctor command in the `posthaste` router for the checks and how to present them.
+The doctor checks the whole system, not only the networks: Node.js, npx, Crosspost, Git, OpenSSL, `smol-toml`, `sharp`, the `posthaste-config` skill, the configuration and project setup, dotenv file modes, the workspace and its permissions, the Git ignore state of the workspace and the dotenv files, and then this readiness check. It changes nothing and never prints credential values. See the Doctor command in the `posthaste` router for the checks and how to present them.
 
 ## Supported networks
 

@@ -11,12 +11,14 @@ import {
   checkIgnoredSecret,
   checkNode,
   checkPackage,
+  checkPosthasteConfig,
   checkSecretFileMode,
   checkWorkspaceDirectory,
   compareVersions,
   type DoctorCheck,
   type DoctorDeps,
   nodeVersionSupported,
+  POSTHASTE_CONFIG_MODULE,
   readinessChecks,
   runDoctor,
   summarise,
@@ -265,4 +267,39 @@ test("the doctor reports an unsafe project without printing secrets", async () =
   assert.equal(status("ignored:.env"), "fail");
   assert.equal(status("ignored:.posthaste"), "fail");
   assert.equal(status("network:mastodon"), "fail");
+});
+
+test("a missing posthaste-config skill is reported and stops before configuration checks", async () => {
+  assert.equal(checkPosthasteConfig(true).status, "pass");
+  const deps: DoctorDeps = {
+    cwd: "/p",
+    home: "/h",
+    nodeVersion: "26.0.0",
+    offline: true,
+    targetNetworks: [],
+    run: () => ({ status: 0, stdout: "1.0.0\n" }),
+    installedPackage: async (name) =>
+      name === "sharp" ? { version: "0.35.5" } : { version: "1.1.0" },
+    latestVersion: async () => assert.fail("offline must not look up versions"),
+    nodeReleases: async () => assert.fail("offline must not look up Node.js"),
+    readiness: () => assert.fail("readiness needs posthaste-config"),
+    posthasteConfigInstalled: () => false,
+  };
+  const checks = await runDoctor(deps);
+  const config = checks.find((c) => c.name === "posthaste-config");
+  assert.equal(config?.status, "fail");
+  assert.match(config?.detail ?? "", /ERR_MODULE_NOT_FOUND/);
+  assert.match(config?.actions?.[0] ?? "", /--skill posthaste-config/);
+  const last = checks.at(-1) as DoctorCheck;
+  assert.equal(last.area, "configuration");
+  assert.equal(last.status, "skip");
+  assert.equal(summarise(checks).healthy, false);
+});
+
+test("the posthaste-config module path points at the sibling skill", () => {
+  assert.ok(
+    fileURLToPath(POSTHASTE_CONFIG_MODULE).endsWith(
+      join("skills", "posthaste-config", "resources", "config.ts"),
+    ),
+  );
 });

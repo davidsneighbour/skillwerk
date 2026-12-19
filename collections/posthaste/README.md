@@ -21,19 +21,23 @@ Posthaste is a collection of reusable AI skills for drafting, adapting, reviewin
 Install the current Posthaste skill set with:
 
 ```bash
-npx skills add davidsneighbour/posthaste --yes
+npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/posthaste/skills --yes
 ```
 
 Install the full skill set together. The skills are intentionally
 interconnected: posting, configuration, voice checks, hashtag retrieval, and
-network token helpers depend on each other for the complete workflow.
+network token helpers depend on each other for the complete workflow. In
+particular, the scripts of `prepare-link` and `refresh-token` import shared
+configuration code from `posthaste-config`, so it must be installed in the same
+skills directory. Without it, those scripts stop with `ERR_MODULE_NOT_FOUND`,
+and the doctor reports the missing skill.
 
 ## Update
 
 Re-run the install command to refresh an existing install:
 
 ```bash
-npx skills add davidsneighbour/posthaste --yes
+npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/posthaste/skills --yes
 ```
 
 Use `--global` when the skills should be available outside the current project.
@@ -53,7 +57,7 @@ Configuration is applied over defaults owned by each skill. Project settings ove
 
 Run `node skills/prepare-link/resources/post-crosspost.ts --info` to see which files were found, the effective values, and where each value came from. The output shows environment variable names, never their values.
 
-Run `node skills/prepare-link/resources/doctor.ts` (or `/posthaste doctor`) to check that the system and the project meet the requirements: Node.js, npx, Git, OpenSSL, the `smol-toml` and `sharp` packages, the project setup, dotenv file modes, the `.posthaste/` workspace and its permissions, Git ignore rules for `.env` and `.posthaste/`, and every network's tokens. It changes nothing and never prints credential values.
+Run `node skills/prepare-link/resources/doctor.ts` (or `/posthaste doctor`) to check that the system and the project meet the requirements: Node.js, npx, Git, OpenSSL, the `smol-toml` and `sharp` packages, the `posthaste-config` skill, the project setup, dotenv file modes, the `.posthaste/` workspace and its permissions, Git ignore rules for `.env` and `.posthaste/`, and every network's tokens. It changes nothing and never prints credential values.
 
 ```mermaid
 ---

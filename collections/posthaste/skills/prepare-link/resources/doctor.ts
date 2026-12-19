@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { constants as fsConstants } from "node:fs";
+import { existsSync, constants as fsConstants } from "node:fs";
 import { access, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -70,6 +70,41 @@ export interface DoctorDeps {
   nodeReleases(): Promise<string[] | undefined>;
   /** JSON report of `post-crosspost.ts --ready`, or a failure message. */
   readiness(args: string[]): { report?: ReadinessReport; error?: string };
+  /** Whether the posthaste-config skill is installed next to this skill. */
+  posthasteConfigInstalled?(): boolean;
+}
+
+/**
+ * The shared configuration modules of the posthaste-config skill. The
+ * prepare-link and refresh-token scripts import them from the sibling skill
+ * directory, so they fail when posthaste-config is not installed beside them.
+ */
+export const POSTHASTE_CONFIG_MODULE = new URL(
+  "../../posthaste-config/resources/config.ts",
+  import.meta.url,
+);
+
+export const POSTHASTE_CONFIG_INSTALL =
+  "npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collections/posthaste/skills --skill posthaste-config --yes";
+
+export function checkPosthasteConfig(installed: boolean): DoctorCheck {
+  if (installed)
+    return {
+      area: "dependencies",
+      name: "posthaste-config",
+      status: "pass",
+      detail: "The posthaste-config skill is installed next to prepare-link.",
+    };
+  return {
+    area: "dependencies",
+    name: "posthaste-config",
+    status: "fail",
+    detail:
+      "The posthaste-config skill is not installed next to prepare-link. prepare-link and refresh-token load their configuration code from it, so their scripts stop with ERR_MODULE_NOT_FOUND.",
+    actions: [
+      `Install the whole Posthaste collection, or add the skill: ${POSTHASTE_CONFIG_INSTALL}`,
+    ],
+  };
 }
 
 /** The parts of the readiness report that the doctor uses. */
@@ -532,6 +567,10 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
     loadable.set(entry.name, Boolean(installed && !installed.loadError));
     checks.push(check);
   }
+  const configInstalled = deps.posthasteConfigInstalled
+    ? deps.posthasteConfigInstalled()
+    : existsSync(fileURLToPath(POSTHASTE_CONFIG_MODULE));
+  checks.push(checkPosthasteConfig(configInstalled));
 
   if (!loadable.get("smol-toml")) {
     checks.push({
@@ -540,6 +579,16 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
       status: "skip",
       detail:
         "Configuration, workspace, credential, and Git checks need smol-toml. Install it, then run the doctor again.",
+    });
+    return checks;
+  }
+  if (!configInstalled) {
+    checks.push({
+      area: "configuration",
+      name: "configuration",
+      status: "skip",
+      detail:
+        "Configuration, workspace, credential, and Git checks need the posthaste-config skill. Install it, then run the doctor again.",
     });
     return checks;
   }
