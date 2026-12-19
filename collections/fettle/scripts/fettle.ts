@@ -8,6 +8,12 @@ import { unlistedCollections } from "./collections.ts";
 import { loadConfig, projectRoot } from "./config.ts";
 import { detect } from "./detect.ts";
 import {
+  engineerContext,
+  storeProposal,
+  validateProposal,
+  writeFixture,
+} from "./engineer.ts";
+import {
   changeFinding,
   type LifecycleAction,
   mergeFindings,
@@ -192,21 +198,62 @@ async function main(): Promise<void> {
     return;
   }
   if (command === "engineer") {
-    const id = args[0];
+    const id = args.find((item) => !item.startsWith("--"));
     if (!id) throw new Error("engineer requires a finding ID");
     const finding = (await readFindings(config)).find((item) => item.id === id);
     if (!finding) throw new Error(`Finding not found: ${id}`);
-    const proposal = {
-      affectedFiles: finding.affectedSkill
-        ? [`${finding.affectedSkill}/SKILL.md`]
-        : [],
-      evidence: finding.evidence,
-      expectedBenefit: `Prevent recurrence of ${finding.title.toLowerCase()}.`,
-      authority:
-        "Proposal only; approval is required before modification or publication.",
-      regressionCriteria: finding.acceptanceCriteria,
-    };
-    const result = report("engineer", id, { proposal }, [finding]);
+    if (args.includes("--store")) {
+      const { proposal, warnings } = await validateProposal(
+        config,
+        finding,
+        await stdinJson(),
+      );
+      const stored = await storeProposal(config, proposal);
+      const result = report(
+        "engineer",
+        id,
+        { proposal: stored },
+        [finding],
+        warnings,
+      );
+      console.log(JSON.stringify(result, null, 2));
+      await writeReport(config, "engineer", result);
+      return;
+    }
+    if (args.includes("--write-fixture")) {
+      const path = await writeFixture(config, finding);
+      console.log(
+        JSON.stringify(
+          { finding: id, scenario: path, status: "draft" },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
+    const context = await engineerContext(
+      config,
+      finding,
+      await readEvents(config),
+    );
+    const result = report(
+      "engineer",
+      id,
+      {
+        skill: context.skill ?? null,
+        evidenceEvents: context.events,
+        missingEvidence: context.missingEvidence,
+        inspection: context.inspection ?? null,
+        storedProposal: context.proposal ?? null,
+        draftScenario: context.draftScenario ?? null,
+        template: context.template,
+      },
+      [finding],
+      [
+        ...context.notes,
+        `Write the proposal from the template and store it with \`fettle engineer ${id} --store < proposal.json\`.`,
+      ],
+    );
     console.log(JSON.stringify(result, null, 2));
     await writeReport(config, "engineer", result);
     return;

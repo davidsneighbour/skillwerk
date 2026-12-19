@@ -24,7 +24,7 @@ The repository root is both a Claude Code plugin and a Codex plugin. Claude Code
 npm run fettle -- inspect [collection-or-skill | --all]
 npm run fettle -- record < finding.json
 npm run fettle -- observe [--since 7d]
-npm run fettle -- engineer <finding-id>
+npm run fettle -- engineer <finding-id> [--store < proposal.json | --write-fixture]
 npm run fettle -- prove [<collection>/<skill> | collection-path | --all]
 npm run fettle -- verdict <scenario-id> <case-id> pass|fail --note <text> [--model <name>]
 npm run fettle -- steward [--all]
@@ -51,6 +51,14 @@ Commands write generated data below `reports/`, which Git ignores.
   "causality": "established"
 }
 ```
+
+### Proposals
+
+`engineer <finding-id>` prepares a proposal. Its report holds the finding, the retained evidence events, the inspection of the affected skill, any stored proposal, a draft regression scenario, and a proposal template. The draft scenario and a copy of the evidence events go to `reports/proposals/`.
+
+The `fettle-engineer` skill writes the proposal (see the [proposal schema](schemas/proposal.schema.json)) and stores it with `engineer <finding-id> --store < proposal.json`. Fettle refuses a proposal that cites evidence the finding does not have, has a change without evidence, names no applicable dogma, rule, or instruction, or has no regression fixture. A proposal that conflicts with a dogma or rule is stored with a warning: that dogma or rule needs its own explicit confirmation. Each finding has one proposal; storing again replaces it and increases `revision`.
+
+`engineer <finding-id> --write-fixture` copies the draft regression scenario into `scenarios/<collection>/<skill>/` with status `draft`, and its evidence events without their raw payloads. Add assertions that describe the fix, review the events file before you commit it, and set the status to `active` when the fix is in place.
 
 ### Scenarios
 
@@ -103,5 +111,6 @@ Fettle reads `fettle.json` from the collection root. To use a different file, fo
 * [Finding schema](schemas/finding.schema.json)
 * [Report schema](schemas/report.schema.json)
 * [Scenario schema](schemas/scenario.schema.json)
+* [Proposal schema](schemas/proposal.schema.json)
 
 The original concept plan and its open work are tracked in [#38](https://github.com/davidsneighbour/skillwerk/issues/38).
