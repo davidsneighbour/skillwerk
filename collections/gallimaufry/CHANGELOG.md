@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.6.0](https://github.com/davidsneighbour/skillwerk/compare/gallimaufry%2Fv2.5.0...gallimaufry%2Fv2.6.0) (2026-12-19)
+
+### Feat
+
+* **distil:** merge interrogate-source into distil with quick and deep modes ([2b2f447](https://github.com/davidsneighbour/skillwerk/commit/2b2f4470b72319df2254267f4dbe6b9ef0c6c81d)), closes [#17](https://github.com/davidsneighbour/skillwerk/issues/17)
+
+### Docs
+
+* correct the collection READMEs for the monorepo ([6bedf20](https://github.com/davidsneighbour/skillwerk/commit/6bedf2096f7c91f26dfb59564aa4a44ee19960fb)), closes [#207](https://github.com/davidsneighbour/skillwerk/issues/207)
+
 ## [2.5.0](https://github.com/davidsneighbour/skillwerk/compare/gallimaufry%2Fv2.4.0...gallimaufry%2Fv2.5.0) (2026-12-08)
 
 ### Feat
