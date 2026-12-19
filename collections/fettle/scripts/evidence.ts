@@ -139,28 +139,146 @@ export function correlate(events: FettleEvent[]): FettleEvent[] {
 const maximumTranscriptBytes = 50_000_000;
 const unknownSkill = /<tool_use_error>Unknown skill: ([^<]+)<\/tool_use_error>/;
 
-/** Transcript directories Fettle may read: Claude Code's projects directory only. */
+/** Transcript directories Fettle may read: Claude Code's projects and Codex's sessions directories only. */
 function transcriptRoots(): string[] {
-  const base = process.env.CLAUDE_CONFIG_DIR ?? resolve(homedir(), ".claude");
-  return [resolve(base, "projects")];
+  const claude = process.env.CLAUDE_CONFIG_DIR ?? resolve(homedir(), ".claude");
+  const codex = process.env.CODEX_HOME ?? resolve(homedir(), ".codex");
+  return [resolve(claude, "projects"), resolve(codex, "sessions")];
+}
+
+/** A failed shell command from a Codex session file. */
+export interface CommandFailure {
+  id: string;
+  executionId: string;
+  timestamp: string;
+  host: string;
+  command: string;
+  exitCode?: number;
+  output: string;
+}
+
+/** The command text as the hook payload shows it: `bash -lc "<cmd>"` becomes `<cmd>`. */
+function commandText(value: unknown): string | undefined {
+  if (typeof value === "string") return value;
+  if (!Array.isArray(value)) return undefined;
+  const parts = value.filter(
+    (item): item is string => typeof item === "string",
+  );
+  if (parts.length !== value.length) return undefined;
+  const [, flag, command] = parts;
+  return parts.length === 3 && flag && command && ["-c", "-lc"].includes(flag)
+    ? command
+    : parts.join(" ");
+}
+
+/**
+ * Reads a failed `CommandExecution` item from one Codex session line. Codex
+ * sends `tool_response` to hooks as plain output without an exit code, so
+ * the session file is the only record that a command failed.
+ */
+function commandFailure(
+  entry: Record<string, unknown>,
+  source: FettleEvent,
+): CommandFailure | undefined {
+  const payload = record(entry.payload);
+  const item = record(payload?.item);
+  if (
+    entry.type !== "event_msg" ||
+    payload?.type !== "item_completed" ||
+    item?.type !== "CommandExecution"
+  )
+    return undefined;
+  const exitCode =
+    typeof item.exit_code === "number" ? item.exit_code : undefined;
+  if (item.status !== "failed" && (exitCode === undefined || exitCode === 0))
+    return undefined;
+  const command = commandText(item.command);
+  if (!command) return undefined;
+  return {
+    id: `transcript-${String(item.id ?? fingerprint(JSON.stringify(item)))}`,
+    executionId: source.executionId,
+    timestamp:
+      typeof entry.timestamp === "string" ? entry.timestamp : source.timestamp,
+    host: source.host,
+    command,
+    ...(exitCode === undefined ? {} : { exitCode }),
+    output:
+      typeof item.aggregated_output === "string" ? item.aggregated_output : "",
+  };
+}
+
+/**
+ * Marks the hook event of each failed command as a failure. A failure
+ * matches the earliest unmatched event of the same execution whose
+ * `tool_input.command` is the same command. A failure without a matching
+ * event becomes a new event. `clean` scrubs and bounds the error text.
+ */
+export function applyCommandFailures(
+  events: FettleEvent[],
+  failures: CommandFailure[],
+  clean: (text: string) => string,
+): FettleEvent[] {
+  const result = events.map((event) => ({ ...event }));
+  const matched = new Set<FettleEvent>();
+  const ordered = [...result].sort((a, b) =>
+    a.timestamp.localeCompare(b.timestamp),
+  );
+  for (const failure of failures) {
+    const error = clean(
+      failure.output.trim() ||
+        `Command failed with exit code ${failure.exitCode ?? "unknown"}`,
+    );
+    const event = ordered.find(
+      (item) =>
+        !matched.has(item) &&
+        item.executionId === failure.executionId &&
+        record(item.data.tool_input)?.command === failure.command,
+    );
+    if (event) {
+      matched.add(event);
+      event.outcome = "failure";
+      event.error = error;
+      continue;
+    }
+    result.push({
+      id: failure.id,
+      timestamp: failure.timestamp,
+      host: failure.host,
+      executionId: failure.executionId,
+      kind: "tool-failure",
+      outcome: "failure",
+      operation: "Bash",
+      error,
+      data: {},
+    });
+  }
+  return result;
 }
 
 /**
  * Reads the transcripts of the given executions and returns one event for
  * each `Unknown skill` error. Claude Code rejects such a call before any tool
- * hook runs, so the transcript is its only record. Only `.jsonl` files below
- * Claude Code's projects directory and below 50 MB are read.
+ * hook runs, so the transcript is its only record. It also returns the failed
+ * shell commands of Codex session files (see `applyCommandFailures`). Only
+ * `.jsonl` files below Claude Code's projects directory or Codex's sessions
+ * directory and below 50 MB are read.
  */
 export async function scanTranscripts(
   events: FettleEvent[],
   roots = transcriptRoots(),
-): Promise<{ events: FettleEvent[]; read: number; skipped: string[] }> {
+): Promise<{
+  events: FettleEvent[];
+  failures: CommandFailure[];
+  read: number;
+  skipped: string[];
+}> {
   const paths = new Map<string, FettleEvent>();
   for (const event of events) {
     const path = event.data.transcript_path;
     if (typeof path === "string" && !paths.has(path)) paths.set(path, event);
   }
   const found: FettleEvent[] = [];
+  const failures: CommandFailure[] = [];
   const skipped: string[] = [];
   let read = 0;
   for (const [path, source] of paths) {
@@ -187,12 +305,21 @@ export async function scanTranscripts(
       crlfDelay: Number.POSITIVE_INFINITY,
     });
     for await (const line of lines) {
-      if (!line.includes("Unknown skill") || !line.includes('"tool_result"'))
+      const command = line.includes('"CommandExecution"');
+      if (
+        !command &&
+        (!line.includes("Unknown skill") || !line.includes('"tool_result"'))
+      )
         continue;
       let entry: Record<string, unknown>;
       try {
         entry = JSON.parse(line) as Record<string, unknown>;
       } catch {
+        continue;
+      }
+      if (command) {
+        const failure = commandFailure(entry, source);
+        if (failure) failures.push(failure);
         continue;
       }
       if (entry.type !== "user") continue;
@@ -225,7 +352,7 @@ export async function scanTranscripts(
       }
     }
   }
-  return { events: found, read, skipped };
+  return { events: found, failures, read, skipped };
 }
 
 export interface Annotation {
@@ -340,6 +467,10 @@ export function coverageNotes(
   if (!events.some((event) => event.data.tool_name === "AskUserQuestion"))
     notes.push(
       "FTL06: no AskUserQuestion events in range, so repeated questions cannot be detected.",
+    );
+  if (!transcriptsScanned && events.some((event) => event.host === "codex"))
+    notes.push(
+      "FTL01 and FTL03: Codex sends tool output to hooks without an exit code (checked with 0.177.4), so its failed commands look successful. Run `observe --transcripts` to read them from the Codex session files.",
     );
   notes.push(
     "FTL02: Claude Code sends no tool event for a call that its permission system blocks (checked with 2.1.348), so heuristics see only denials that a tool reports as an error. Add other conflicts with `fettle tag`.",

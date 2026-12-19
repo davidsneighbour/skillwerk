@@ -4,7 +4,7 @@ Every detector identifies its required evidence. Missing host evidence produces 
 
 ## Runtime rules
 
-* `FTL01` — repeated tool failure. Requires at least the configured number of failed events with the same operation and normalised error.
+* `FTL01` — repeated tool failure. Requires at least the configured number of failed events with the same operation and normalised error. Codex sends tool output to hooks without an exit code, so `observe --transcripts` reads failed commands from the Codex session files (`CommandExecution` items with status `failed` or a non-zero exit code, only `.jsonl` files below `~/.codex/sessions` or `$CODEX_HOME/sessions`). It marks the matching hook event as a failure and adds an event for a failed command without one.
 * `FTL02` — instruction conflict. Requires an event tagged `instruction-conflict:`. Capture adds the tag (as a heuristic) when a tool error says that a hook, policy, rule, or permission blocked or denied the call. Claude Code sends no tool event for a call that its own permission system blocks, so most conflicts need a contextual review that adds the tag with `fettle tag`.
 * `FTL03` — missing prerequisite. Requires a failed event classified as a missing tool, permission, file, or environment setting.
 * `FTL04` — repeated user correction. Requires at least `detection.repetitionThreshold` prompt events tagged `user-correction:` with the same correction pattern for the same skill. Capture tags prompts that start with or contain correction phrases such as "stop", "don't", "that's wrong", "not what I asked", "I said", or "undo" (a heuristic). Correlation attributes the prompt to the most recent skill invocation of its execution.
@@ -15,11 +15,12 @@ Every detector identifies its required evidence. Missing host evidence produces 
 
 ### Evidence sources
 
-Tags come from four sources. Host fields and annotations count as explicit evidence; a finding built only on heuristic tags has causality `hypothesis`.
+Tags and outcomes come from five sources. Host fields and annotations count as explicit evidence; a finding built only on heuristic tags has causality `hypothesis`.
 
 * Host fields: tags in the hook payload.
 * Capture heuristics: rules applied to one hook payload when it is stored.
 * Correlation: rules applied to all events of an execution during `observe`, including skill attribution (`skillAttributed`).
+* Transcripts: with `observe --transcripts`, unknown-skill errors from Claude Code transcripts and failed commands from Codex session files. Stored events are not changed.
 * Annotations: `fettle tag <event-id> <tag> --reason <text>` after a contextual review. Annotations expire with the raw events.
 
 `observe` notes each rule whose evidence the analysed events do not contain.

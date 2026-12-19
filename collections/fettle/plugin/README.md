@@ -42,7 +42,7 @@ The session ends normally with `done`. `reports/events/<date>.ndjson` holds two 
 
 ## Codex CLI
 
-Codex does not accept a `hooks` field in `.codex-plugin/plugin.json` (checked with 0.157.0). Codex CLI 0.177.4 has a stable `hooks` feature (`codex features list`) and loads the Claude-format `hooks/hooks.json` of installed plugins, with `${CLAUDE_PLUGIN_ROOT}` substituted: on the development machine, `~/.codex/config.toml` holds hook trust entries for the hooks files of the hookify and security-guidance plugins. Codex asks you to trust a plugin's hooks before it runs them.
+Codex does not accept a `hooks` field in `.codex-plugin/plugin.json` (checked with 0.157.0). Codex CLI 0.177.4 has a stable `hooks` feature (`codex features list`) and reads hooks files in the Claude Code format: from a trusted project's `.codex/hooks.json` and, judging by the hook trust entries in `~/.codex/config.toml`, from the `hooks/hooks.json` of installed plugins. Codex asks you to trust each hook before it runs it.
 
 Fettle therefore uses one `hooks/hooks.json` for both hosts. Its commands run `capture auto`, which records the host as `claude` or `codex`:
 
@@ -50,9 +50,20 @@ Fettle therefore uses one `hooks/hooks.json` for both hosts. Its commands run `c
 * `codex` when `transcript_path` is below `~/.codex/`, or any `CODEX_` variable is set;
 * `unknown` otherwise.
 
-Codex has no separate failure event, so capture also treats a tool response with a non-zero `exit_code`, `success: false`, or `is_error: true` as a failure, and takes the error text from the response's `stderr`, `error`, or `output`.
+Codex has no failure event, and its `tool_response` is the plain command output without an exit code. Capture still treats a response with a non-zero `exit_code`, `success: false`, or `is_error: true` as a failure, but a Codex hook event cannot show one. Run `observe --transcripts`: it reads the failed commands from the Codex session file in `transcript_path` and marks the matching hook events as failures.
 
-Status on 2026-12-19: host detection for Claude Code is verified live (Claude Code 2.1.348 with `--plugin-dir`). A live Codex capture is not verified yet. Codex ignores project-level hooks in an untrusted project, and trusting a project or installing the plugin changes the global `~/.codex/config.toml`. The Codex payload fields that detection relies on are inferred, not observed.
+### Live check
+
+Checked on 2026-12-20 with Codex CLI 0.177.4. A temporary project held a copy of `hooks/hooks.json` as `.codex/hooks.json`, with each command replaced by a wrapper that kept the raw payload and then ran `capture auto`. Codex ran with `codex exec --trust --dangerously-bypass-hook-trust`.
+
+* Codex ran the `SessionStart`, `UserPromptSubmit`, `PostToolUse`, and `Stop` hooks. It accepted the `PostToolUseFailure` key without a warning and never ran it.
+* Every payload has `session_id`, `transcript_path` (`~/.codex/sessions/<date>/rollout-<time>-<id>.jsonl`), `cwd`, `hook_event_name`, `model`, and `permission_mode`. Tool events add `turn_id`, `tool_name` (`Bash` for shell commands, `apply_patch` for edits), `tool_input.command`, `tool_response` (a string), and `tool_use_id`.
+* Codex set no `CODEX_` variable that identifies a session (only `CODEX_MANAGED_BY_NPM` and `CODEX_MANAGED_PACKAGE_ROOT`, from the npm installation). `transcript_path` identified the host, and all events were recorded as `codex`.
+* A failed `ls ./missing-directory` arrived as a `PostToolUse` event without an exit code. The session file recorded it as a `CommandExecution` with status `failed` and exit code 2. After two runs, `observe --transcripts` read both failures and opened FTL01 with two occurrences.
+* Codex's memory feature started its own background session after a run, and the project hooks recorded it too. Events can therefore include Codex's internal sessions.
+* Capture took 54 ms (median) and 66 ms (95th percentile) over 18 events.
+
+Not checked: Codex running Fettle's hooks from an installed plugin with `${CLAUDE_PLUGIN_ROOT}`, because that needs the plugin installed in Codex.
 
 Integrations without hooks can pipe one JSON object into the adapter:
 

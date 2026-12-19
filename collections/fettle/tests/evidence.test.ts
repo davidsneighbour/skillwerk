@@ -8,6 +8,7 @@ import { detect } from "../scripts/detect.ts";
 import {
   annotate,
   applyAnnotations,
+  applyCommandFailures,
   correlate,
   coverageNotes,
   pruneAnnotations,
@@ -225,4 +226,87 @@ test("coverage notes name rules without evidence", () => {
   assert.ok(notes.some((note) => note.includes("observe --transcripts")));
   assert.ok(notes.some((note) => note.startsWith("FTL06")));
   assert.ok(notes.some((note) => note.startsWith("FTL02")));
+});
+
+test("failed commands in a Codex session file mark the hook event as a failure", async () => {
+  const root = await mkdtemp(join(tmpdir(), "fettle-codex-"));
+  try {
+    const sessions = join(root, "sessions", "2026", "12", "20");
+    await mkdir(sessions, { recursive: true });
+    const transcript = join(sessions, "rollout-demo.jsonl");
+    // The shape that Codex CLI 0.177.4 writes (recorded live, shortened).
+    const completed = (id: string, command: string, exitCode: number) => ({
+      timestamp: "2026-12-19T21:30:42.569Z",
+      type: "event_msg",
+      payload: {
+        type: "item_completed",
+        item: {
+          type: "CommandExecution",
+          id,
+          command: ["/bin/bash", "-lc", command],
+          status: exitCode === 0 ? "completed" : "failed",
+          aggregated_output:
+            exitCode === 0
+              ? "ok\n"
+              : `ls: cannot access '${command}': token=abc123\n`,
+          exit_code: exitCode,
+        },
+      },
+    });
+    await writeFile(
+      transcript,
+      [
+        completed("exec-1", "ls ./missing-directory", 2),
+        completed("exec-2", "echo ok", 0),
+        completed("exec-3", "false", 1),
+      ]
+        .map((line) => JSON.stringify(line))
+        .join("\n"),
+    );
+    // Codex sends tool_response to hooks as plain output, without an exit code.
+    const hook = (command: string, response: string): FettleEvent =>
+      normaliseEvent(
+        "codex",
+        "tool-result",
+        {
+          session_id: "thread",
+          transcript_path: transcript,
+          tool_name: "Bash",
+          tool_input: { command },
+          tool_response: response,
+        },
+        config,
+      );
+    const events = [
+      hook(
+        "ls ./missing-directory",
+        "ls: cannot access './missing-directory'\n",
+      ),
+      hook("echo ok", "ok\n"),
+    ];
+    assert.ok(events.every((event) => event.outcome === "success"));
+    const result = await scanTranscripts(events, [join(root, "sessions")]);
+    assert.equal(result.read, 1);
+    assert.deepEqual(
+      result.failures.map((item) => [item.command, item.exitCode]),
+      [
+        ["ls ./missing-directory", 2],
+        ["false", 1],
+      ],
+    );
+    const corrected = applyCommandFailures(events, result.failures, (text) =>
+      text.replace("abc123", "[REDACTED]"),
+    );
+    assert.equal(corrected[0]?.outcome, "failure");
+    assert.match(corrected[0]?.error ?? "", /\[REDACTED\]/);
+    assert.equal(corrected[1]?.outcome, "success");
+    // A failure without a hook event becomes a new event.
+    assert.equal(corrected.length, 3);
+    assert.equal(corrected[2]?.id, "transcript-exec-3");
+    assert.equal(corrected[2]?.outcome, "failure");
+    // The stored events are not changed.
+    assert.equal(events[0]?.outcome, "success");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

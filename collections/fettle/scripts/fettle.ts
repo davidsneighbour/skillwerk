@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { inspectionFindings, inspectSkills } from "./audit.ts";
-import { normaliseEvent } from "./capture.ts";
+import { normaliseEvent, scrubSecrets } from "./capture.ts";
 import { unlistedCollections } from "./collections.ts";
 import { loadConfig, projectRoot } from "./config.ts";
 import { detect } from "./detect.ts";
@@ -17,6 +17,7 @@ import {
 import {
   annotate,
   applyAnnotations,
+  applyCommandFailures,
   correlate,
   coverageNotes,
   pruneAnnotations,
@@ -203,14 +204,19 @@ async function main(): Promise<void> {
     const scanTranscriptsToo = args.includes("--transcripts");
     const transcripts = scanTranscriptsToo
       ? await scanTranscripts(stored)
-      : { events: [], read: 0, skipped: [] };
+      : { events: [], failures: [], read: 0, skipped: [] };
     // Qualify bare skill names as <collection>/<skill> when exactly one
     // configured collection has the skill, so that findings match the names
     // that inspect, engineer, and steward use.
     const qualified = new Map<string, string | undefined>();
     const events = correlate(
       applyAnnotations(
-        [...stored, ...transcripts.events],
+        applyCommandFailures(
+          [...stored, ...transcripts.events],
+          transcripts.failures,
+          (text) =>
+            scrubSecrets(text).slice(0, config.observation.maximumFieldLength),
+        ),
         await readAnnotations(config),
       ),
     ).map((event) => {
@@ -227,7 +233,7 @@ async function main(): Promise<void> {
     const findings = merged.findings;
     // Day summaries outlive the raw logs. A partial read (--since) would undercount, so skip it then.
     if (sinceIndex < 0)
-      await updateHistory(config, summariseDays(stored, findings));
+      await updateHistory(config, summariseDays(events, findings));
     const result = report(
       "observer",
       sinceIndex >= 0 ? `since ${args[sinceIndex + 1]}` : "all retained events",
@@ -248,7 +254,7 @@ async function main(): Promise<void> {
           : []),
         ...(scanTranscriptsToo
           ? [
-              `Read ${transcripts.read} transcript(s); found ${transcripts.events.length} unknown-skill error(s).`,
+              `Read ${transcripts.read} transcript(s); found ${transcripts.events.length} unknown-skill error(s) and ${transcripts.failures.length} failed Codex command(s).`,
               ...transcripts.skipped.map(
                 (item) => `Transcript skipped: ${item}`,
               ),
