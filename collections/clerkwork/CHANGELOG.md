@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.1.0...clerkwork%2Fv3.2.0) (2026-12-19)
+
+### Feat
+
+* **design-md-audit:** add a DESIGN.md audit and migration skill ([cf7dcd5](https://github.com/davidsneighbour/skillwerk/commit/cf7dcd56a1a09a76ec9f8c82e3522e5a42cf3b10)), references [#205](https://github.com/davidsneighbour/skillwerk/issues/205)
+* **foreman:** track one-time repository upgrades ([f17613b](https://github.com/davidsneighbour/skillwerk/commit/f17613bcd8b4b12a9abd9f6f703bd44f0a08fe83)), closes [#185](https://github.com/davidsneighbour/skillwerk/issues/185)
+
 ## [3.1.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.0.0...clerkwork%2Fv3.1.0) (2026-12-08)
 
 ### Feat
