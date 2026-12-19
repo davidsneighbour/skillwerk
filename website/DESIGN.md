@@ -259,16 +259,16 @@ The top-left home link uses the canonical horizontal book-and-quill SVG with its
 
 ## Paper-theatre header
 
-The home page places a five-plane Victorian paper theatre above the introduction, inside the existing reading column. Text and links stay outside the image. The layers use a 1672:941 coordinate system; the header crops its lower 66 pixels to match the preserved table cutout, giving the visible scene a 1672:875 ratio at every viewport width. The finished footer and 404 flourishes are unchanged.
+The home page places a five-plane Victorian paper theatre above the introduction, inside the existing reading column. Text and links stay outside the image. The layers use a 1672:941 coordinate system; the header crops its lower 66 pixels to match the preserved table cutout, giving the visible scene a 1672:875 ratio at every viewport width. The footer flourish is unchanged.
 
-`src/components/PaperTheatre.astro` assembles the scene from named assets. The supplied HTML prototype was inspected in the earlier chat, but its file was no longer available when implementation resumed. This version recomposes the surviving cropped cutouts rather than embedding or copying that HTML. The factory background comes from the supplied generated architecture PNG; the printing press and phonograph are recovered unchanged from the artwork introduced in commit cf2bcaee72f1. Gathering and study-table images reuse the existing flourish assets without duplicating or editing them.
+`src/components/PaperTheatre.astro` assembles the scene from named assets. The supplied HTML prototype was inspected in the earlier chat, but its file was no longer available when implementation resumed. This version recomposes the surviving cropped cutouts rather than embedding or copying that HTML. The factory background comes from the supplied generated architecture PNG; the printing press and phonograph are recovered unchanged from the artwork introduced in commit cf2bcaee72f1. The gathering image is a full-stage 1672:941 cutout of the council scene, which replaced the earlier, smaller gathering flourish; the 404 page uses the same file. The study-table image reuses the existing flourish asset without duplicating or editing it.
 
 | Order, back to front | Asset under `src/assets/` | Relative motion | Placement |
 | --- | --- | --- | --- |
 | 1 | `paper-theatre/factory-architecture.png` | 0 | Stationary hall, full stage |
-| 2 | `paper-theatre/printing-press.png` | 0.24 | Left edge, full height |
-| 3 | `paper-theatre/phonograph.png` | 0.27 | Upper right |
-| 4 | `flourishes/gathering.png` | 0.58 | Centre, behind the table |
+| 2 | `flourishes/gathering.png` | 0.12 | Centre, 80% of the stage width, behind the press and phonograph |
+| 3 | `paper-theatre/printing-press.png` | 0.24 | Left edge, full height |
+| 4 | `paper-theatre/phonograph.png` | 0.27 | Upper right |
 | 5 | `flourishes/study-table.png` | 1 | Full width, 66 pixels above the stage bottom |
 
 The default depth is 20%, recorded as `data-depth="20"`. It scales the prototype's maximum travel of 2.5% of the stage width, so the front plane moves at most 0.5% of that width horizontally and 0.16% vertically. Every plane has the prototype's 1.065 scale to cover the edges. Generated cutouts repeat some figures; the subtle movement limits visible seams.
