@@ -1,0 +1,4 @@
+interface:
+  display_name: "Configurator"
+  short_description: "Set up and adapt development tool configurations"
+  default_prompt: "Use $configurator to check the current Secretlint configuration."

@@ -41,6 +41,10 @@
   "dictionaries": ["workspace-words"],
   "overrides": [
     {
+      "filename": ["cspell.json", "collections/clerkwork/**"],
+      "words": ["configurator"]
+    },
+    {
       "filename": ["cspell.json", "website/package.json"],
       "words": ["fraunces"]
     },

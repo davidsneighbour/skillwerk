@@ -6,11 +6,11 @@
   "skills": {
     "clerkwork/foreman": {
       "review": {
-        "reviewed_on": "2026-12-10",
+        "reviewed_on": "2026-12-21",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "e11a0845bd46cc36ea38414af07673baf1887dc0",
-        "reviewed_content_hash": "0ad19d29ea5f3fddde7ecc4a6ad2df276724df2b6ea3fb85af818d19c57adbc2",
-        "evidence": "Accepted in chat by Patrick on 2026-12-10; reviewed upgrade procedure, tracking rules, first migration, and validation results; see #185."
+        "reviewed_commit": "3d9097823ccd51619f493633d0dba794bee1be41",
+        "reviewed_content_hash": "69c4c968e8b7911f943b6911ebf43c2d1009c91e3c3b0afd5bbf61b9eb2b2582",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-21; see #218."
       }
     },
     "posthaste/posthaste": {
@@ -213,11 +213,11 @@
     },
     "clerkwork/coadjutor": {
       "review": {
-        "reviewed_on": "2026-12-19",
+        "reviewed_on": "2026-12-21",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "9725b6879c39ed0ef8b97d8f6c9d03ea9dd5ebb7",
-        "reviewed_content_hash": "6ada327eb2dd0a9e60033ea300ba3dd9861cf51660bac2be59d0cfd31bd4277d",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #17."
+        "reviewed_commit": "3d9097823ccd51619f493633d0dba794bee1be41",
+        "reviewed_content_hash": "9543a0fe780dfb8a3468504207d1f619107bd8020d14ea398e419adb6e59ba90",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-21; see #218."
       }
     },
     "apparatus/web-screenshot": {
@@ -276,11 +276,11 @@
     },
     "clerkwork/dnbhq-configs": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-21",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "af0231dcf2aeca145193c02276556dd0879a10e18054330b79523ccdc7894887",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "3d9097823ccd51619f493633d0dba794bee1be41",
+        "reviewed_content_hash": "44fdd2d0a932bc6582628784ca9835993fc113eb8b2a5aa769cc6a25ffe91eab",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-21; see #218."
       }
     },
     "clerkwork/janitor": {

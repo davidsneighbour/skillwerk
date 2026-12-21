@@ -23,6 +23,7 @@
         "./skills/mcp-setup",
         "./skills/agent-instructions-audit",
         "./skills/commit",
+        "./skills/configurator",
         "./skills/cspell-inline",
         "./skills/dependency-maintenance",
         "./skills/janitor",

@@ -21,6 +21,7 @@
       "title": "Repository Maintenance",
       "description": "Skills for simplifying codebases and keeping dependencies, Node versions, and vulnerabilities current.",
       "skills": [
+        "configurator",
         "cspell-inline",
         "dependency-maintenance",
         "janitor",

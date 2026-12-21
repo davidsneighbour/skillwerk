@@ -359,6 +359,7 @@ Registry fields:
 * Repository: `https://github.com/dnbhq/secretlint-config`
 * npm package: `@dnbhq/secretlint-config`
 * Package resource: `resources/packages/other.md`
+* For a targeted Secretlint setup, prefer the separately installable `configurator` skill when available. This registry remains sufficient for a shared-preset audit; verify the package documentation for setup.
 * Removable packages:
   * local secretlint rule sets or ad hoc secret-scanning configuration only when the shared package provides equivalent coverage
 * Predecessors:
@@ -382,16 +383,16 @@ Registry fields:
   * installed package `README.md`
   * installed package `package.json` exports
 * Audit checks:
-  * confirm the shared config is extended by `.secretlintrc.json` (or equivalent)
-  * confirm installed `secretlint` satisfies the package peer dependency
+  * confirm the effective scanner invocation uses the shared rules; the documented `dnb-secretlint` wrapper injects the bundled config unless an explicit config argument is present
+  * verify compatible Node.js and dependency versions; the documented wrapper brings Secretlint and the recommended preset as direct dependencies
   * inspect local rule overrides and ignore patterns
   * check for duplicated inherited rules
 * Migration rules:
   * preserve repository-specific ignore patterns and rule overrides
-  * migrate local secretlint rule sets only after comparing rule coverage
+  * migrate local secretlint rule sets only after comparing rule coverage; pass required local config explicitly to the wrapper in every integration
   * do not weaken or disable secret-detection rules without explicit user approval
 * Validation:
-  * `npx secretlint "**/*"`
+  * run the configured local `lint:secrets` script (or equivalent installed scanner invocation), with masking enabled; do not fetch an absent scanner during validation
 * Coexistence:
   * may coexist with other secret-scanning tools when responsibilities are intentionally separated
 
