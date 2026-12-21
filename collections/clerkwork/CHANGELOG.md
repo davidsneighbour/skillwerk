@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.4.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.3.0...clerkwork%2Fv3.4.0) (2026-12-21)
+
+### Feat
+
+* **configurator:** add a tool-specific configuration skill ([6d0022a](https://github.com/davidsneighbour/skillwerk/commit/6d0022a39c2119a76ba99f2cac9bf3dc01eb7ec7)), closes [#218](https://github.com/davidsneighbour/skillwerk/issues/218)
+
 ## [3.3.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.2.0...clerkwork%2Fv3.3.0) (2026-12-19)
 
 ### Feat
