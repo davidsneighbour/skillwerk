@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.3.2](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.3.1...fettle%2Fv2.3.2) (2026-12-21)
+
+### Fix
+
+* **fettle:** resolve path arguments from the working directory ([4cc275a](https://github.com/davidsneighbour/skillwerk/commit/4cc275ae9e5cdcdc78666424b6140d30b4c3f960)), closes [#215](https://github.com/davidsneighbour/skillwerk/issues/215)
+
+### Chore
+
+* **fettle:** remove the stale collection package-lock.json ([a980953](https://github.com/davidsneighbour/skillwerk/commit/a98095380b9c70d57eab4fb0bec1ec9a8138412e)), closes [#217](https://github.com/davidsneighbour/skillwerk/issues/217)
+
 ## [2.3.1](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.3.0...fettle%2Fv2.3.1) (2026-12-19)
 
 ### Fix
