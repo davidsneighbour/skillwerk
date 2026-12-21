@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.2.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.1.1...posthaste%2Fv3.2.0) (2026-12-21)
+
+### Feat
+
+* **posthaste:** accept an explicit config file in the runtime scripts ([21b3450](https://github.com/davidsneighbour/skillwerk/commit/21b3450e1ccdd81967080759d545d34c55aa2cb8)), closes [#12](https://github.com/davidsneighbour/skillwerk/issues/12)
+
+### Fix
+
+* **posthaste-config:** accept browser.launcher only from global configuration ([6ac8577](https://github.com/davidsneighbour/skillwerk/commit/6ac8577bb22105394d7ca82270bc1005ff36ff9b)), closes [#168](https://github.com/davidsneighbour/skillwerk/issues/168)
+* **posthaste-config:** link the dotenv template under its real name ([19fe9a0](https://github.com/davidsneighbour/skillwerk/commit/19fe9a05f133458a72d301b6b069352000e21648)), closes [#210](https://github.com/davidsneighbour/skillwerk/issues/210)
+
 ## [3.1.1](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.1.0...posthaste%2Fv3.1.1) (2026-12-19)
 
 ### Fix
