@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { updateDotenvContent } from "../../refresh-token/scripts/oauth.ts";
 import { loadPosthasteConfig } from "./config.ts";
 import {
   credentialTrustProblems,
@@ -30,7 +31,11 @@ test("dotenv values drop inline comments and keep other # characters", () => {
     ['"a # b" # note', "a # b"],
     ["'a # b' # note", "a # b"],
     ['"123" # the "main" one', "123"],
-    ['"a\\" # b"', 'a\\" # b'],
+    ['"a\\" # b"', 'a" # b'],
+    ['"a\\$b\\`c\\\\d"', "a$b`c\\d"],
+    ['"C:\\path\\new"', "C:\\path\\new"],
+    ["'a\\$b'", "a\\$b"],
+    ["a\\$b", "a\\$b"],
     ['""', ""],
   ];
   for (const [raw, expected] of cases)
@@ -41,6 +46,24 @@ test("dotenv values drop inline comments and keep other # characters", () => {
           { KEY: expected, NEXT: "1" },
           raw,
         );
+});
+
+test("values that refresh-token writes are read back unchanged", () => {
+  for (const value of [
+    "plain",
+    "x$1y$&",
+    "a\\b",
+    "a\\$b",
+    "ends-with\\",
+    'say "hi"',
+    "a`b`",
+    "it's # one",
+    "\\\\$\"`' #",
+  ])
+    assert.equal(
+      parseDotenv(updateDotenvContent("KEY=old # note", { KEY: value })).KEY,
+      value,
+    );
 });
 
 test("dotenv layers retain global keys and override matching keys", async () => {

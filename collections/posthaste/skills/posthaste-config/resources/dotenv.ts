@@ -222,14 +222,15 @@ export async function assertCredentialTrust(
 /**
  * Remove the quotes and an inline comment. A comment starts at a `#` with
  * white space before it, so `abc#def` and `#abc` are values. Quotes keep a
- * ` #` in the value. Escape sequences stay as they are.
+ * ` #` in the value. Double quotes also undo the escapes that refresh-token
+ * writes, as Bash does: `\\`, `\"`, `\$`, and `` \` ``. Other backslashes stay.
  */
 function parseDotenvValue(raw: string): string {
   const value = raw.trim();
-  const quoted =
-    /^"((?:\\.|[^"\\])*)"(?:\s+#.*)?$/u.exec(value) ??
-    /^'([^']*)'(?:\s+#.*)?$/u.exec(value);
-  if (quoted) return quoted[1] ?? "";
+  const double = /^"((?:\\.|[^"\\])*)"(?:\s+#.*)?$/u.exec(value)?.[1];
+  if (double !== undefined) return double.replace(/\\([\\"$`])/gu, "$1");
+  const single = /^'([^']*)'(?:\s+#.*)?$/u.exec(value)?.[1];
+  if (single !== undefined) return single;
   // Quotes that are not balanced inside, such as "a"b".
   if (
     (value.startsWith('"') && value.endsWith('"')) ||
