@@ -1,4 +1,4 @@
-#!/usr/bin/env -S npx tsx
+#!/usr/bin/env node
 
 import { randomUUID } from "node:crypto";
 import { constants as fsConstants, realpathSync } from "node:fs";
@@ -12,6 +12,7 @@ import {
   resolve,
   sep,
 } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright";
 import sharp from "sharp";
 import yargs from "yargs";
@@ -798,7 +799,11 @@ function normaliseExplicitOutput(
   return trimmed;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// The skill can be installed as a symbolic link, so compare the real paths.
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   try {
     const loaded = await loadConfigLayers();
     const { values } = loaded;

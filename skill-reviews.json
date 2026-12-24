@@ -224,9 +224,9 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "dfbe758185ee9f4c15331460ed8f0eb365c82244",
-        "reviewed_content_hash": "dcab8199ddbbca9734bfde3c0a2f12b0e8ee5f54b52034bbfe948b20396682a2",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #228."
+        "reviewed_commit": "b04ef7f17b10118986cbe75a55aea7ce12df5eb2",
+        "reviewed_content_hash": "466e5e39aa5aabc467af4a3ef33853ff6676ca67b1d748e3a65f3b6620870dc2",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #230."
       }
     },
     "clerkwork/agent-align": {

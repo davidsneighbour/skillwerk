@@ -1,4 +1,15 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, test } from "node:test";
 import {
   getDefaultRuntimeRoot,
@@ -127,5 +138,64 @@ describe("runtimePackageJson", () => {
       playwright: "^1.55.0",
       tsx: "^4.20.0",
     });
+  });
+});
+
+describe("exec", () => {
+  test("loads packages from the runtime, also through a link", () => {
+    const root = mkdtempSync(join(tmpdir(), "apparatus-runtime-"));
+    try {
+      const scripts = join(root, "skill", "scripts");
+      const runtime = join(root, "runtimes", "demo");
+      const installed = join(runtime, "node_modules", "demo-package");
+      mkdirSync(scripts, { recursive: true });
+      mkdirSync(installed, { recursive: true });
+      for (const file of ["runtime.mjs", "runtime-resolve.mjs"])
+        copyFileSync(join(import.meta.dirname, file), join(scripts, file));
+      // The runtime is complete, so the bootstrapper does not run npm.
+      const packages = { "demo-package": "1.0.0" };
+      const manifest = join(root, "skill", "runtime.json");
+      writeFileSync(
+        manifest,
+        JSON.stringify({ schemaVersion: 1, runtime: "demo", packages }),
+      );
+      writeFileSync(
+        join(runtime, "package.json"),
+        JSON.stringify({ dependencies: packages }),
+      );
+      writeFileSync(
+        join(installed, "package.json"),
+        '{"name":"demo-package","type":"module","exports":"./index.js"}',
+      );
+      writeFileSync(
+        join(installed, "index.js"),
+        'export const name = "from the runtime";',
+      );
+      writeFileSync(
+        join(scripts, "demo.ts"),
+        'import { basename } from "node:path";\nimport { name } from "demo-package";\nconst text: string = [basename("a/b"), name, process.argv[2]].join(" ");\nconsole.log(text, (await import("demo-package")).name === name);\n',
+      );
+      symlinkSync(join(root, "skill"), join(root, "link"));
+
+      for (const folder of ["skill", "link"]) {
+        const result = spawnSync(
+          process.execPath,
+          [
+            join(root, folder, "scripts", "runtime.mjs"),
+            "--action=exec",
+            `--manifest=${manifest}`,
+            `--script=${join(root, folder, "scripts", "demo.ts")}`,
+            `--runtime-root=${join(root, "runtimes")}`,
+            "--",
+            "--flag",
+          ],
+          { cwd: root, encoding: "utf8" },
+        );
+        assert.equal(result.status, 0, result.stderr);
+        assert.match(result.stdout, /b from the runtime --flag true/, folder);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
-import { constants as fsConstants } from "node:fs";
+import { constants as fsConstants, realpathSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 const APP_NAME = "apparatus-runtime";
 
@@ -310,22 +311,18 @@ async function ensureRuntime(manifestPath, runtimeRoot) {
 
 async function executeScript(runtimeInfo, scriptPath, passthrough) {
   const resolvedScript = resolve(scriptPath);
-  const tsxBin = join(runtimeInfo.runtimeDir, "node_modules", ".bin", "tsx");
-
-  if (!(await fileExists(tsxBin))) {
-    throw new Error(
-      `Runtime "${runtimeInfo.manifest.runtime}" cannot execute TypeScript because "tsx" is not installed.`,
-    );
-  }
 
   if (!(await fileExists(resolvedScript))) {
     throw new Error(`Script does not exist: ${resolvedScript}`);
   }
 
-  await spawnCommand(tsxBin, [resolvedScript, ...passthrough], {
+  const resolver = new URL("./runtime-resolve.mjs", import.meta.url).href;
+  const args = ["--import", resolver, resolvedScript, ...passthrough];
+  await spawnCommand(process.execPath, args, {
     cwd: process.cwd(),
     env: {
       ...process.env,
+      APPARATUS_RUNTIME_DIR: runtimeInfo.runtimeDir,
       PLAYWRIGHT_BROWSERS_PATH: runtimeInfo.browserRoot,
     },
   });
@@ -368,7 +365,11 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// The skill can be installed as a symbolic link, so compare the real paths.
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   try {
     await main();
   } catch (error) {
