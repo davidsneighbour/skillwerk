@@ -91,7 +91,8 @@
     "skills": {
       "tar": "8.1.5"
     },
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "domutils": "4.1.0"
   },
   "simple-git-hooks": {
     "pre-commit": "npm run --silent validate:staged && npm run --silent lint:staged",
