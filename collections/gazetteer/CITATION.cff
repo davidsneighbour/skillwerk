@@ -5,12 +5,12 @@ authors:
     given-names: "Patrick"
     orcid: "https://orcid.org/0000-0001-6250-2135"
 title: "Gazetteer"
-version: v2.3.1
-date-released: 2026-12-20
+version: v3.0.0
+date-released: 2026-12-24
 url: "https://github.com/davidsneighbour/gazetteer"
 repository-code: "https://github.com/davidsneighbour/gazetteer"
 license: "MIT"
-commit: 60ec59d111c49f16342561ce57a9bf290ab61cc5
+commit: e4fa49157ae338e62a1907fed2fad5e59280eb9b
 keywords:
   - ai
   - skills
