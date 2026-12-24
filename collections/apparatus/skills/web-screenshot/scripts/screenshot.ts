@@ -1,6 +1,7 @@
 #!/usr/bin/env -S npx tsx
 
-import { constants as fsConstants } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { constants as fsConstants, realpathSync } from "node:fs";
 import { access, mkdir, rename, rm } from "node:fs/promises";
 import {
   basename,
@@ -404,6 +405,23 @@ async function findAvailableOutput(filePath: string): Promise<string> {
   );
 }
 
+function isInside(folder: string, target: string): boolean {
+  const path = relative(folder, target);
+  return path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
+
+/** Resolve the links of the deepest part of a path that exists. */
+function realFolder(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch (error) {
+    const parent = dirname(path);
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT" || parent === path)
+      throw error;
+    return resolve(realFolder(parent), basename(path));
+  }
+}
+
 /**
  * A local file can come from a repository that somebody else wrote, so it may
  * select only a folder inside the current one.
@@ -415,8 +433,12 @@ export function assertLocalOutputDir(
   const key = "web_screenshot.output_dir";
   if (provenance[key] !== "project") return;
   const { output_dir } = values.web_screenshot as ScreenshotDefaults;
-  const path = relative(cwd, resolve(cwd, output_dir));
-  if (path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path)) {
+  const target = resolve(cwd, output_dir);
+  // A repository can contain symbolic links, so check the real folder too.
+  if (
+    !isInside(cwd, target) ||
+    !isInside(realpathSync(cwd), realFolder(target))
+  ) {
     throw new Error(
       `Setting ${key} in ${origins[key]} is not allowed: a local file may select only a folder inside the current folder. Use the global configuration or --output-dir for another folder.`,
     );
@@ -657,7 +679,8 @@ export async function takeScreenshot(
 
     const finalUrl = page.url();
     const output = await resolveOutputPath(finalUrl, format, options);
-    temporaryOutput = `${output}.tmp`;
+    // A predictable name could already exist as a link to another file.
+    temporaryOutput = `${output}.${randomUUID()}.tmp`;
     await ensureOutputDirectory(output);
 
     // Playwright's screenshot() only produces "png" or "jpeg" directly; a

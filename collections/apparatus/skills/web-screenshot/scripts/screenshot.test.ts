@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, describe, test } from "node:test";
 import {
   applicableDefaults,
   assertLocalOutputDir,
@@ -79,27 +88,47 @@ describe("applicableDefaults", () => {
 });
 
 describe("assertLocalOutputDir", () => {
-  const check = (output_dir: string, source: "project" | "global") =>
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "screenshot-")));
+  const site = join(root, "site");
+  mkdirSync(join(site, "real"), { recursive: true });
+  mkdirSync(join(root, "outside"));
+  symlinkSync("../outside", join(site, "link"));
+  symlinkSync("real", join(site, "inner"));
+  symlinkSync(site, join(root, "alias"));
+  after(() => rmSync(root, { recursive: true, force: true }));
+
+  const check = (
+    output_dir: string,
+    source: "project" | "global",
+    cwd = site,
+  ) =>
     assertLocalOutputDir(
       {
         collection: "apparatus",
         values: { web_screenshot: { output_dir } },
         provenance: { "web_screenshot.output_dir": source },
-        origins: { "web_screenshot.output_dir": "/work/site/.apparatus.toml" },
+        origins: { "web_screenshot.output_dir": join(cwd, ".apparatus.toml") },
         files: [],
         warnings: [],
       },
-      "/work/site",
+      cwd,
     );
 
   test("keeps a local file inside the current folder", () => {
-    for (const path of ["shots", "./a/../shots", "..shots", "/work/site/x"])
+    for (const path of ["shots", "./a/../shots", "..shots", join(site, "x")])
       assert.doesNotThrow(() => check(path, "project"), path);
-    for (const path of ["..", "../shots", "a/../../shots", "/tmp/shots"])
+    for (const path of ["..", "../shots", "a/../../shots", root])
       assert.throws(() => check(path, "project"), /is not allowed/, path);
   });
 
+  test("follows symbolic links before it accepts a folder", () => {
+    for (const path of ["link", "link/new/folder"])
+      assert.throws(() => check(path, "project"), /is not allowed/, path);
+    assert.doesNotThrow(() => check("inner/new", "project"));
+    assert.doesNotThrow(() => check("new", "project", join(root, "alias")));
+  });
+
   test("lets the global file select any folder", () => {
-    assert.doesNotThrow(() => check("/tmp/shots", "global"));
+    assert.doesNotThrow(() => check(join(root, "outside"), "global"));
   });
 });
