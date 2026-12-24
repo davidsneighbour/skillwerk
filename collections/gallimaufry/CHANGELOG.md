@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.0.0](https://github.com/davidsneighbour/skillwerk/compare/gallimaufry%2Fv2.6.0...gallimaufry%2Fv3.0.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* **config:** a relative path in a global configuration file starts at
+  the folder of that file, not at the project.
+* **config:** unknown configuration keys are errors. The blog skills
+  read [publishing] from .gazetteer.toml instead of [dnb.publishing] from
+  config.toml. baseline-modernise reads [baseline] from .gallimaufry.toml
+  instead of patternbook.json.
+
+### Feat
+
+* **bias-check:** add a skill that finds cognitive biases in a text ([5666790](https://github.com/davidsneighbour/skillwerk/commit/5666790df16066eb16fc92a7747f40c0e8f336c8)), closes [#223](https://github.com/davidsneighbour/skillwerk/issues/223)
+* **config:** add the format version to the schema address ([dc3470e](https://github.com/davidsneighbour/skillwerk/commit/dc3470e31c289566baf9768c6c998ce7eeffc895)), closes [#235](https://github.com/davidsneighbour/skillwerk/issues/235)
+* **config:** resolve paths from the place where they are written ([ea97227](https://github.com/davidsneighbour/skillwerk/commit/ea972270744f185eb1850bcc8c2d40690b6de4dd)), closes [#233](https://github.com/davidsneighbour/skillwerk/issues/233)
+* **config:** use the Skillwerk configuration in three collections ([a3ee9c5](https://github.com/davidsneighbour/skillwerk/commit/a3ee9c5dd1f15f1f749a65f546f9b0e995f4ae30)), references [#224](https://github.com/davidsneighbour/skillwerk/issues/224)
+
+### Fix
+
+* **config:** harden the shared loader and its consumers ([5d7c78d](https://github.com/davidsneighbour/skillwerk/commit/5d7c78da67451c042bd1b67faf9cf4df7da69e81)), closes [#225](https://github.com/davidsneighbour/skillwerk/issues/225)
+
+### Docs
+
+* **config:** move the option lists to the website ([70fc1d8](https://github.com/davidsneighbour/skillwerk/commit/70fc1d8e429cfc80e425696a0f2133938c48ec77)), closes [#228](https://github.com/davidsneighbour/skillwerk/issues/228)
+
 ## [2.6.0](https://github.com/davidsneighbour/skillwerk/compare/gallimaufry%2Fv2.5.0...gallimaufry%2Fv2.6.0) (2026-12-19)
 
 ### Feat
