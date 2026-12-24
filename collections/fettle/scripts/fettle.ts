@@ -493,7 +493,7 @@ async function main(): Promise<void> {
         .map((root) => `Configured collection not found: ${root}`),
       ...(await unlistedCollections(config)).map(
         (name) =>
-          `Collection ${name} has skills but is not configured in fettle.json.`,
+          `Collection ${name} has skills but is not in the configured collections.`,
       ),
       "Overlap (FTL23) compares descriptions only. Treat it as a lead and compare the instructions before recommending consolidation.",
     ];

@@ -14,6 +14,7 @@ Clerkwork is a collection of reusable AI skills reflecting Patrick's engineering
 * [Onboard a repository](#onboard-a-repository)
 * [One-time repository upgrades](#one-time-repository-upgrades)
 * [Shared vocabulary](#shared-vocabulary)
+* [Configuration](#configuration)
 * [Skills](#skills)
 * [Procedures](#procedures)
 * [The cabinet of @davidsneighbour's skills](#the-cabinet-of-davidsneighbours-skills)
@@ -71,6 +72,10 @@ This mechanism handles one-time replacements of repository conventions. Recurrin
 ## Shared vocabulary
 
 All Clerkwork skills use [the shared vocabulary](resources/vocabulary.md), including skills invoked directly. Each installed skill includes a copy, so project and project root always refer to the repository that the current task concerns and its top-level directory. To update the vocabulary, edit the collection-level source and run `node scripts/sync-clerkwork-vocabulary.ts` from the Skillwerk repository root; collection validation checks that all bundled copies match.
+
+## Configuration
+
+Clerkwork has no configuration options at present. See the [Clerkwork options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

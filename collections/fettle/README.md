@@ -135,29 +135,15 @@ Every lifecycle action needs a reason. Resolving or deleting a finding changes o
 
 ## Configuration
 
-Fettle reads `fettle.json` from the collection root. To use a different file, for example a project-level override, set `FETTLE_CONFIG` to its path. Relative paths in the file resolve against the directory of the file. Values that the file does not set use these defaults:
+Set your options in `~/.config/fettle/config.toml`, or in the `[fettle]` table of `~/.config/skillwerk/config.toml`. A project can set the audited collections and the detection and inspection thresholds in `.fettle.toml` or `.skillwerk.toml`. Only global configuration and `FETTLE_CONFIG` can change capture, reports, scenarios, and issue publication, because a repository must not control them.
 
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `scenariosDirectory` | `scenarios` | Directory of Prover scenarios. |
-| `collections` | `["./skills"]` | Skills directories that `inspect --all` and `steward` audit. The Skillwerk copy lists all eight collections. When Fettle runs inside a `collections` directory, `steward` notes sibling collections that are missing from this list. |
-| `observation.enabled` | `true` | Turns event capture on or off. |
-| `observation.rawLogRetentionDays` | `7` | Raw event files older than this number of days are deleted. The first capture of a day and every `observe` run apply it. |
-| `observation.maximumEventFileBytes` | `5000000` | Maximum size of one day's event file. When the limit is reached, Fettle writes one `capture-limit` marker and drops the other events of that day. |
-| `observation.maximumFieldLength` | `2000` | Longer strings in a captured payload are cut before storage. |
-| `observation.maximumEvents` | `10000` | Maximum number of events that one analysis reads, newest first. |
-| `observation.redactKeys` | secret-like keys | Payload keys whose values are replaced with `[REDACTED]`, at any depth. |
-| `detection.repetitionThreshold` | `2` | Occurrences needed before a repeated pattern becomes a finding. |
-| `detection.overheadToolCallThreshold` | `30` | Events per execution above which FTL08 reports overhead. |
-| `detection.overlapThreshold` | `0.5` | Description similarity from which FTL23 reports overlapping skills. |
-| `inspection.maximumLines` | `500` | `SKILL.md` line count above which FTL16 warns. |
-| `inspection.maximumEstimatedTokens` | `5000` | Estimated `SKILL.md` token count above which FTL16 warns. |
-| `github.publication` | `propose` | Issue publication mode: `local`, `propose`, or `automatic`. |
-| `github.repository` | from `gh repo view` | Repository for issues, as `owner/name`. Required for automatic publication. |
-| `github.labels` | none | Labels for created issues. |
-| `github.automatic` | see GitHub issues | Thresholds for automatic publication. |
+The [Fettle options](CONFIGURATION.md) list every setting with its values and default. The [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the files and their order.
 
-`automaticSkillModification` must be `false`. Fettle refuses to run with any other value.
+* The `fettle.json` of the plugin holds the values for the installation. Do not edit it in an installed plugin.
+* `FETTLE_CONFIG` names one more file, which overrides the global and local files. It can be a TOML file, or a JSON file with the names of `fettle.json`, such as `reportsDirectory`. It replaces `fettle.json`.
+* Relative paths start at the folder of the file that sets them.
+* Fettle needs the npm package `smol-toml` only to read TOML files. If it is missing, Fettle shows how to install it.
+* When Fettle runs inside a `collections` directory, `steward` notes sibling collections that are missing from the configured collections.
 
 ## Documentation
 

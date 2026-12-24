@@ -4,6 +4,7 @@ Apparatus is a collection of practical, tool-driven skills for operating browser
 
 * [Install](#install)
 * [Update](#update)
+* [Configuration](#configuration)
 * [Skills](#skills)
 * [Shared runtime](#shared-runtime)
 * [The cabinet of @davidsneighbour's skills](#the-cabinet-of-davidsneighbours-skills)
@@ -41,6 +42,10 @@ For a plugin installation, replace the extracted folder with the new release, th
 claude plugin marketplace update apparatus
 claude plugin update apparatus@apparatus
 ```
+
+## Configuration
+
+Set defaults for screenshots, such as the width, format, and output folder, in `.apparatus.toml` or in the `[apparatus]` table of `.skillwerk.toml`. See the [Apparatus options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

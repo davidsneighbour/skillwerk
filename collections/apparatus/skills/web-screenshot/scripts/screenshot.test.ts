@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { calculateAspectHeight } from "./screenshot.ts";
+import {
+  applicableDefaults,
+  calculateAspectHeight,
+  type ScreenshotDefaults,
+} from "./screenshot.ts";
+import { bundledSchema, schemaDefaults } from "./skillwerk-config.ts";
 
 describe("calculateAspectHeight", () => {
   test("returns undefined when no aspect ratio is given", () => {
@@ -29,5 +34,45 @@ describe("calculateAspectHeight", () => {
   test("rejects a zero or negative ratio component", () => {
     assert.throws(() => calculateAspectHeight(1200, "0:9"), /greater than 0/);
     assert.throws(() => calculateAspectHeight(1200, "16:0"), /greater than 0/);
+  });
+});
+
+describe("applicableDefaults", () => {
+  const defaults = {
+    ...(schemaDefaults(bundledSchema())
+      .web_screenshot as unknown as ScreenshotDefaults),
+    quality: 80,
+  };
+
+  test("keeps configured values without conflicting options", () => {
+    assert.deepEqual(
+      applicableDefaults(defaults, ["--url", "https://example.com"]),
+      defaults,
+    );
+  });
+
+  test("a size option switches off a configured full-page capture", () => {
+    const fullPage = { ...defaults, full_page: true };
+    assert.equal(applicableDefaults(fullPage, []).height, undefined);
+    const sized = applicableDefaults(fullPage, ["--height=600"]);
+    assert.equal(sized.full_page, false);
+    assert.equal(
+      applicableDefaults(defaults, ["--full-page"]).height,
+      undefined,
+    );
+    assert.equal(
+      applicableDefaults(defaults, ["--aspect", "16:9"]).height,
+      undefined,
+    );
+  });
+
+  test("PNG drops the configured quality", () => {
+    for (const argv of [["--format=png"], ["--format", "png"]])
+      assert.equal(applicableDefaults(defaults, argv).quality, undefined);
+    assert.equal(
+      applicableDefaults({ ...defaults, format: "png" }, ["--format", "jpg"])
+        .quality,
+      80,
+    );
   });
 });

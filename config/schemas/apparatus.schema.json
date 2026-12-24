@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/apparatus.schema.json",
+  "title": "Apparatus configuration",
+  "description": "Defaults for the Apparatus skills.",
+  "x-collection": "apparatus",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of the configuration format.",
+      "type": "integer",
+      "const": 1,
+      "x-default": "`1`"
+    },
+    "web_screenshot": {
+      "description": "Defaults of the `web-screenshot` skill.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "output_dir": {
+          "description": "Folder for screenshots with an automatic file name.",
+          "type": "string",
+          "minLength": 1,
+          "default": "screenshots",
+          "x-override": "`--output-dir`"
+        },
+        "format": {
+          "description": "Image format.",
+          "type": "string",
+          "enum": ["webp", "png", "jpg"],
+          "default": "webp",
+          "x-override": "`--format`"
+        },
+        "quality": {
+          "description": "JPEG or WebP quality. Not used for PNG.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-default": "best quality of the format",
+          "x-override": "`--quality`"
+        },
+        "width": {
+          "description": "Viewport width in CSS pixels.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 1200,
+          "x-override": "`--width`"
+        },
+        "height": {
+          "description": "Viewport height in CSS pixels. Not used for a full-page capture.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 800,
+          "x-override": "`--height`, `--aspect`"
+        },
+        "full_page": {
+          "description": "Capture the complete page. `--height`, `--aspect`, or `--selector` switches it off for one run.",
+          "type": "boolean",
+          "default": false,
+          "x-override": "`--full-page`"
+        },
+        "scheme": {
+          "description": "Preferred colour scheme.",
+          "type": "string",
+          "enum": ["light", "dark"],
+          "default": "light",
+          "x-override": "`--scheme`"
+        },
+        "scale": {
+          "description": "Device scale factor, for example `2` for a high-density display.",
+          "type": "number",
+          "minimum": 0.1,
+          "default": 1,
+          "x-override": "`--scale`"
+        },
+        "reduced_motion": {
+          "description": "Reduced-motion preference.",
+          "type": "string",
+          "enum": ["reduce", "no-preference"],
+          "default": "no-preference",
+          "x-override": "`--reduced-motion`"
+        },
+        "animations": {
+          "description": "Allow or stop animations during the capture.",
+          "type": "string",
+          "enum": ["allow", "disabled"],
+          "default": "disabled",
+          "x-override": "`--animations`"
+        },
+        "delay": {
+          "description": "Extra wait before the capture, in milliseconds.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "x-override": "`--delay`"
+        },
+        "scroll_step": {
+          "description": "Scroll step that loads lazy content, in pixels.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 500,
+          "x-override": "`--scroll-step`"
+        },
+        "scroll_delay": {
+          "description": "Wait after each scroll step, in milliseconds.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 250,
+          "x-override": "`--scroll-delay`"
+        },
+        "settle_ms": {
+          "description": "Final wait for a stable page, in milliseconds.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 1000,
+          "x-override": "`--settle-ms`"
+        },
+        "timeout": {
+          "description": "Limit for navigation and readiness checks, in milliseconds.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 120000,
+          "x-override": "`--timeout`"
+        }
+      }
+    }
+  }
+}

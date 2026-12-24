@@ -7,6 +7,7 @@ Idiolect is a collection of reusable AI skills for personal writing voice, plain
 * [AI skills for writing voice and plain language](#ai-skills-for-writing-voice-and-plain-language)
 * [Install](#install)
 * [Update](#update)
+* [Configuration](#configuration)
 * [Skills](#skills)
 * [The cabinet of @davidsneighbour's skills](#the-cabinet-of-davidsneighbours-skills)
 
@@ -43,6 +44,10 @@ For a plugin installation, replace the extracted folder with the new release, th
 claude plugin marketplace update idiolect
 claude plugin update idiolect@idiolect
 ```
+
+## Configuration
+
+Idiolect has no configuration options at present. See the [Idiolect options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

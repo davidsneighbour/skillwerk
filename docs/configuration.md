@@ -1,0 +1,139 @@
+# Skillwerk configuration
+
+This is the complete guide to the configuration of all Skillwerk collections. It describes the files, the order in which they apply, and the rules for their content. Each collection has its own list of options:
+
+| Collection | Options |
+| --- | --- |
+| Apparatus | [Apparatus options](../collections/apparatus/CONFIGURATION.md) |
+| Clerkwork | [Clerkwork options](../collections/clerkwork/CONFIGURATION.md) (none at present) |
+| Fettle | [Fettle options](../collections/fettle/CONFIGURATION.md) |
+| Gallimaufry | [Gallimaufry options](../collections/gallimaufry/CONFIGURATION.md) |
+| Gazetteer | [Gazetteer options](../collections/gazetteer/CONFIGURATION.md) |
+| Idiolect | [Idiolect options](../collections/idiolect/CONFIGURATION.md) (none at present) |
+| Patternbook | [Patternbook options](../collections/patternbook/CONFIGURATION.md) (none at present) |
+| Posthaste | [Posthaste options](../collections/posthaste/CONFIGURATION.md) |
+
+Configuration is optional. Without a file, each skill uses its defaults.
+
+## Files
+
+There are two scopes and two kinds of file. All files are TOML.
+
+| Scope | Skillwerk file, for all collections | Collection file, for one collection |
+| --- | --- | --- |
+| Global, for all your projects | `~/.config/skillwerk/config.toml` | `~/.config/<collection>/config.toml` |
+| Local, for the current folder | `.skillwerk.toml` | `.<collection>.toml` |
+
+The local folder is the folder where the command runs, usually the project root. Parent folders are not searched.
+
+A Skillwerk file has one table for each collection:
+
+```toml
+version = 1
+
+[posthaste.posting]
+default_networks = ["mastodon", "bluesky"]
+
+[gallimaufry.baseline]
+target = "newly"
+```
+
+A collection file has the same options without the name of the collection. This `.posthaste.toml` has the same effect as the first table above:
+
+```toml
+version = 1
+
+[posting]
+default_networks = ["mastodon", "bluesky"]
+```
+
+Use one Skillwerk file, separate collection files, or both.
+
+## Which value applies
+
+From lowest to highest precedence:
+
+1. The defaults of the skill
+2. Global Skillwerk file: `~/.config/skillwerk/config.toml`
+3. Global collection file: `~/.config/<collection>/config.toml`
+4. Local Skillwerk file: `.skillwerk.toml`
+5. Local collection file: `.<collection>.toml`
+6. An explicit file, for commands that accept one, such as `--config <path>` in Posthaste
+7. Environment variables that a collection documents, such as `CROSSPOST_DOTENV`
+8. Command-line options, or your explicit request to the assistant
+
+The scope is stronger than the kind of file: a local Skillwerk file overrides a global collection file. In one scope, the collection file overrides the Skillwerk file.
+
+For example, with these files, Posthaste posts to Bluesky in this project:
+
+| File | Value of `default_networks` |
+| --- | --- |
+| `~/.config/posthaste/config.toml` | `["mastodon"]` |
+| `.skillwerk.toml` | `["linkedin"]` |
+| `.posthaste.toml` | `["bluesky"]` |
+
+With `--to reddit` on the command line, it posts to Reddit.
+
+Tables merge: a file changes only the options that it sets. A single value or an array replaces the earlier one. Arrays are never joined.
+
+## Rules
+
+These rules are the same for every collection. A file that breaks one stops the command with the path of the file and the name of the option. The message never shows the value.
+
+* A missing file is valid. A file with incorrect TOML syntax is an error.
+* Option names use `snake_case`.
+* Unknown options, unknown tables, and unknown collection names are errors.
+* Each value must have the type and range that the option list gives. Text is not converted to a number or a boolean.
+* `version` is optional. Its only valid value is `1`.
+* The names `__proto__`, `constructor`, and `prototype` are not permitted.
+* Never store a password, token, or other credential in a configuration file. Some options hold the name of an environment variable, which is safe.
+* A relative path in a local file starts at the local folder. Use an absolute path or a `~/` path in a global file. Fettle is different: its relative paths start at the folder of the file that sets them.
+
+A command checks the options of its own collection, and the collection names in a Skillwerk file. To check all tables of a Skillwerk file, use the [schema](#schemas) in your editor.
+
+### Restricted options
+
+A local file can come from a repository that you do not control. Therefore, some options are valid only in some files. An option list shows this in the column "Files". For example, only global configuration can select a program to run, such as `browser.launcher` in Posthaste, or change what Fettle records and publishes.
+
+A restricted option in the wrong file is an error. There are two exceptions, both in Posthaste: `hooks` and `credentials.use_global` are ignored with a warning.
+
+## Schemas
+
+Each file format has a JSON Schema in [`config/schemas/`](../config/schemas/). An editor with support for TOML schemas, such as VS Code with the extension "Even Better TOML", can use it for completion and checks. Make this the first line of a Skillwerk file:
+
+```toml
+#:schema https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/skillwerk.schema.json
+```
+
+The option list of each collection shows the line for its own file.
+
+## Show the effective configuration
+
+Skills that read configuration contain the script `skillwerk-config.ts`, in their `scripts/` or `resources/` folder. It prints the effective values, the file that set each value, and the files that it checked:
+
+```sh
+node <skill-directory>/resources/skillwerk-config.ts
+```
+
+It writes nothing. It stops with an error when the configuration is not valid. For Posthaste, `/posthaste-config info` also explains the result.
+
+The script reads TOML with the npm package `smol-toml`, and only when a configuration file exists. If the package is missing, the command stops and shows how to install it.
+
+## Move from earlier formats
+
+| Earlier configuration | Now |
+| --- | --- |
+| `~/.config/posthaste/config.toml` and `.posthaste.toml` | No change of name or format. Unknown options are now errors. Remove `[skills.*]` tables and `auth_site`, which no skill used. |
+| `[dnb.publishing]` in `config.toml` | `[publishing]` in `.gazetteer.toml`, or `[gazetteer.publishing]` in `.skillwerk.toml`. The options have the same names. |
+| `baseline` in `patternbook.json` | `[baseline]` in `.gallimaufry.toml`, or `[gallimaufry.baseline]` in `.skillwerk.toml`. `reportDir` is now `report_dir`. |
+| `fettle.json` and `FETTLE_CONFIG` | Both still work. `FETTLE_CONFIG` can name a JSON file with the earlier names, or a TOML file. It is the explicit file in the order above. |
+
+`.github/clerkwork.toml` is not configuration. Foreman keeps its record of repository upgrades there.
+
+## For developers
+
+* `config/schemas/<collection>.schema.json` is the only source for the options, defaults, and restrictions of a collection.
+* `config/skillwerk-config.ts` is the only source of the loader. Collections install independently, so each skill that reads configuration has a copy of the loader and of its schema. `scripts/config-targets.ts` lists the copies.
+* After a change in `config/`, run `npm run config:sync`. It updates the copies and writes each `CONFIGURATION.md`. `npm run check` fails when a file is outdated. A changed copy also changes the skill, so increase the version of that skill.
+* The loader supports a small set of JSON Schema keywords. `scripts/skillwerk-config.test.ts` rejects other keywords and compares the loader with a full JSON Schema validator.
+* Use the annotation `x-layers` for an option that selects a program, an account, or a place for private data.

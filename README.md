@@ -7,6 +7,7 @@ The repository owns development tooling, validation, maintenance automation, and
 * [Documentation website](website/README.md) (local preview and Netlify build)
 * [Logo and brand assets](.github/assets/images/skillwerk/brand/README.md)
 * [Architecture](ARCHITECTURE.md)
+* [Configuration of all collections](docs/configuration.md)
 * [Manual skill reviews](docs/skill-reviews.md)
 
 ## Collections
@@ -51,6 +52,10 @@ npx skills add https://github.com/davidsneighbour/skillwerk/tree/main/collection
 Fettle is installed only as a Claude Code or Codex plugin, not with the skills CLI, because its hooks and scripts need the whole collection. See [Fettle installation](collections/fettle/README.md#installation).
 
 Each collection remains self-contained. Collection-specific versions use tags such as `clerkwork/v2.0.0`, and release archives contain one collection only.
+
+## Configure the collections
+
+All collections use the same configuration system: global files, local files, and command-line options, in this order. One Skillwerk file can configure every collection, and a collection file such as `.posthaste.toml` overrides it. Read the [complete configuration guide](docs/configuration.md) for the files, the rules, and the options of each collection.
 
 ## Release a collection
 

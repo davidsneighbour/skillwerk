@@ -7,6 +7,7 @@ import { chromium, type Page } from "playwright";
 import sharp from "sharp";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
+import { loadConfigLayers } from "./skillwerk-config.ts";
 
 type ScreenshotFormat = "png" | "jpg" | "webp";
 type ColorScheme = "light" | "dark";
@@ -88,8 +89,51 @@ interface WaitForSettledPageOptions {
 const DEFAULT_HEIGHT = 800;
 const DEFAULT_WIDTH = 1200;
 
+/** The `[web_screenshot]` table of the Apparatus configuration. */
+export interface ScreenshotDefaults {
+  output_dir: string;
+  format: ScreenshotFormat;
+  quality?: number;
+  width: number;
+  height?: number;
+  full_page: boolean;
+  scheme: ColorScheme;
+  scale: number;
+  reduced_motion: ReducedMotion;
+  animations: AnimationMode;
+  delay: number;
+  scroll_step: number;
+  scroll_delay: number;
+  settle_ms: number;
+  timeout: number;
+}
+
+/**
+ * Drop configured values that conflict with an option of this run, because
+ * the command line has the highest precedence.
+ */
+export function applicableDefaults(
+  defaults: ScreenshotDefaults,
+  argv: readonly string[],
+): ScreenshotDefaults {
+  const given = (...names: string[]) =>
+    argv.some((arg) => names.includes(arg.split("=")[0] ?? ""));
+  const result = { ...defaults };
+  if (given("--height", "--aspect", "--selector", "--no-full-page"))
+    result.full_page = false;
+  if (given("--aspect", "--full-page", "--fullPage") || result.full_page)
+    delete result.height;
+  const formatIndex = argv.findIndex((arg) => arg.split("=")[0] === "--format");
+  const format =
+    formatIndex === -1
+      ? result.format
+      : (argv[formatIndex]?.split("=")[1] ?? argv[formatIndex + 1]);
+  if (format === "png") delete result.quality;
+  return result;
+}
+
 /** Build and parse the CLI arguments. Only called when run as the entry script. */
-function parseCliArgs(): CLIArgs {
+function parseCliArgs(defaults: ScreenshotDefaults): CLIArgs {
   return yargs(hideBin(process.argv))
     .scriptName("screenshot")
     .usage("$0 --url <url> [options]")
@@ -103,17 +147,18 @@ function parseCliArgs(): CLIArgs {
       type: "string",
     })
     .option("output-dir", {
-      default: "screenshots",
+      default: defaults.output_dir,
       describe: "Directory for automatically named screenshots",
       type: "string",
     })
     .option("width", {
-      default: DEFAULT_WIDTH,
+      default: defaults.width,
       describe: "Viewport width in CSS pixels",
       type: "number",
     })
     .option("height", {
-      describe: `Viewport height in CSS pixels (default: ${DEFAULT_HEIGHT})`,
+      default: defaults.height,
+      describe: "Viewport height in CSS pixels",
       type: "number",
     })
     .option("aspect", {
@@ -122,7 +167,7 @@ function parseCliArgs(): CLIArgs {
       type: "string",
     })
     .option("full-page", {
-      default: false,
+      default: defaults.full_page,
       describe: "Capture the complete scrollable page",
       type: "boolean",
     })
@@ -132,36 +177,37 @@ function parseCliArgs(): CLIArgs {
     })
     .option("format", {
       choices: ["png", "jpg", "webp"] as const,
-      default: "webp" as const,
+      default: defaults.format,
       describe: "Screenshot format",
     })
     .option("quality", {
+      default: defaults.quality,
       describe: "JPEG/WebP quality from 0 to 100",
       type: "number",
     })
     .option("delay", {
-      default: 0,
+      default: defaults.delay,
       describe: "Extra delay in milliseconds before capture",
       type: "number",
     })
     .option("scheme", {
       choices: ["light", "dark"] as const,
-      default: "light" as const,
+      default: defaults.scheme,
       describe: "Preferred colour scheme",
     })
     .option("scale", {
-      default: 1,
+      default: defaults.scale,
       describe: "Device scale factor, for example 2 for a high-DPI capture",
       type: "number",
     })
     .option("reduced-motion", {
       choices: ["reduce", "no-preference"] as const,
-      default: "no-preference" as const,
+      default: defaults.reduced_motion,
       describe: "Preferred reduced-motion media setting",
     })
     .option("animations", {
       choices: ["allow", "disabled"] as const,
-      default: "disabled" as const,
+      default: defaults.animations,
       describe: "Allow or disable CSS/Web animations during screenshot capture",
     })
     .option("wait-for-selector", {
@@ -169,22 +215,22 @@ function parseCliArgs(): CLIArgs {
       type: "string",
     })
     .option("scroll-delay", {
-      default: 250,
+      default: defaults.scroll_delay,
       describe: "Delay in milliseconds after each lazy-loading scroll step",
       type: "number",
     })
     .option("scroll-step", {
-      default: 500,
+      default: defaults.scroll_step,
       describe: "Scroll step in pixels used to trigger lazy-loaded content",
       type: "number",
     })
     .option("settle-ms", {
-      default: 1000,
+      default: defaults.settle_ms,
       describe: "Final visual settle delay in milliseconds",
       type: "number",
     })
     .option("timeout", {
-      default: 120000,
+      default: defaults.timeout,
       describe: "Timeout in milliseconds for navigation and readiness checks",
       type: "number",
     })
@@ -696,7 +742,13 @@ function normaliseExplicitOutput(
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
-    const argv = parseCliArgs();
+    const { values } = await loadConfigLayers();
+    const argv = parseCliArgs(
+      applicableDefaults(
+        values.web_screenshot as ScreenshotDefaults,
+        process.argv.slice(2),
+      ),
+    );
     await takeScreenshot(argv.url, argv.format, {
       animations: argv.animations,
       colorScheme: argv.scheme,

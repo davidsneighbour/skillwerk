@@ -228,7 +228,7 @@ export async function resolveRepository(
   const name = result.stdout.trim();
   if (result.status !== 0 || !name)
     throw new Error(
-      "Set github.repository in fettle.json; the GitHub CLI could not determine the repository",
+      "Set github.repository in the global Fettle configuration; the GitHub CLI could not determine the repository",
     );
   return name;
 }

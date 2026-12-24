@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/fettle.schema.json",
+  "title": "Fettle configuration",
+  "description": "Settings of the Fettle plugin. Relative paths resolve against the folder of the file that sets them.",
+  "x-collection": "fettle",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of the configuration format.",
+      "type": "integer",
+      "const": 1,
+      "x-default": "`1`"
+    },
+    "collections": {
+      "description": "Skills folders that `inspect --all` and `steward` audit.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": ["./skills"],
+      "x-default": "the list in the `fettle.json` of the plugin, or `[\"./skills\"]`"
+    },
+    "reports_directory": {
+      "description": "Folder for events, findings, history, and reports.",
+      "type": "string",
+      "minLength": 1,
+      "default": "reports",
+      "x-layers": ["global", "explicit"],
+      "x-reason": "a repository must not change what Fettle records, runs, or publishes"
+    },
+    "scenarios_directory": {
+      "description": "Folder of Prover scenarios.",
+      "type": "string",
+      "minLength": 1,
+      "default": "scenarios",
+      "x-layers": ["global", "explicit"],
+      "x-reason": "a repository must not change what Fettle records, runs, or publishes"
+    },
+    "automatic_skill_modification": {
+      "description": "Must stay `false`. Fettle never changes a skill by itself.",
+      "type": "boolean",
+      "const": false,
+      "default": false
+    },
+    "observation": {
+      "description": "What the hooks capture and how long it stays.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Turn event capture on or off.",
+          "type": "boolean",
+          "default": true
+        },
+        "raw_log_retention_days": {
+          "description": "Age in days after which raw event files are deleted.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 7
+        },
+        "maximum_events": {
+          "description": "Number of events that one analysis reads, newest first.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 10000
+        },
+        "maximum_event_file_bytes": {
+          "description": "Size limit of the event file of one day. Later events of that day are dropped.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 5000000
+        },
+        "maximum_field_length": {
+          "description": "Longer strings in a captured payload are cut.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 2000
+        },
+        "redact_keys": {
+          "description": "Payload keys whose values become `[REDACTED]`, at any depth.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "default": ["authorization", "cookie", "password", "secret", "token"]
+        }
+      },
+      "x-layers": ["global", "explicit"],
+      "x-reason": "a repository must not change what Fettle records, runs, or publishes"
+    },
+    "detection": {
+      "description": "Thresholds of the detection rules.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repetition_threshold": {
+          "description": "Occurrences before a repeated pattern becomes a finding.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        },
+        "overhead_tool_call_threshold": {
+          "description": "Events for each execution above which FTL08 reports overhead.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 30
+        },
+        "overlap_threshold": {
+          "description": "Description similarity from which FTL23 reports overlapping skills.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "inspection": {
+      "description": "Size limits for a `SKILL.md` file.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maximum_lines": {
+          "description": "Line count above which FTL16 warns.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 500
+        },
+        "maximum_estimated_tokens": {
+          "description": "Estimated token count above which FTL16 warns.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 5000
+        }
+      }
+    },
+    "github": {
+      "description": "Issue publication.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "publication": {
+          "description": "`local` never publishes, `propose` needs `--approved`, and `automatic` publishes a finding that meets the thresholds.",
+          "type": "string",
+          "enum": ["local", "propose", "automatic"],
+          "default": "propose"
+        },
+        "repository": {
+          "description": "Repository for issues. Required for automatic publication.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "x-expected": "a repository as `owner/name`",
+          "x-default": "the result of `gh repo view`"
+        },
+        "labels": {
+          "description": "Labels for created issues.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x-default": "none"
+        },
+        "automatic": {
+          "description": "Thresholds for automatic publication.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "minimum_occurrences": {
+              "description": "Occurrences that a finding needs.",
+              "type": "integer",
+              "minimum": 1,
+              "x-default": "`3`"
+            },
+            "causality": {
+              "description": "Causality states that qualify.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": ["established", "hypothesis", "unknown"]
+              },
+              "x-default": "`[\"established\"]`"
+            },
+            "rules": {
+              "description": "Rules that qualify.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "FTL01",
+                  "FTL02",
+                  "FTL03",
+                  "FTL04",
+                  "FTL05",
+                  "FTL06",
+                  "FTL07",
+                  "FTL08",
+                  "FTL11",
+                  "FTL12",
+                  "FTL13",
+                  "FTL14",
+                  "FTL15",
+                  "FTL16",
+                  "FTL17",
+                  "FTL18",
+                  "FTL19",
+                  "FTL21",
+                  "FTL22",
+                  "FTL23",
+                  "FTL24",
+                  "FTL25"
+                ]
+              },
+              "x-default": "every rule"
+            }
+          }
+        }
+      },
+      "x-layers": ["global", "explicit"],
+      "x-reason": "a repository must not change what Fettle records, runs, or publishes"
+    }
+  }
+}

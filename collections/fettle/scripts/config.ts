@@ -1,6 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  bundledSchema,
+  type ConfigValues,
+  expandHomePath,
+  isRecord,
+  loadConfigLayers,
+  schemaDefaults,
+} from "./skillwerk-config.ts";
 import type { FettleConfig } from "./types.ts";
 
 export const projectRoot = resolve(
@@ -8,71 +16,91 @@ export const projectRoot = resolve(
   "..",
 );
 
-// Values used when fettle.json does not set them. Keep them in step with the
-// configuration section of the README.
-export const defaults = {
-  observation: {
-    enabled: true,
-    rawLogRetentionDays: 7,
-    maximumEvents: 10_000,
-    maximumEventFileBytes: 5_000_000,
-    maximumFieldLength: 2_000,
-    redactKeys: ["authorization", "cookie", "password", "secret", "token"],
-  },
-  detection: {
-    repetitionThreshold: 2,
-    overheadToolCallThreshold: 30,
-    overlapThreshold: 0.5,
-  },
-  inspection: {
-    maximumLines: 500,
-    maximumEstimatedTokens: 5_000,
-  },
-} as const;
+/** Rename the keys of nested tables. Arrays and values stay as they are. */
+function renameKeys(
+  values: ConfigValues,
+  rename: (key: string) => string,
+): ConfigValues {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      rename(key),
+      isRecord(value) ? renameKeys(value, rename) : value,
+    ]),
+  );
+}
+// The code and the JSON files use camelCase; TOML configuration uses snake_case.
+const toCamelCase = (values: ConfigValues) =>
+  renameKeys(values, (key) =>
+    key.replace(/_([a-z])/gu, (_, letter: string) => letter.toUpperCase()),
+  );
+const toSnakeCase = (values: ConfigValues) =>
+  renameKeys(values, (key) =>
+    key.replace(/[A-Z]/gu, (letter) => `_${letter.toLowerCase()}`),
+  );
+
+const schema = bundledSchema();
+
+/** Values used when no configuration sets them, from the schema. */
+export const defaults = toCamelCase(schemaDefaults(schema)) as unknown as Omit<
+  FettleConfig,
+  "version"
+>;
+
+async function readJson(path: string): Promise<ConfigValues> {
+  const values: unknown = JSON.parse(await readFile(path, "utf8"));
+  if (!isRecord(values)) throw new Error(`${path} must contain an object`);
+  return toSnakeCase(values);
+}
 
 /**
- * Reads fettle.json from the Fettle root, or the file that the FETTLE_CONFIG
- * environment variable names. A relative FETTLE_CONFIG path resolves against
- * the current working directory. Relative paths inside the configuration
- * resolve against the directory of the configuration file.
+ * Loads the Fettle configuration: schema defaults, the fettle.json of the
+ * plugin, the global and local Skillwerk configuration, and the file that the
+ * FETTLE_CONFIG environment variable names (TOML, or JSON with the keys of
+ * fettle.json). FETTLE_CONFIG replaces fettle.json. Relative paths resolve
+ * against the directory of the file that sets them.
  */
 export async function loadConfig(): Promise<FettleConfig> {
-  const override = process.env.FETTLE_CONFIG;
-  const path = override
-    ? resolve(override)
-    : resolve(projectRoot, "fettle.json");
-  const parsed = JSON.parse(
-    await readFile(path, "utf8"),
-  ) as Partial<FettleConfig>;
-  if (parsed.version !== 1 || parsed.automaticSkillModification !== false) {
-    throw new Error("Unsupported or unsafe fettle.json configuration");
-  }
-  const base = dirname(path);
-  const config: FettleConfig = {
-    ...parsed,
+  const override = process.env.FETTLE_CONFIG
+    ? resolve(process.env.FETTLE_CONFIG)
+    : undefined;
+  const installed = override
+    ? {}
+    : await readJson(resolve(projectRoot, "fettle.json"));
+  const { values, origins } = await loadConfigLayers({
+    schema,
+    // Only the plugin itself and its tests write fettle.json.
+    defaults: mergeTables(schemaDefaults(schema), installed),
+    ...(override ? { explicitPath: override } : {}),
+    ...(override?.endsWith(".json")
+      ? { explicitValues: await readJson(override) }
+      : {}),
+  });
+  const config = toCamelCase(values) as unknown as FettleConfig;
+  const from = (key: string, path: string) =>
+    resolve(
+      dirname(origins[key] ?? override ?? resolve(projectRoot, "fettle.json")),
+      expandHomePath(path),
+    );
+  return {
+    ...config,
     version: 1,
-    collections: (parsed.collections ?? ["./skills"]).map((entry) =>
-      resolve(base, entry),
-    ),
-    reportsDirectory: resolve(base, parsed.reportsDirectory ?? "reports"),
-    scenariosDirectory: resolve(base, parsed.scenariosDirectory ?? "scenarios"),
-    observation: {
-      ...defaults.observation,
-      redactKeys: [...defaults.observation.redactKeys],
-      ...parsed.observation,
-    },
-    detection: { ...defaults.detection, ...parsed.detection },
-    inspection: { ...defaults.inspection, ...parsed.inspection },
-    github: { publication: "propose", ...parsed.github },
+    collections: config.collections.map((path) => from("collections", path)),
+    reportsDirectory: from("reports_directory", config.reportsDirectory),
+    scenariosDirectory: from("scenarios_directory", config.scenariosDirectory),
     automaticSkillModification: false,
   };
-  const { rawLogRetentionDays } = config.observation;
-  if (!Number.isInteger(rawLogRetentionDays) || rawLogRetentionDays < 1) {
-    throw new Error(
-      "observation.rawLogRetentionDays must be a whole number of 1 or more",
-    );
+}
+
+function mergeTables(base: ConfigValues, over: ConfigValues): ConfigValues {
+  const merged = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const existing = merged[key];
+    merged[key] =
+      isRecord(existing) && isRecord(value)
+        ? mergeTables(existing, value)
+        : value;
   }
-  return config;
+  return merged;
 }
 
 export function resolveFromRoot(path: string): string {

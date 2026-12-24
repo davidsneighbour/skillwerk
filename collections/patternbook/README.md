@@ -9,6 +9,7 @@ Patternbook is a collection of reusable AI skills for digital design and present
 * [Patterns for better digital work](#patterns-for-better-digital-work)
 * [Install](#install)
 * [Update](#update)
+* [Configuration](#configuration)
 * [Skills](#skills)
 * [The cabinet of @davidsneighbour's skills](#the-cabinet-of-davidsneighbours-skills)
 
@@ -45,6 +46,10 @@ For a plugin installation, replace the extracted folder with the new release, th
 claude plugin marketplace update patternbook
 claude plugin update patternbook@patternbook
 ```
+
+## Configuration
+
+Patternbook has no configuration options at present. See the [Patternbook options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

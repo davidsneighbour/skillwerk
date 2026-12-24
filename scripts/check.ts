@@ -49,7 +49,7 @@ const scopedSteps = (name: string): Step[] => {
     {
       name: "lint:code",
       command: bin("biome"),
-      args: ["check", root, "scripts"],
+      args: ["check", root, "scripts", "config"],
     },
     {
       name: "lint:markdown",
@@ -66,7 +66,7 @@ const scopedSteps = (name: string): Step[] => {
     {
       name: "lint:spelling",
       command: bin("cspell"),
-      args: ["--no-progress", `${root}/**`, "scripts/**"],
+      args: ["--no-progress", `${root}/**`, "scripts/**", "config/**"],
     },
     {
       name: "lint:secrets",
@@ -78,6 +78,11 @@ const scopedSteps = (name: string): Step[] => {
       name: "validate:collections",
       command: process.execPath,
       args: ["scripts/check-collections.ts", "--collection", name],
+    },
+    {
+      name: "validate:config",
+      command: process.execPath,
+      args: ["scripts/sync-config.ts", "--check"],
     },
     {
       name: "validate:skills",

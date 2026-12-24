@@ -222,11 +222,11 @@
     },
     "apparatus/web-screenshot": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "7c36a335adccf77ce59e6c726d4b954c84a5c0b6a4b61bbd2400010aa224139c",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "a3ee9c5dd1f15f1f749a65f546f9b0e995f4ae30",
+        "reviewed_content_hash": "3b63b6830e38390181a1529b12371c37e89266a6b6ed5bc563467c9d174b6100",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #224."
       }
     },
     "clerkwork/agent-align": {

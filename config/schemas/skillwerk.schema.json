@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/skillwerk.schema.json",
+  "title": "Skillwerk configuration",
+  "description": "Configuration for all Skillwerk collections in one file, with one table for each collection.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of the configuration format.",
+      "type": "integer",
+      "const": 1
+    },
+    "apparatus": {
+      "$ref": "apparatus.schema.json"
+    },
+    "clerkwork": {
+      "$ref": "clerkwork.schema.json"
+    },
+    "fettle": {
+      "$ref": "fettle.schema.json"
+    },
+    "gallimaufry": {
+      "$ref": "gallimaufry.schema.json"
+    },
+    "gazetteer": {
+      "$ref": "gazetteer.schema.json"
+    },
+    "idiolect": {
+      "$ref": "idiolect.schema.json"
+    },
+    "patternbook": {
+      "$ref": "patternbook.schema.json"
+    },
+    "posthaste": {
+      "$ref": "posthaste.schema.json"
+    }
+  }
+}

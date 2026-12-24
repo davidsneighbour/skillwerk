@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/patternbook.schema.json",
+  "title": "Patternbook configuration",
+  "description": "Patternbook has no configuration options at present. Any key except version is an error.",
+  "x-collection": "patternbook",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of the configuration format.",
+      "type": "integer",
+      "const": 1,
+      "x-default": "`1`"
+    }
+  }
+}
