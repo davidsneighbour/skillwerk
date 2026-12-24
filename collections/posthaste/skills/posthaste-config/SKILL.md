@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "4.0.1"
+  version: "4.1.0"
   state: "experimental"
 ---
 
@@ -486,7 +486,7 @@ Credential layers load in this order: global `~/.env` (only with `use_global = t
 
 Project dotenv files written for other tools often use full URLs where Posthaste requires bare hosts. Delete duplicate project keys when they should use the global defaults. The [dotenv template](resources/template.env) shows the expected formats, such as `MASTODON_HOST="mas.to"` and `BLUESKY_HOST="bsky.social"`. Keep real credentials ignored by Git.
 
-For safe diagnosis, use `--dry-run` to check shape locally (scheme, trailing slash, full handle dot, DID prefix, and app-password pattern), `--info` to inspect provenance, and `--check` for non-publishing API checks. Never print dotenv contents or use shell tracing. If comparing files, parse them with `resources/dotenv.ts` and report only whether the selected values are equal; never report the values themselves. Use the parser so quotes and `export` prefixes are handled consistently. `--check` tests the host through a read endpoint and reports safe causes without response bodies or tokens.
+For safe diagnosis, use `--dry-run` to check shape locally (scheme, trailing slash, full handle dot, DID prefix, and app-password pattern), `--info` to inspect provenance, and `--check` for non-publishing API checks. Never print dotenv contents or use shell tracing. If comparing files, parse them with `resources/dotenv.ts` and report only whether the selected values are equal; never report the values themselves. Use the parser so quotes, `export` prefixes, and inline comments are handled consistently. In a value without quotes, a `#` with white space before it starts a comment (`KEY=123  # note` gives `123`); a `#` without white space before it is part of the value. Put quotes around a value that contains a space and then a `#`. `--check` tests the host through a read endpoint and reports safe causes without response bodies or tokens.
 
 ## Optional browser launcher
 

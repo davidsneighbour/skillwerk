@@ -219,6 +219,27 @@ export async function assertCredentialTrust(
     );
 }
 
+/**
+ * Remove the quotes and an inline comment. A comment starts at a `#` with
+ * white space before it, so `abc#def` and `#abc` are values. Quotes keep a
+ * ` #` in the value. Escape sequences stay as they are.
+ */
+function parseDotenvValue(raw: string): string {
+  const value = raw.trim();
+  const quoted =
+    /^"((?:\\.|[^"\\])*)"(?:\s+#.*)?$/u.exec(value) ??
+    /^'([^']*)'(?:\s+#.*)?$/u.exec(value);
+  if (quoted) return quoted[1] ?? "";
+  // Quotes that are not balanced inside, such as "a"b".
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  )
+    return value.slice(1, -1);
+  // Use the raw text: in `KEY= # note` the white space is before the value.
+  return raw.replace(/\s#.*$/u, "").trim();
+}
+
 export function parseDotenv(content: string): Record<string, string> {
   const values: Record<string, string> = {};
 
@@ -239,17 +260,9 @@ export function parseDotenv(content: string): Record<string, string> {
     }
 
     const key = withoutExport.slice(0, separatorIndex).trim();
-    let value = withoutExport.slice(separatorIndex + 1).trim();
-
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
 
     if (key) {
-      values[key] = value;
+      values[key] = parseDotenvValue(withoutExport.slice(separatorIndex + 1));
     }
   }
 

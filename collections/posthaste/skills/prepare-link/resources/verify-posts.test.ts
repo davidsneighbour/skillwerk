@@ -222,7 +222,7 @@ test("Threads, Tumblr, Facebook, and Instagram readers check owner and alt text"
     "facebook",
     context(
       { url: "https://www.facebook.com/1/posts/2", id: "1_2" },
-      { access_token: SECRET, page_id: "1" },
+      { access_token: SECRET, page_id: "1", api_version: "" },
       [
         [
           /1_2\/attachments/u,
@@ -244,7 +244,7 @@ test("Threads, Tumblr, Facebook, and Instagram readers check owner and alt text"
     "instagram",
     context(
       { url: "https://www.instagram.com/p/A/", id: "88" },
-      { access_token: SECRET, user_id: "5" },
+      { access_token: SECRET, user_id: "5", api_version: "" },
       [
         [
           /\/88\?fields/u,

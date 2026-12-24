@@ -15,6 +15,7 @@ import {
   missingRedditScopes,
   preflight,
 } from "./credential-check.ts";
+import { META_API_VERSION } from "./meta-api.ts";
 
 // cspell:ignore modposts cacache ETARGET notarget
 
@@ -359,6 +360,38 @@ test("Meta preflight uses read-only Page and linked-account checks", async () =>
     ),
     /Renew Page authorisation/,
   );
+});
+
+test("Meta preflight uses the default version when it is empty or missing", async () => {
+  for (const network of ["facebook", "instagram"])
+    for (const [version, expected] of [
+      [undefined, META_API_VERSION],
+      ["", META_API_VERSION],
+      ["v26.0", "v26.0"],
+    ] as const) {
+      const urls: string[] = [];
+      const request: typeof fetch = async (url) => {
+        urls.push(String(url));
+        return Response.json(
+          String(url).includes("/me?")
+            ? { id: "123", instagram_business_account: { id: "456" } }
+            : { id: "456", username: "fixture" },
+        );
+      };
+      const credentials = {
+        access_token: "fixture",
+        page_id: "123",
+        user_id: "456",
+        ...(version === undefined ? {} : { api_version: version }),
+      };
+      assert.deepEqual(
+        await checkTargets([{ network, credentials }], request),
+        [],
+      );
+      assert.ok(urls.length > 0);
+      for (const url of urls)
+        assert.ok(url.startsWith(`https://graph.facebook.com/${expected}/`));
+    }
 });
 
 test("local failures are named before network and credential causes", () => {

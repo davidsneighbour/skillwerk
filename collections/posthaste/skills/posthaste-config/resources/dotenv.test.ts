@@ -8,9 +8,40 @@ import { loadPosthasteConfig } from "./config.ts";
 import {
   credentialTrustProblems,
   dotenvOptionsFor,
+  parseDotenv,
   readDotenv,
   readDotenvWithSources,
 } from "./dotenv.ts";
+
+test("dotenv values drop inline comments and keep other # characters", () => {
+  const cases: [string, string][] = [
+    ["123  # note", "123"],
+    ["123\t# note", "123"],
+    ["123 #note", "123"],
+    ["123 # first # second", "123"],
+    [" # only a note", ""],
+    ["#abc", "#abc"],
+    ["abc#def", "abc#def"],
+    ["abc#def # note", "abc#def"],
+    ["https://example.com/#top", "https://example.com/#top"],
+    ["two words", "two words"],
+    ['"a # b"', "a # b"],
+    ["'a # b'", "a # b"],
+    ['"a # b" # note', "a # b"],
+    ["'a # b' # note", "a # b"],
+    ['"123" # the "main" one', "123"],
+    ['"a\\" # b"', 'a\\" # b'],
+    ['""', ""],
+  ];
+  for (const [raw, expected] of cases)
+    for (const prefix of ["", "export "])
+      for (const end of ["", "\r"])
+        assert.deepEqual(
+          parseDotenv(`${prefix}KEY=${raw}${end}\nNEXT=1\n`),
+          { KEY: expected, NEXT: "1" },
+          raw,
+        );
+});
 
 test("dotenv layers retain global keys and override matching keys", async () => {
   const root = await mkdtemp(join(tmpdir(), "posthaste-dotenv-"));

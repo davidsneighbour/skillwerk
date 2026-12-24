@@ -44,10 +44,12 @@ interface MetaCli extends CommonDirectConfig, MetaImage {
   sourceUrl?: string;
 }
 
-export function graphBase(version = META_API_VERSION): string {
-  if (!/^v\d+\.0$/u.test(version))
+/** An empty version means that the optional variable is not set. */
+export function graphBase(version?: string): string {
+  const selected = version || META_API_VERSION;
+  if (!/^v\d+\.0$/u.test(selected))
     throw new Error("Meta API version must have the form v27.0.");
-  return `https://graph.facebook.com/${version}`;
+  return `https://graph.facebook.com/${selected}`;
 }
 export function requireMetaId(value: string, label: string): void {
   if (!/^\d+$/u.test(value))
