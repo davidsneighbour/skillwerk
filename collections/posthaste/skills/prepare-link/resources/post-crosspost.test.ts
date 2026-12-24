@@ -15,6 +15,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadPosthasteConfig } from "../../posthaste-config/resources/config.ts";
 import {
+  bundledSchema,
+  validateConfig,
+} from "../../posthaste-config/resources/skillwerk-config.ts";
+import {
   blueskyPostAddress,
   canonicalMastodonUrl,
   crosspostEnvironment,
@@ -133,6 +137,17 @@ access_token = "POSTHASTE_MASTODON_TOKEN"
   assert.equal(info.globalConfigPresent, true);
   assert.equal(info.projectConfigPath, box.projectConfigPath);
   assert.equal(info.projectConfigPresent, true);
+  assert.equal(info.skillwerkGlobalConfigPresent, false);
+  assert.equal(
+    info.skillwerkProjectConfigPath,
+    join(box.cwd, ".skillwerk.toml"),
+  );
+  // Each variable that a network reads must be a valid configuration key.
+  for (const [network, { env }] of Object.entries(info.supportedNetworks))
+    assert.deepEqual(
+      validateConfig(bundledSchema(), { networks: { [network]: { env } } }),
+      [],
+    );
   assert.deepEqual(info.effectiveDefaultNetworks, ["mastodon", "linkedin"]);
   assert.equal(info.effectiveDefaultNetworksProvenance, "project");
   assert.equal(info.dotenvPath, join(box.home, ".env"));
@@ -1823,6 +1838,6 @@ test("a hook in the project configuration never runs", async () => {
   assert.equal(run.log.split("\n").length, 3);
   assert.match(
     run.stderr,
-    /Warning: hooks in .+\.posthaste\.toml are ignored/u,
+    /Warning: Setting hooks in .+\.posthaste\.toml is ignored/u,
   );
 });

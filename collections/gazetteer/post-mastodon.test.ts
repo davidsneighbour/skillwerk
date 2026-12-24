@@ -34,6 +34,31 @@ for (const skill of ["post-into-void", "post-session-into-void"]) {
     assert.match(result.stdout, /No post was published/);
   });
 
+  test(`${skill}: configuration sets the limits and options override it`, () => {
+    const directory = mkdtempSync(join(tmpdir(), "gazetteer-config-test-"));
+    const table = skill.replaceAll("-", "_");
+    const file = join(directory, ".gazetteer.toml");
+    const local = (args: string[]) =>
+      spawnSync(process.execPath, [script.pathname, ...args, "--dry-run"], {
+        cwd: directory,
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, HOME: directory },
+      });
+    try {
+      writeFileSync(file, `[${table}]\nmin_chars = 2\nmax_chars = 4\n`);
+      assert.equal(local(["--message", "abc"]).status, 0);
+      assert.notEqual(local(["--message", "abcde"]).status, 0);
+      assert.equal(local(["--message", "abcde", "--max-chars", "9"]).status, 0);
+      // A repository must not select the account.
+      writeFileSync(file, `[${table}]\ndotenv = "other.env"\n`);
+      const result = local(["--message", "abc"]);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /dotenv in .+ is not allowed/);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   test(`${skill}: invalid inputs fail before delivery`, () => {
     for (const args of [
       ["--message", "hello", "--min-chars", "1abc"],

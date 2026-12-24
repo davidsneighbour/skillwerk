@@ -178,7 +178,7 @@ test("invalid network is rejected", async () => {
 [posting]
 default_networks = ["made-up-network"]
 `),
-    /posting\.default_networks: unknown network made-up-network/u,
+    /posting\.default_networks\[0\]: expected one of "mastodon"/u,
   );
 });
 
@@ -273,7 +273,7 @@ test("non-string environment variable names are rejected", async () => {
 [networks.reddit.env]
 access_token = 123
 `),
-    /networks\.reddit\.env\.access_token: expected an environment variable name string/u,
+    /networks\.reddit\.env\.access_token: expected an environment variable name/u,
   );
 });
 
@@ -478,13 +478,15 @@ test("credentials.use_global in global configuration is ignored", async () => {
   assert.equal(config.credentials.useGlobal, undefined);
   assert.ok(
     config.warnings.some((warning) =>
-      warning.startsWith("credentials.use_global is a project setting"),
+      /^Setting credentials\.use_global in .+config\.toml is ignored/u.test(
+        warning,
+      ),
     ),
   );
   await writeFile(paths.projectConfigPath, "[credentials]\nuse_global = 1\n");
   await assert.rejects(
     loadPosthasteConfig({ ...paths, defaults: DEFAULTS }),
-    /credentials\.use_global: expected true or false/u,
+    /credentials\.use_global: expected a boolean/u,
   );
 });
 
@@ -574,9 +576,43 @@ test("credentials.use_global in an explicit config file is ignored", async () =>
   assert.equal(config.credentials.useGlobal, undefined);
   assert.ok(
     config.warnings.some((warning) =>
-      warning.startsWith(
-        "credentials.use_global is a project setting; the value from explicit configuration is ignored.",
+      /^Setting credentials\.use_global in .+team\.toml is ignored/u.test(
+        warning,
       ),
     ),
   );
+});
+
+test("the shared Skillwerk files apply below the Posthaste files of a layer", async () => {
+  const paths = await tempConfigPaths();
+  const skillwerkGlobalConfigPath = join(paths.cwd, "..", "skillwerk.toml");
+  const skillwerkProjectConfigPath = join(paths.cwd, ".skillwerk.toml");
+  await writeToml(
+    skillwerkGlobalConfigPath,
+    '[posthaste.paths]\nposted_log = "~/shared.jsonl"\n[posthaste.posting]\ndefault_networks = ["mastodon"]\n',
+  );
+  await writeToml(
+    paths.globalConfigPath,
+    '[posting]\ndefault_networks = ["bluesky"]\n',
+  );
+  await writeToml(
+    skillwerkProjectConfigPath,
+    "[posthaste.credentials]\nuse_global = true\n",
+  );
+  const config = await loadPosthasteConfig({
+    ...paths,
+    skillwerkGlobalConfigPath,
+    skillwerkProjectConfigPath,
+    defaults: DEFAULTS,
+  });
+  assert.equal(config.paths.postedLog, "~/shared.jsonl");
+  assert.equal(
+    config.origins["paths.posted_log"],
+    join(paths.cwd, "..", "skillwerk.toml"),
+  );
+  assert.deepEqual(config.posting.defaultNetworks, ["bluesky"]);
+  // The local Skillwerk file is enough to set up a project.
+  const setup = projectSetup(config);
+  assert.deepEqual(setup.problems, []);
+  assert.equal(setup.configPath, skillwerkProjectConfigPath);
 });

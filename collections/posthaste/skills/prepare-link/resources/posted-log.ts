@@ -307,7 +307,8 @@ export async function recordEvent(
 /** Show that hooks from a project or explicit file do not run. */
 export function warnIgnoredHooks(warnings: readonly string[]): void {
   for (const warning of warnings) {
-    if (warning.startsWith("hooks ")) console.error(`Warning: ${warning}`);
+    if (warning.startsWith("Setting hooks "))
+      console.error(`Warning: ${warning}`);
   }
 }
 

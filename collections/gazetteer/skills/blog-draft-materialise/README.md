@@ -43,16 +43,12 @@ This keeps metadata generation separate from file-system changes.
 
 ## Required repository configuration
 
-Each repository that wants to use these skills must define publishing settings in the repository root:
+Each repository that wants to use these skills must define publishing settings in `.gazetteer.toml` in the repository root. In a `.skillwerk.toml`, use the table `[gazetteer.publishing]` instead. See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
-```text
-config.toml
-```
-
-with this section:
+Use this section:
 
 ```toml
-[dnb.publishing]
+[publishing]
 content_root = "src/content/blog"
 path_pattern = "{year}/{slug}/index.md"
 url_pattern = "/blog/{year}/{slug}/"
@@ -72,7 +68,7 @@ src/content/blog/2026/example-post/index.md
 use:
 
 ```toml
-[dnb.publishing]
+[publishing]
 content_root = "src/content/blog"
 path_pattern = "{year}/{slug}/index.md"
 url_pattern = "/blog/{year}/{slug}/"
@@ -227,14 +223,14 @@ draft: true
 
 ## Behaviour when config is missing
 
-If `config.toml` or `[dnb.publishing]` is missing:
+If the publishing configuration is missing:
 
 * `blog-draft-meta-matter` may still suggest titles, slugs, descriptions, and summaries
 * `blog-draft-meta-matter` must not invent final repository paths
 * `blog-draft-materialise` must stop before writing files
 * `blog-draft-materialise` must not guess a fallback path
 
-Add the `[dnb.publishing]` section to `config.toml`, then run the skill again.
+Add the `[publishing]` section to `.gazetteer.toml`, then run the skill again.
 
 ## Adapting another repository
 
@@ -247,7 +243,7 @@ content/blog/2026/example-post/index.md
 use:
 
 ```toml
-[dnb.publishing]
+[publishing]
 content_root = "content/blog"
 path_pattern = "{year}/{slug}/index.md"
 url_pattern = "/blog/{year}/{slug}/"
@@ -265,7 +261,7 @@ src/content/posts/example-post.md
 use:
 
 ```toml
-[dnb.publishing]
+[publishing]
 content_root = "src/content/posts"
 path_pattern = "{slug}.md"
 url_pattern = "/posts/{slug}/"

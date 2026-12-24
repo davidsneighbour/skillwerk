@@ -1,20 +1,19 @@
 # Configuration and data
 
-Precedence is explicit CLI overrides, then `baseline` in project-root `patternbook.json`, then built-in defaults. The legacy filename remains supported for this cross-framework workflow; the CLI reads only its `baseline` section and does not write configuration.
+Set defaults in the `[baseline]` table of `.gallimaufry.toml` in the project, or in the `[gallimaufry.baseline]` table of `.skillwerk.toml`. The same tables work in the global files `~/.config/gallimaufry/config.toml` and `~/.config/skillwerk/config.toml`. Local files override global files, and CLI options override both. See the [Gallimaufry options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gallimaufry/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
-```json
-{
-  "baseline": {
-    "target": "widely",
-    "mode": "static",
-    "paths": ["src"],
-    "exclude": ["src/generated"],
-    "reportDir": "reports/baseline"
-  }
-}
+```toml
+[baseline]
+target = "widely"
+mode = "static"
+paths = ["src"]
+exclude = ["src/generated"]
+report_dir = "reports/baseline"
 ```
 
-Targets are `widely`, `newly`, or a year from `1900` to `2099`. Years are snapshot date comparisons, not a promise of future browser support. Only static mode is supported. Unknown baseline options and invalid types are errors; earlier draft runtime and glob options must be removed rather than silently ignored.
+Run `node <skill-directory>/scripts/skillwerk-config.ts` in the project to print the effective values. Reading a TOML file needs the npm package `smol-toml`; if it is missing, the command shows how to install it. The CLI does not write configuration. It no longer reads `patternbook.json`: if that file still has a `baseline` section, the CLI stops and asks you to move it.
+
+Targets are `widely`, `newly`, or a year from `1900` to `2099`. Years are snapshot date comparisons, not a promise of future browser support. Only static mode is supported. Unknown options and invalid types are errors.
 
 Source and exclusion paths are literal project-relative files or directories, not glob expressions. Directory exclusions also exclude descendants. Absolute paths, parent traversal, symbolic-link ancestors, and protected directories are rejected. Nested `scratch`, `.scratch`, `.git`, `node_modules`, `dist`, `build`, `.astro`, and `coverage` directories are always skipped before reading their contents. Sources are limited to CSS, Astro, HTML, JSX/TSX, and JS/TS files. The report directory is excluded from scanning even when a source root contains it.
 

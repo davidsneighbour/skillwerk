@@ -6,6 +6,13 @@ import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { loadEnvFile } from "node:process";
+import { loadConfigLayers } from "./skillwerk-config.ts";
+
+interface PostDefaults {
+  min_chars: number;
+  max_chars: number;
+  dotenv: string;
+}
 
 interface CliConfig {
   message?: string;
@@ -24,9 +31,8 @@ interface CommandResult {
   stderr: string;
 }
 
-const DEFAULT_MIN_CHARS = 1;
-const DEFAULT_MAX_CHARS = 500;
-const DEFAULT_DOTENV_PATH = "~/.env";
+/** Table of this skill in the Gazetteer configuration. */
+const CONFIG_TABLE = "post_into_void";
 
 function printHelp(): void {
   console.log(`
@@ -42,11 +48,15 @@ Options:
   --message-file <path>     File containing the message text.
   --image <path>            Optional image path.
   --image-alt <text>        Required when --image is used.
-  --min-chars <number>      Minimum allowed message length. Default: ${DEFAULT_MIN_CHARS}.
-  --max-chars <number>      Maximum allowed message length. Default: ${DEFAULT_MAX_CHARS}.
-  --dotenv <path>           Dotenv path for Crosspost. Default: ${DEFAULT_DOTENV_PATH}.
+  --min-chars <number>      Minimum allowed message length. Default: min_chars from the configuration.
+  --max-chars <number>      Maximum allowed message length. Default: max_chars from the configuration.
+  --dotenv <path>           Dotenv path for Crosspost. Default: dotenv from the configuration.
   --dry-run                 Validate and print the command without publishing.
   --help                    Show this help text.
+
+Configuration:
+  The [${CONFIG_TABLE}] table of the Gazetteer configuration sets the defaults.
+  Command-line options override it.
 
 Required environment:
   MASTODON_ACCESS_TOKEN
@@ -55,7 +65,7 @@ Required environment:
 Notes:
   - This script publishes to Mastodon only.
   - It uses npx --yes @humanwhocodes/crosspost --mastodon.
-  - CROSSPOST_DOTENV is set to ~/.env unless already present.
+  - CROSSPOST_DOTENV is set to the configured dotenv file unless already present.
 `);
 }
 
@@ -85,11 +95,11 @@ function parseIntegerOption(name: string, value: string | undefined): number {
   return parsed;
 }
 
-function parseArgs(argv: string[]): CliConfig {
+function parseArgs(argv: string[], defaults: PostDefaults): CliConfig {
   const config: CliConfig = {
-    minChars: DEFAULT_MIN_CHARS,
-    maxChars: DEFAULT_MAX_CHARS,
-    dotenvPath: DEFAULT_DOTENV_PATH,
+    minChars: defaults.min_chars,
+    maxChars: defaults.max_chars,
+    dotenvPath: defaults.dotenv,
     dryRun: false,
   };
 
@@ -97,12 +107,6 @@ function parseArgs(argv: string[]): CliConfig {
     const arg = argv[index];
 
     switch (arg) {
-      case "--help":
-      case "-h":
-        printHelp();
-        process.exit(0);
-        break;
-
       case "--message":
         config.message = argv[++index];
         break;
@@ -128,7 +132,7 @@ function parseArgs(argv: string[]): CliConfig {
         break;
 
       case "--dotenv":
-        config.dotenvPath = argv[++index] ?? DEFAULT_DOTENV_PATH;
+        config.dotenvPath = argv[++index] ?? defaults.dotenv;
         break;
 
       case "--dry-run":
@@ -321,7 +325,14 @@ async function createTempMessageFile(
 }
 
 async function main(): Promise<void> {
-  const config = parseArgs(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  // Help must work with an invalid configuration, too.
+  if (args.includes("--help") || args.includes("-h")) {
+    printHelp();
+    return;
+  }
+  const { values } = await loadConfigLayers();
+  const config = parseArgs(args, values[CONFIG_TABLE] as PostDefaults);
 
   const message = await readMessage(config);
   validateMessageLength(message, config.minChars, config.maxChars);

@@ -1,5 +1,6 @@
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { configPaths, loadConfigLayers } from "./skillwerk-config.ts";
 import type { Config } from "./types.ts";
 
 export const forbidden = new Set([
@@ -12,9 +13,6 @@ export const forbidden = new Set([
   ".astro",
   "coverage",
 ]);
-export function targetValid(target: string): boolean {
-  return ["widely", "newly"].includes(target) || /^(19|20)\d{2}$/.test(target);
-}
 export function within(root: string, path: string): boolean {
   const offset = relative(root, path);
   return (
@@ -52,56 +50,52 @@ export async function assertNoSymlinks(
     }
   }
 }
+/** Earlier versions read `patternbook.json`. Do not ignore it silently. */
+async function assertNoLegacyConfig(root: string): Promise<void> {
+  let legacy: unknown;
+  try {
+    legacy = JSON.parse(
+      await readFile(resolve(root, "patternbook.json"), "utf8"),
+    );
+  } catch {
+    // Missing, or not a file that an earlier version could read.
+    return;
+  }
+  if ((legacy as { baseline?: unknown } | null)?.baseline !== undefined)
+    throw new Error(
+      "patternbook.json is no longer read. Move its baseline settings to the [baseline] table of .gallimaufry.toml, and rename reportDir to report_dir.",
+    );
+}
 export async function loadConfig(
   cwd: string,
   overrides: Partial<Config>,
 ): Promise<{ root: string; config: Config }> {
   const root = await realpath(cwd);
-  await assertNoSymlinks(root, resolve(root, "patternbook.json"));
-  let project: unknown = {};
-  try {
-    project = JSON.parse(
-      await readFile(resolve(root, "patternbook.json"), "utf8"),
-    );
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
-  if (!project || typeof project !== "object" || Array.isArray(project))
-    throw new Error("patternbook.json must contain an object.");
-  const supplied = (project as { baseline?: unknown }).baseline ?? {};
-  if (!supplied || typeof supplied !== "object" || Array.isArray(supplied))
-    throw new Error("baseline must contain an object.");
-  const allowed = new Set(["target", "mode", "paths", "exclude", "reportDir"]);
-  for (const key of Object.keys(supplied))
-    if (!allowed.has(key)) throw new Error(`Unknown baseline option: ${key}`);
-  const config = {
-    target: "widely",
-    mode: "static",
-    paths: ["src"],
-    exclude: [],
-    reportDir: "reports/baseline",
-    ...supplied,
-    ...overrides,
-  } as Config;
-  if (typeof config.target !== "string" || !targetValid(config.target))
-    throw new Error(
-      "Target must be widely, newly, or a four-digit year from 1900 to 2099.",
-    );
-  if (config.mode !== "static")
-    throw new Error(
-      "The CLI supports static mode only. Runtime verification is a separate manual procedure.",
-    );
-  for (const key of ["paths", "exclude"] as const) {
-    if (
-      !Array.isArray(config[key]) ||
-      config[key].some((value) => typeof value !== "string")
-    )
-      throw new Error(`${key} must be a string array.`);
-  }
-  if (config.paths.length === 0)
-    throw new Error("At least one source path is required.");
-  if (typeof config.reportDir !== "string")
-    throw new Error("reportDir must be a string.");
+  const { projectSkillwerk, projectCollection } = configPaths(
+    "gallimaufry",
+    root,
+  );
+  for (const path of [projectSkillwerk, projectCollection])
+    await assertNoSymlinks(root, path);
+  await assertNoLegacyConfig(root);
+  const { values } = await loadConfigLayers({
+    cwd: root,
+    cli: {
+      baseline: {
+        target: overrides.target,
+        mode: overrides.mode,
+        paths: overrides.paths,
+        exclude: overrides.exclude,
+        report_dir: overrides.reportDir,
+      },
+    },
+  });
+  // The schema checked every value and set the defaults.
+  const { report_dir: reportDir, ...baseline } = values.baseline as Omit<
+    Config,
+    "reportDir"
+  > & { report_dir: string };
+  const config: Config = { ...baseline, reportDir };
   for (const path of [...config.paths, ...config.exclude, config.reportDir]) {
     const absolute = resolveLocal(root, path);
     await assertNoSymlinks(root, absolute);

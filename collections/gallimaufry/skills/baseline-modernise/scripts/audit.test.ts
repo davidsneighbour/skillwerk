@@ -92,31 +92,28 @@ test("Baseline targets distinguish eligibility, unknown data, and newly-availabl
 test("configuration validates overrides, unknown keys, types, and path boundaries", async () =>
   fixture(async (root) => {
     await writeFile(
-      join(root, "patternbook.json"),
-      JSON.stringify({
-        other: {},
-        baseline: { target: "newly", paths: ["source"] },
-      }),
+      join(root, ".skillwerk.toml"),
+      '[gallimaufry.baseline]\ntarget = "newly"\npaths = ["source"]\n',
     );
     const result = await loadConfig(root, { target: "2024" });
     assert.equal(result.config.target, "2024");
     assert.deepEqual(result.config.paths, ["source"]);
-    for (const baseline of [
-      { mode: "full" },
-      { target: "oops" },
-      { paths: [] },
-      { paths: "src" },
-      { runtime: {} },
-      { paths: ["../outside"] },
-      { paths: ["/etc"] },
-      { paths: ["scratch"] },
-      { reportDir: "." },
-    ]) {
+    for (const [setting, message] of [
+      ['mode = "full"', /baseline\.mode/],
+      ['target = "oops"', /baseline\.target/],
+      ["paths = []", /baseline\.paths/],
+      ['paths = "src"', /baseline\.paths/],
+      ["runtime = {}", /unknown key/],
+      ['paths = ["../outside"]', /project-relative/],
+      ['paths = ["/etc"]', /project-relative/],
+      ['paths = ["scratch"]', /project-relative/],
+      ['report_dir = "."', /dedicated report directory/],
+    ] as const) {
       await writeFile(
-        join(root, "patternbook.json"),
-        JSON.stringify({ baseline }),
+        join(root, ".gallimaufry.toml"),
+        `[baseline]\n${setting}\n`,
       );
-      await assert.rejects(loadConfig(root, {}));
+      await assert.rejects(loadConfig(root, {}), message);
     }
   }));
 
@@ -215,9 +212,17 @@ test("symbolic-link source ancestors and configuration are rejected", async () =
       loadConfig(root, { paths: ["linked/child"] }),
       /Symbolic/,
     );
-    await writeFile(join(root, "config.json"), "{}");
-    await symlink(join(root, "config.json"), join(root, "patternbook.json"));
+    await writeFile(join(root, "config.toml"), "");
+    await symlink(join(root, "config.toml"), join(root, ".gallimaufry.toml"));
     await assert.rejects(loadConfig(root, {}), /Symbolic/);
+  }));
+
+test("settings in the retired patternbook.json stop with instructions", async () =>
+  fixture(async (root) => {
+    await writeFile(join(root, "patternbook.json"), '{"other":{}}');
+    await loadConfig(root, {});
+    await writeFile(join(root, "patternbook.json"), '{"baseline":{}}');
+    await assert.rejects(loadConfig(root, {}), /\.gallimaufry\.toml/);
   }));
 
 test("reports escape data, label filters, and refuse unrelated contents or symlinks", async () =>

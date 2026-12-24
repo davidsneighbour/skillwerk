@@ -425,8 +425,11 @@ Required environment by network (default names; rename them with
   Instagram: FACEBOOK_PAGE_ACCESS_TOKEN, FACEBOOK_PAGE_ID, INSTAGRAM_USER_ID
 
 Configuration:
-  Built-in defaults < ~/.config/posthaste/config.toml < <cwd>/.posthaste.toml
-  < --config file < CROSSPOST_DOTENV (dotenv path only) < CLI arguments.
+  Built-in defaults < global files < local files < --config file
+  < CROSSPOST_DOTENV (dotenv path only) < CLI arguments.
+  Global: ~/.config/skillwerk/config.toml < ~/.config/posthaste/config.toml
+  Local:  <cwd>/.skillwerk.toml < <cwd>/.posthaste.toml
+  The Skillwerk files hold Posthaste settings in their [posthaste] table.
   Run --info to see the effective values and where each one came from.
 
 Notes:
@@ -1141,6 +1144,12 @@ async function printInfo(
         globalConfigPresent: config.sources.globalConfigPresent,
         projectConfigPath: config.sources.projectConfigPath,
         projectConfigPresent: config.sources.projectConfigPresent,
+        skillwerkGlobalConfigPath: config.sources.skillwerkGlobalConfigPath,
+        skillwerkGlobalConfigPresent:
+          config.sources.skillwerkGlobalConfigPresent,
+        skillwerkProjectConfigPath: config.sources.skillwerkProjectConfigPath,
+        skillwerkProjectConfigPresent:
+          config.sources.skillwerkProjectConfigPresent,
         explicitConfigPath: config.sources.explicitConfigPath,
         explicitConfigPresent: config.sources.explicitConfigPresent,
         warnings: config.warnings,
@@ -2270,7 +2279,7 @@ async function runReadiness(
         workspace,
         onlineChecks: cliConfig.offline ? "skipped" : "attempted",
         project,
-        projectConfigPresent: config.sources.projectConfigPresent,
+        projectConfigPresent: project.configured,
         explicitConfigPath: config.sources.explicitConfigPath,
         warnings: config.warnings,
       },

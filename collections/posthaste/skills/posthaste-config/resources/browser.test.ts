@@ -115,13 +115,13 @@ test("global and project browser settings merge with provenance", async () => {
     await writeFile(projectConfigPath, "[networks.reddit]\nbrowser = 5\n");
     await assert.rejects(
       loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
-      /profile string/,
+      /networks\.reddit\.browser: expected a non-empty string/,
     );
     await writeFile(projectConfigPath, '[browser]\ndefault = "Poster"\n');
     await writeFile(globalConfigPath, "[browser]\nlauncher = []\n");
     await assert.rejects(
       loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
-      /Invalid browser\.launcher/,
+      /browser\.launcher: expected a non-empty array/,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -175,7 +175,7 @@ test("a project or explicit config file cannot select a browser launcher", async
       loadPosthasteConfig({ cwd: root, globalConfigPath, projectConfigPath }),
       (error: unknown) =>
         error instanceof Error &&
-        error.message.startsWith(
+        error.message.includes(
           `browser.launcher in ${projectConfigPath} is not allowed`,
         ) &&
         error.message.includes(globalConfigPath),
@@ -204,7 +204,7 @@ test("a project or explicit config file cannot select a browser launcher", async
       }),
       (error: unknown) =>
         error instanceof Error &&
-        error.message.startsWith(
+        error.message.includes(
           `browser.launcher in ${explicitConfigPath} is not allowed`,
         ),
     );

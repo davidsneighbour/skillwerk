@@ -94,7 +94,7 @@ test("only the global configuration can set a hook", async () => {
   assert.equal(without.hooks, undefined);
   assert.equal(without.warnings.length, 2);
   for (const warning of without.warnings)
-    assert.match(warning, /^hooks in .+ are ignored: only the global/u);
+    assert.match(warning, /^Setting hooks in .+ is ignored: only the global/u);
 
   await writeFile(
     paths.globalConfigPath,

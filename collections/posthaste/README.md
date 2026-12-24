@@ -60,16 +60,18 @@ claude plugin update posthaste@posthaste
 
 ## Configuration
 
-Posthaste works per project. Every project that publishes, checks credentials, or stores tokens needs a `.posthaste.toml` that sets `[credentials].use_global`: `true` loads the global `~/.env` under the project credentials, `false` uses only the project's own `.env` (for example for test accounts), which Git must ignore. `posthaste-config init project` asks this question once. Without project setup, `/posthaste info` reports the project and every network as not configured, and publishing stops.
+Posthaste works per project. Every project that publishes, checks credentials, or stores tokens needs a local configuration, `.posthaste.toml` or the `[posthaste]` table of `.skillwerk.toml`, that sets `[credentials].use_global`: `true` loads the global `~/.env` under the project credentials, `false` uses only the project's own `.env` (for example for test accounts), which Git must ignore. `posthaste-config init project` asks this question once. Without project setup, `/posthaste info` reports the project and every network as not configured, and publishing stops.
 
-Posthaste uses layered TOML configuration for persistent, non-secret defaults:
+The [Posthaste options](CONFIGURATION.md) list every setting with its values and default. The [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the rules for all collections. Posthaste reads these files, and each file overrides the files above it:
 
 | path | notes |
 | --- | --- |
-| ~/.config/posthaste/config.toml | global user configuration |
-| .posthaste.toml | project configuration |
+| ~/.config/skillwerk/config.toml | global, table `[posthaste]` |
+| ~/.config/posthaste/config.toml | global |
+| .skillwerk.toml | project, table `[posthaste]` |
+| .posthaste.toml | project |
 
-Configuration is applied over defaults owned by each skill. Project settings override global settings, explicitly supplied config files override project settings, environment-specific overrides such as `CROSSPOST_DOTENV` override those files where applicable, and explicit command, argument, or user-request values from the chat override configuration. The runtime scripts read the global and project files directly. To add an explicitly supplied config file, pass it with `--config <path>` to any script that loads the configuration; the file must exist. `post-crosspost.ts` passes it on to the direct posting scripts and the Tumblr token refresh that it starts.
+An explicitly supplied config file overrides project settings, environment-specific overrides such as `CROSSPOST_DOTENV` override the files, and explicit command, argument, or user-request values from the chat override all configuration. To add an explicitly supplied config file, pass it with `--config <path>` to any script that loads the configuration; the file must exist. `post-crosspost.ts` passes it on to the direct posting scripts and the Tumblr token refresh that it starts. Unknown settings are errors.
 
 The commands in this README run from the `collections/posthaste/` folder of a Skillwerk checkout. In an installation, replace `skills/` with the directory that holds the installed skills.
 
@@ -85,8 +87,8 @@ config:
 ---
 flowchart TD
   defaults("Skill-owned defaults")
-  global("Global config<br/>~/.config/posthaste/config.toml")
-  project("Project config<br/>.posthaste.toml")
+  global("Global config<br/>~/.config/skillwerk/config.toml,<br/>then ~/.config/posthaste/config.toml")
+  project("Project config<br/>.skillwerk.toml,<br/>then .posthaste.toml")
   explicitFile("Explicit config file<br/>when provided")
   environment("Environment layer<br/>process variables, dotenv values,<br/>CROSSPOST_DOTENV")
   request("Explicit runtime request<br/>CLI flags, command arguments,<br/>chat instructions")

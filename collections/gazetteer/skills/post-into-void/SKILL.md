@@ -2,7 +2,7 @@
 name: post-into-void
 description: Prepare and publish a casual Mastodon post from text supplied with the request or collected through questions, without using the current AI session as source material. Use for `/post-into-void`, short status updates, spontaneous thoughts, and other posts that may need optional rewriting, hashtags, or an image before explicit publishing confirmation.
 metadata:
-  version: "1.0.2"
+  version: "1.1.0"
   state: "experimental"
 ---
 
@@ -176,6 +176,12 @@ Published: <URL>
 
 If no URL can be extracted, return the raw Crosspost output and state that no URL
 was found.
+
+## Configuration
+
+The `[post_into_void]` table of the Gazetteer configuration sets `min_chars`, `max_chars`, and `dotenv`. The numbers and the `~/.env` path in this document are the defaults. Before drafting, run `node <skill-directory>/resources/skillwerk-config.ts` in the project folder and use the effective limits. A limit that the user requests overrides them. Only global configuration can set `dotenv`, because a repository must not select the account.
+
+See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Runtime and delivery limits
 

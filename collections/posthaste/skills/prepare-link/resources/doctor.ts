@@ -631,7 +631,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
     detail:
       config.warnings.length > 0
         ? config.warnings.join(" ")
-        : `The configuration is valid (global ${config.sources.globalConfigPresent ? "present" : "absent"}, project ${config.sources.projectConfigPresent ? "present" : "absent"}).`,
+        : `The configuration is valid (global ${config.sources.globalConfigPresent || config.sources.skillwerkGlobalConfigPresent ? "present" : "absent"}, project ${config.sources.projectConfigPresent || config.sources.skillwerkProjectConfigPresent ? "present" : "absent"}).`,
   });
   const project = projectSetup(config);
   checks.push({

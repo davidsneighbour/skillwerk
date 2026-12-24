@@ -1,21 +1,19 @@
-import { constants as fsConstants } from "node:fs";
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
-// Type-only: erased at run time. smol-toml loads on first use (loadToml), so a
-// missing package gives an install instruction instead of a crash at start-up.
-import type { TomlValue } from "smol-toml";
 
 import { type BrowserConfig, validateBrowserConfig } from "./browser.ts";
 import { type HooksConfig, validateHooks } from "./hooks.ts";
+import {
+  type ConfigFile,
+  type ConfigSource,
+  type ConfigValues,
+  expandHomePath,
+  isRecord,
+  loadConfigLayers,
+} from "./skillwerk-config.ts";
 
-export type ConfigSource =
-  | "default"
-  | "global"
-  | "project"
-  | "explicit"
-  | "environment"
-  | "cli";
+export { type ConfigSource, expandHomePath };
 
 export const POSTHASTE_SHARED_NETWORKS = [
   "mastodon",
@@ -86,19 +84,32 @@ export interface ResolvedPosthasteConfig {
     globalConfigPresent: boolean;
     projectConfigPath: string;
     projectConfigPresent: boolean;
+    /** Shared Skillwerk files; Posthaste reads their `[posthaste]` table. */
+    skillwerkGlobalConfigPath?: string;
+    skillwerkGlobalConfigPresent: boolean;
+    skillwerkProjectConfigPath?: string;
+    skillwerkProjectConfigPresent: boolean;
     /** Absolute path of the explicitly supplied file, when one was given. */
     explicitConfigPath?: string;
     /** True when an explicit file was given; a missing one is an error. */
     explicitConfigPresent: boolean;
   };
   provenance: Record<string, ConfigSource>;
+  /** The file that set each value, by dotted key. */
+  origins: Record<string, string>;
   warnings: string[];
 }
 
 export interface LoadPosthasteConfigOptions {
   cwd?: string;
+  /**
+   * Replaces the Posthaste file of a layer. The shared Skillwerk file of that
+   * layer is then read only when its path is given too.
+   */
   globalConfigPath?: string;
   projectConfigPath?: string;
+  skillwerkGlobalConfigPath?: string;
+  skillwerkProjectConfigPath?: string;
   /**
    * An explicitly supplied config file, such as the `--config` argument. It
    * applies above project configuration and below the environment and CLI
@@ -112,12 +123,7 @@ export interface LoadPosthasteConfigOptions {
   knownNetworks?: readonly string[];
 }
 
-type PlainRecord = Record<string, unknown>;
-
-interface LoadedLayer {
-  source: ConfigSource;
-  values: PlainRecord;
-}
+type PlainRecord = ConfigValues;
 
 /** System-wide posted-log path used when no layer configures one. */
 export const DEFAULT_POSTED_LOG_PATH =
@@ -138,33 +144,9 @@ export const DEFAULT_WORKSPACE_PATH = ".posthaste";
 
 const SUPPORTED_CONFIG_VERSION = 1;
 const PATH_KEYS = ["dotenv", "posted_log"] as const;
-const ENV_NAME_PATTERN = /^[A-Z_][A-Z0-9_]*$/u;
-const SUSPICIOUS_SECRET_KEYS = [
-  "access_token",
-  "authorization_code",
-  "client_secret",
-  "password",
-  "private_key",
-  "refresh_token",
-  "secret",
-  "token",
-] as const;
-
-export function expandHomePath(input: string): string {
-  if (input === "~") {
-    return homedir();
-  }
-
-  if (input.startsWith("~/")) {
-    return join(homedir(), input.slice(2));
-  }
-
-  return input;
-}
-
 export async function fileExists(filePath: string): Promise<boolean> {
   try {
-    await access(filePath, fsConstants.F_OK);
+    await access(filePath);
     return true;
   } catch {
     return false;
@@ -189,97 +171,35 @@ export async function loadPosthasteConfig(
   const projectConfigPath = resolve(
     expandHomePath(options.projectConfigPath ?? defaultProjectConfigPath(cwd)),
   );
-  const layers: LoadedLayer[] = [
-    {
-      source: "default",
-      values: defaultsToRaw(options.defaults ?? {}),
+  const loaded = await loadConfigLayers({
+    cwd,
+    paths: {
+      globalCollection: globalConfigPath,
+      projectCollection: projectConfigPath,
+      globalSkillwerk:
+        options.skillwerkGlobalConfigPath ??
+        (options.globalConfigPath === undefined ? undefined : null),
+      projectSkillwerk:
+        options.skillwerkProjectConfigPath ??
+        (options.projectConfigPath === undefined ? undefined : null),
     },
-  ];
-  const ignoredHooks: string[] = [];
-  const globalConfigPresent = await fileExists(globalConfigPath);
-
-  if (globalConfigPresent) {
-    layers.push({
-      source: "global",
-      values: await parseTomlFile(globalConfigPath),
-    });
-  }
-
-  const projectConfigPresent = await fileExists(projectConfigPath);
-
-  if (projectConfigPresent) {
-    const values = await parseTomlFile(projectConfigPath);
-    assertNoUntrustedLauncher(values, projectConfigPath, globalConfigPath);
-    dropUntrustedHooks(
-      values,
-      projectConfigPath,
-      globalConfigPath,
-      ignoredHooks,
-    );
-    layers.push({ source: "project", values });
-  }
-
-  const explicitConfigPath =
-    options.explicitConfigPath === undefined
-      ? undefined
-      : resolve(cwd, expandHomePath(options.explicitConfigPath));
-
-  if (explicitConfigPath !== undefined) {
-    if (!(await fileExists(explicitConfigPath))) {
-      throw new Error(
-        `Explicit Posthaste config file not found: ${explicitConfigPath}`,
-      );
-    }
-
-    const values = await parseTomlFile(explicitConfigPath);
-    assertNoUntrustedLauncher(values, explicitConfigPath, globalConfigPath);
-    dropUntrustedHooks(
-      values,
-      explicitConfigPath,
-      globalConfigPath,
-      ignoredHooks,
-    );
-    layers.push({ source: "explicit", values });
-  }
-
-  if (options.environment) {
-    layers.push({
-      source: "environment",
-      values: defaultsToRaw(options.environment),
-    });
-  }
-
-  if (options.cli) {
-    layers.push({
-      source: "cli",
-      values: defaultsToRaw(options.cli),
-    });
-  }
-
-  const merged: PlainRecord = {};
-  const provenance: Record<string, ConfigSource> = {};
-
-  for (const layer of layers) {
-    mergeLayer(merged, layer.values, layer.source, provenance);
-  }
-
+    ...(options.explicitConfigPath !== undefined
+      ? { explicitPath: options.explicitConfigPath }
+      : {}),
+    defaults: defaultsToRaw(options.defaults ?? {}),
+    ...(options.environment
+      ? { environment: defaultsToRaw(options.environment) }
+      : {}),
+    ...(options.cli ? { cli: defaultsToRaw(options.cli) } : {}),
+  });
+  const { values: merged, provenance, origins } = loaded;
+  validateBrowserConfig(merged.browser);
+  validateHooks(merged.hooks);
   const warnings = [
-    ...ignoredHooks,
-    ...validateRawConfig(merged, options.knownNetworks),
+    ...loaded.warnings,
     ...warnRelativeGlobalPaths(merged, provenance),
   ];
   const resolved = rawToResolvedConfig(merged);
-
-  // The credential source is a per-project decision.
-  if (
-    resolved.credentials.useGlobal !== undefined &&
-    !["project", "cli"].includes(provenance["credentials.use_global"] ?? "")
-  ) {
-    warnings.push(
-      `credentials.use_global is a project setting; the value from ${provenance["credentials.use_global"]} configuration is ignored. Set it in ${projectConfigPath}.`,
-    );
-    resolved.credentials = {};
-  }
 
   // Without global credentials, the default dotenv file is the project one.
   if (
@@ -291,59 +211,34 @@ export async function loadPosthasteConfig(
 
   validateResolvedConfig(resolved, provenance, options.knownNetworks);
 
+  const file = (source: ConfigFile["source"], kind: ConfigFile["kind"]) =>
+    loaded.files.find(
+      (entry) => entry.source === source && entry.kind === kind,
+    );
+  const sharedGlobal = file("global", "skillwerk");
+  const sharedProject = file("project", "skillwerk");
+  const explicit = file("explicit", "collection");
+
   return {
     ...resolved,
     sources: {
       globalConfigPath,
-      globalConfigPresent,
+      globalConfigPresent: file("global", "collection")?.present === true,
       projectConfigPath,
-      projectConfigPresent,
-      ...(explicitConfigPath !== undefined ? { explicitConfigPath } : {}),
-      explicitConfigPresent: explicitConfigPath !== undefined,
+      projectConfigPresent: file("project", "collection")?.present === true,
+      ...(sharedGlobal ? { skillwerkGlobalConfigPath: sharedGlobal.path } : {}),
+      skillwerkGlobalConfigPresent: sharedGlobal?.used === true,
+      ...(sharedProject
+        ? { skillwerkProjectConfigPath: sharedProject.path }
+        : {}),
+      skillwerkProjectConfigPresent: sharedProject?.used === true,
+      ...(explicit ? { explicitConfigPath: explicit.path } : {}),
+      explicitConfigPresent: explicit !== undefined,
     },
     provenance,
+    origins,
     warnings,
   };
-}
-
-/**
- * `[browser].launcher` names a program that Posthaste runs. A project file
- * travels with a repository, and an explicit file can come from one, so only
- * the user's global configuration may select a launcher. Profile names stay
- * allowed everywhere: they are single arguments to the trusted launcher.
- */
-function assertNoUntrustedLauncher(
-  values: PlainRecord,
-  filePath: string,
-  globalConfigPath: string,
-): void {
-  if (asPlainRecord(values.browser).launcher === undefined) {
-    return;
-  }
-
-  throw new Error(
-    `browser.launcher in ${filePath} is not allowed: only the global configuration may select a program to run. Remove it there and set browser.launcher in ${globalConfigPath}.`,
-  );
-}
-
-/**
- * `[hooks]` names a program too. A hook is not necessary for publishing, so an
- * untrusted one is ignored with a warning instead of stopping the command.
- */
-function dropUntrustedHooks(
-  values: PlainRecord,
-  filePath: string,
-  globalConfigPath: string,
-  warnings: string[],
-): void {
-  if (values.hooks === undefined) {
-    return;
-  }
-
-  delete values.hooks;
-  warnings.push(
-    `hooks in ${filePath} are ignored: only the global configuration may select a program to run. Remove them there and set hooks.after_event in ${globalConfigPath}.`,
-  );
 }
 
 function defaultsToRaw(
@@ -390,256 +285,8 @@ function defaultsToRaw(
   return raw;
 }
 
-export async function loadToml(): Promise<typeof import("smol-toml")> {
-  try {
-    return await import("smol-toml");
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException | undefined)?.code;
-    if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") {
-      throw new Error(
-        "smol-toml is not installed in this project. Run `npm install --save-dev smol-toml` here, then rerun this command.",
-      );
-    }
-    throw error;
-  }
-}
-
-async function parseTomlFile(filePath: string): Promise<PlainRecord> {
-  const content = await readFile(filePath, "utf8");
-  const { parse } = await loadToml();
-
-  try {
-    const values = asPlainRecord(parse(content) as TomlValue);
-    assertNoPrototypeKeys(values);
-    return values;
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `Malformed Posthaste TOML config at ${filePath}: ${detail}`,
-    );
-  }
-}
-
-/**
- * A key such as `__proto__` would change every object of the process when the
- * layers are merged. A project file could then set values that only the global
- * configuration may set, such as a program to run.
- */
-function assertNoPrototypeKeys(value: unknown): void {
-  if (Array.isArray(value)) {
-    value.forEach(assertNoPrototypeKeys);
-    return;
-  }
-
-  if (!isPlainRecord(value)) {
-    return;
-  }
-
-  for (const key of Object.getOwnPropertyNames(value)) {
-    if (["__proto__", "constructor", "prototype"].includes(key)) {
-      throw new Error(`the key ${key} is not allowed`);
-    }
-
-    assertNoPrototypeKeys(value[key]);
-  }
-}
-
 function asPlainRecord(value: unknown): PlainRecord {
-  return isPlainRecord(value) ? value : {};
-}
-
-function isPlainRecord(value: unknown): value is PlainRecord {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    !(value instanceof Date)
-  );
-}
-
-function mergeLayer(
-  target: PlainRecord,
-  source: PlainRecord,
-  sourceName: ConfigSource,
-  provenance: Record<string, ConfigSource>,
-  path: string[] = [],
-): void {
-  for (const [key, value] of Object.entries(source)) {
-    const nextPath = [...path, key];
-    const provenanceKey = configPath(nextPath);
-    const existing = Object.hasOwn(target, key) ? target[key] : undefined;
-
-    if (isPlainRecord(existing) && isPlainRecord(value)) {
-      mergeLayer(existing, value, sourceName, provenance, nextPath);
-      continue;
-    }
-
-    provenance[provenanceKey] = sourceName;
-
-    // Copy tables and arrays so later layers never mutate a caller's defaults.
-    if (isPlainRecord(value)) {
-      const copy: PlainRecord = {};
-      target[key] = copy;
-      mergeLayer(copy, value, sourceName, provenance, nextPath);
-      continue;
-    }
-
-    target[key] = Array.isArray(value) ? [...value] : value;
-  }
-}
-
-function configPath(path: string[]): string {
-  return path.join(".");
-}
-
-function validateRawConfig(
-  raw: PlainRecord,
-  knownNetworks: readonly string[] | undefined,
-): string[] {
-  const warnings: string[] = [];
-  const allowedTopLevel = new Set([
-    "version",
-    "posting",
-    "browser",
-    "hooks",
-    "paths",
-    "workspace",
-    "networks",
-    "credentials",
-    "skills",
-  ]);
-
-  for (const key of Object.keys(raw)) {
-    if (!allowedTopLevel.has(key)) {
-      warnings.push(`Unknown top-level key: ${key}`);
-    }
-  }
-
-  if (raw.version !== undefined) {
-    if (
-      !Number.isInteger(raw.version) ||
-      raw.version !== SUPPORTED_CONFIG_VERSION
-    ) {
-      throw new Error(
-        "Invalid Posthaste config key version: expected integer 1.",
-      );
-    }
-  }
-
-  validateBrowserConfig(raw.browser);
-  validateHooks(raw.hooks);
-  for (const [name, entry] of Object.entries(asPlainRecord(raw.networks))) {
-    const browser = asPlainRecord(entry).browser;
-    if (
-      browser !== undefined &&
-      (typeof browser !== "string" || !browser.trim() || browser.includes("\0"))
-    ) {
-      throw new Error(
-        `Invalid networks.${name}.browser: expected a non-empty profile string.`,
-      );
-    }
-  }
-  validatePosting(raw.posting);
-  validatePaths(raw.paths);
-  validateWorkspace(raw.workspace);
-  validateCredentials(raw.credentials);
-  validateNetworks(raw.networks, knownNetworks, warnings);
-  validateNoInlineSecrets(raw);
-
-  return warnings;
-}
-
-function validateCredentials(value: unknown): void {
-  if (value === undefined) {
-    return;
-  }
-
-  if (!isPlainRecord(value)) {
-    throw new Error(
-      "Invalid Posthaste config key credentials: expected a table.",
-    );
-  }
-
-  if (value.use_global !== undefined && typeof value.use_global !== "boolean") {
-    throw new Error(
-      "Invalid Posthaste config key credentials.use_global: expected true or false.",
-    );
-  }
-}
-
-function validatePosting(value: unknown): void {
-  if (value === undefined) {
-    return;
-  }
-
-  if (!isPlainRecord(value)) {
-    throw new Error("Invalid Posthaste config key posting: expected a table.");
-  }
-
-  if (value.default_networks === undefined) {
-    return;
-  }
-
-  if (!Array.isArray(value.default_networks)) {
-    throw new Error(
-      "Invalid Posthaste config key posting.default_networks: expected an array of network names.",
-    );
-  }
-
-  for (const network of value.default_networks) {
-    if (typeof network !== "string" || network.trim().length === 0) {
-      throw new Error(
-        "Invalid Posthaste config key posting.default_networks: expected non-empty string network names.",
-      );
-    }
-  }
-}
-
-function validatePaths(value: unknown): void {
-  if (value === undefined) {
-    return;
-  }
-
-  if (!isPlainRecord(value)) {
-    throw new Error("Invalid Posthaste config key paths: expected a table.");
-  }
-
-  for (const key of PATH_KEYS) {
-    const path = value[key];
-
-    if (path !== undefined && (typeof path !== "string" || !path.trim())) {
-      throw new Error(
-        `Invalid Posthaste config key paths.${key}: expected a non-empty string.`,
-      );
-    }
-  }
-}
-
-function validateWorkspace(value: unknown): void {
-  if (value === undefined) {
-    return;
-  }
-
-  if (!isPlainRecord(value)) {
-    throw new Error(
-      "Invalid Posthaste config key workspace: expected a table.",
-    );
-  }
-
-  if (
-    value.path !== undefined &&
-    (typeof value.path !== "string" || !value.path.trim())
-  ) {
-    throw new Error(
-      "Invalid Posthaste config key workspace.path: expected a non-empty string.",
-    );
-  }
-
-  if (value.commit !== undefined && typeof value.commit !== "boolean") {
-    throw new Error(
-      "Invalid Posthaste config key workspace.commit: expected a boolean.",
-    );
-  }
+  return isRecord(value) ? value : {};
 }
 
 /**
@@ -671,109 +318,12 @@ function warnRelativeGlobalPaths(
   return warnings;
 }
 
-function validateNetworks(
-  value: unknown,
-  knownNetworks: readonly string[] | undefined,
-  warnings: string[],
-): void {
-  if (value === undefined) {
-    return;
-  }
+type ResolvedValues = Omit<
+  ResolvedPosthasteConfig,
+  "sources" | "provenance" | "origins" | "warnings"
+>;
 
-  if (!isPlainRecord(value)) {
-    throw new Error("Invalid Posthaste config key networks: expected a table.");
-  }
-
-  const known = knownNetworks ? new Set(knownNetworks) : undefined;
-
-  for (const [network, networkValue] of Object.entries(value)) {
-    const browserOnlyX =
-      network === "x" &&
-      isPlainRecord(networkValue) &&
-      Object.keys(networkValue).every((key) => key === "browser");
-    if (known && !known.has(network) && !browserOnlyX) {
-      warnings.push(`Unknown network table: networks.${network}`);
-    }
-
-    if (!isPlainRecord(networkValue)) {
-      throw new Error(
-        `Invalid Posthaste config key networks.${network}: expected a table.`,
-      );
-    }
-
-    if (
-      networkValue.enabled !== undefined &&
-      typeof networkValue.enabled !== "boolean"
-    ) {
-      throw new Error(
-        `Invalid Posthaste config key networks.${network}.enabled: expected a boolean.`,
-      );
-    }
-
-    if (networkValue.env !== undefined) {
-      validateEnvTable(network, networkValue.env);
-    }
-  }
-}
-
-function validateEnvTable(network: string, value: unknown): void {
-  if (!isPlainRecord(value)) {
-    throw new Error(
-      `Invalid Posthaste config key networks.${network}.env: expected a table.`,
-    );
-  }
-
-  for (const [key, envName] of Object.entries(value)) {
-    if (typeof envName !== "string") {
-      throw new Error(
-        `Invalid Posthaste config key networks.${network}.env.${key}: expected an environment variable name string.`,
-      );
-    }
-
-    if (!ENV_NAME_PATTERN.test(envName)) {
-      throw new Error(
-        `Invalid Posthaste config key networks.${network}.env.${key}: expected an uppercase environment variable name.`,
-      );
-    }
-  }
-}
-
-function validateNoInlineSecrets(value: unknown, path: string[] = []): void {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      validateNoInlineSecrets(item, path);
-    }
-    return;
-  }
-
-  if (!isPlainRecord(value)) {
-    return;
-  }
-
-  const isEnvTable = path.at(-1) === "env";
-
-  for (const [key, child] of Object.entries(value)) {
-    const childPath = [...path, key];
-
-    if (
-      !isEnvTable &&
-      typeof child === "string" &&
-      SUSPICIOUS_SECRET_KEYS.some((secretKey) =>
-        key.toLowerCase().includes(secretKey),
-      )
-    ) {
-      throw new Error(
-        `Invalid Posthaste config key ${configPath(childPath)}: store only environment variable names in TOML, not credential values.`,
-      );
-    }
-
-    validateNoInlineSecrets(child, childPath);
-  }
-}
-
-function rawToResolvedConfig(
-  raw: PlainRecord,
-): Omit<ResolvedPosthasteConfig, "sources" | "provenance" | "warnings"> {
+function rawToResolvedConfig(raw: PlainRecord): ResolvedValues {
   const posting = asPlainRecord(raw.posting);
   const paths = asPlainRecord(raw.paths);
   const workspace = asPlainRecord(raw.workspace);
@@ -839,10 +389,7 @@ function rawToResolvedConfig(
 }
 
 function validateResolvedConfig(
-  resolved: Omit<
-    ResolvedPosthasteConfig,
-    "sources" | "provenance" | "warnings"
-  >,
+  resolved: ResolvedValues,
   provenance: Record<string, ConfigSource>,
   knownNetworks: readonly string[] | undefined,
 ): void {
@@ -875,7 +422,7 @@ function validateResolvedConfig(
 export type CredentialSource = "global" | "project" | "unset";
 
 export interface ProjectSetup {
-  /** True when the project has a `.posthaste.toml`. */
+  /** True when the project has a `.posthaste.toml`, or a `[posthaste]` table in its `.skillwerk.toml`. */
   configured: boolean;
   configPath: string;
   /** Where credentials come from, as set by `[credentials].use_global`. */
@@ -888,7 +435,7 @@ export interface ProjectSetup {
 
 /**
  * Report whether the current project is set up for Posthaste. A project
- * needs its own `.posthaste.toml`, and that file must say whether the
+ * needs its own local configuration, and that file must say whether the
  * global `~/.env` credentials apply.
  */
 export function projectSetup(config: ResolvedPosthasteConfig): ProjectSetup {
@@ -899,20 +446,27 @@ export function projectSetup(config: ResolvedPosthasteConfig): ProjectSetup {
         ? "global"
         : "project";
   const problems: string[] = [];
+  const { sources } = config;
+  const configured =
+    sources.projectConfigPresent || sources.skillwerkProjectConfigPresent;
+  const configPath =
+    !sources.projectConfigPresent && sources.skillwerkProjectConfigPresent
+      ? (sources.skillwerkProjectConfigPath ?? sources.projectConfigPath)
+      : sources.projectConfigPath;
 
-  if (!config.sources.projectConfigPresent) {
+  if (!configured) {
     problems.push(
       `This project has no Posthaste configuration (${config.sources.projectConfigPath}). Run posthaste-config init project.`,
     );
   } else if (credentialSource === "unset") {
     problems.push(
-      `${config.sources.projectConfigPath} does not set [credentials].use_global. Decide whether this project uses the global ~/.env credentials (true) or only its own (false), and write the answer with posthaste-config edit project.`,
+      `${configPath} does not set [credentials].use_global. Decide whether this project uses the global ~/.env credentials (true) or only its own (false), and write the answer with posthaste-config edit project.`,
     );
   }
 
   return {
-    configured: config.sources.projectConfigPresent,
-    configPath: config.sources.projectConfigPath,
+    configured,
+    configPath,
     credentialSource,
     dotenvPath: config.paths.dotenv,
     problems,

@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
   state: "experimental"
 ---
 
@@ -62,7 +62,7 @@ This skill publishes through Crosspost to `mastodon`, `bluesky`, `linkedin`, and
 
 X (Twitter) and Patreon are never part of the default `post` command, the multi-network confirmation table, or the default posted-log dedup checks. Start them only when the user explicitly names them. See [X (Twitter) manual posting](#x-twitter-manual-posting) and [Patreon browser-assisted posting](#patreon-browser-assisted-posting).
 
-Posthaste works per project: publishing, `--check`, `--verify`, and `--record-approval` stop unless the project has a `.posthaste.toml` that sets `[credentials].use_global` (see the project setup requirement in `posthaste-config`). `--info` and `--ready` still run and report the project as not set up.
+Posthaste works per project: publishing, `--check`, `--verify`, and `--record-approval` stop unless the project has a `.posthaste.toml`, or a `[posthaste]` table in `.skillwerk.toml`, that sets `[credentials].use_global` (see the project setup requirement in `posthaste-config`). `--info` and `--ready` still run and report the project as not set up.
 
 When the user supplies a Posthaste config file of their own, such as a shared team file, pass it as `--config <path>` to every script of the run: the info, check, and publish commands of `post-crosspost.ts`, and `check-posted-log.ts` and `record-manual-post.ts`. The coordinator passes it on to the direct posting scripts itself. The file applies above the project configuration and must exist (see the runtime behaviour in `posthaste-config`).
 
@@ -76,7 +76,7 @@ If the user runs `/prepare-link info` or asks for the current posting setup, pri
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" --info
 ```
 
-The output starts with `project`: whether the project is set up, its credential source, the dotenv path that token helpers write to, and setup problems. Without a `.posthaste.toml`, every network is reported as not configured. The output also shows the configuration files, the dotenv and posted-log paths, the default networks, the settings, environment variable names, and public profile link of each network, and the OAuth redirect URIs of the `refresh-token` helper, including the shared hosted callback URL. The `posthaste` router turns it into an overview for `/posthaste info`. The full list is in [`resources/network-reference.md`](resources/network-reference.md#info-output).
+The output starts with `project`: whether the project is set up, its credential source, the dotenv path that token helpers write to, and setup problems. Without project configuration, every network is reported as not configured. The output also shows the configuration files, the dotenv and posted-log paths, the default networks, the settings, environment variable names, and public profile link of each network, and the OAuth redirect URIs of the `refresh-token` helper, including the shared hosted callback URL. The `posthaste` router turns it into an overview for `/posthaste info`. The full list is in [`resources/network-reference.md`](resources/network-reference.md#info-output).
 
 Never print environment variable values, access tokens, private keys, relay URLs if they contain credentials, or other secret material.
 

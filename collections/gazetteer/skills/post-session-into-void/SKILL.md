@@ -2,7 +2,7 @@
 name: post-session-into-void
 description: Draft and publish a confirmed Mastodon post from the current AI session context using @humanwhocodes/crosspost.
 metadata:
-  version: "1.0.2"
+  version: "1.1.0"
   state: "experimental"
 ---
 
@@ -159,6 +159,12 @@ Before posting, verify:
 * the user explicitly confirmed publishing
 
 If any check fails, do not publish. Ask for correction or provide a revised draft.
+
+## Configuration
+
+The `[post_session_into_void]` table of the Gazetteer configuration sets `min_chars`, `max_chars`, and `dotenv`. The numbers and the `~/.env` path in this document are the defaults. Before drafting, run `node <skill-directory>/resources/skillwerk-config.ts` in the project folder and use the effective limits. A limit that the user requests overrides them. Only global configuration can set `dotenv`, because a repository must not select the account.
+
+See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Runtime and delivery limits
 

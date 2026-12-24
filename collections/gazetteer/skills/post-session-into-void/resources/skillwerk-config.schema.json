@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/gazetteer.schema.json",
+  "title": "Gazetteer configuration",
+  "description": "Defaults for the Gazetteer skills.",
+  "x-collection": "gazetteer",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of the configuration format.",
+      "type": "integer",
+      "const": 1,
+      "x-default": "`1`"
+    },
+    "publishing": {
+      "description": "Where `blog-draft-meta-matter` and `blog-draft-materialise` put a blog post. Without `content_root` and `path_pattern`, no file is written.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content_root": {
+          "description": "Folder of the blog content, relative to the project.",
+          "type": "string",
+          "minLength": 1,
+          "x-default": "none; required to write a draft"
+        },
+        "path_pattern": {
+          "description": "Path of a post inside `content_root`. The placeholders are `{year}` and `{slug}`.",
+          "type": "string",
+          "minLength": 1,
+          "x-default": "none; required to write a draft"
+        },
+        "url_pattern": {
+          "description": "Public URL of a post, for previews. The placeholders are `{year}` and `{slug}`.",
+          "type": "string",
+          "minLength": 1,
+          "x-default": "none; no URL preview"
+        },
+        "date_format": {
+          "description": "Date format in the frontmatter.",
+          "type": "string",
+          "minLength": 1,
+          "default": "yyyy-MM-dd"
+        },
+        "default_draft": {
+          "description": "Draft state of a new post. `false` still needs your approval before a file is written.",
+          "type": "boolean",
+          "default": true
+        },
+        "frontmatter_fields": {
+          "description": "Frontmatter fields that the skill writes.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["title", "date", "description", "summary", "draft"]
+          },
+          "default": ["title", "date", "description", "summary", "draft"]
+        }
+      }
+    },
+    "post_into_void": {
+      "description": "Defaults of the `post-into-void` skill.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_chars": {
+          "description": "Minimum length of a post.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "x-override": "`--min-chars`"
+        },
+        "max_chars": {
+          "description": "Maximum length of a post.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 500,
+          "x-override": "`--max-chars`"
+        },
+        "dotenv": {
+          "description": "Dotenv file with the Mastodon credentials.",
+          "type": "string",
+          "minLength": 1,
+          "default": "~/.env",
+          "x-override": "`--dotenv`; `CROSSPOST_DOTENV` overrides both",
+          "x-layers": ["global"],
+          "x-reason": "a repository must not select the account that you post with"
+        }
+      }
+    },
+    "post_session_into_void": {
+      "description": "Defaults of the `post-session-into-void` skill.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_chars": {
+          "description": "Minimum length of a post.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 300,
+          "x-override": "`--min-chars`"
+        },
+        "max_chars": {
+          "description": "Maximum length of a post.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 500,
+          "x-override": "`--max-chars`"
+        },
+        "dotenv": {
+          "description": "Dotenv file with the Mastodon credentials.",
+          "type": "string",
+          "minLength": 1,
+          "default": "~/.env",
+          "x-override": "`--dotenv`; `CROSSPOST_DOTENV` overrides both",
+          "x-layers": ["global"],
+          "x-reason": "a repository must not select the account that you post with"
+        }
+      }
+    }
+  }
+}

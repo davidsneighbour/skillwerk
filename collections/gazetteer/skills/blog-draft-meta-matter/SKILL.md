@@ -9,9 +9,9 @@ tags:
 inputs:
   - draft
   - topic
-  - config.toml
+  - .gazetteer.toml
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   state: "experimental"
 ---
 
@@ -21,37 +21,34 @@ The output must help choose a final title, slug, description, and summary before
 
 ## Configuration
 
-Before producing final paths, inspect the current repository for:
+From the root of the repository, print the effective configuration:
 
-```text
-config.toml
+```bash
+node <skill-directory>/resources/skillwerk-config.ts
 ```
 
-and read:
+`<skill-directory>` is the folder of this `SKILL.md`. Use the `publishing` table in `values`. It comes from the `[publishing]` table of `.gazetteer.toml` or the `[gazetteer.publishing]` table of `.skillwerk.toml`, over the global Gazetteer and Skillwerk files. If the command fails, show its message and stop; if it reports a missing package, give the user the install command and do not install the package yourself.
 
-```toml
-[dnb.publishing]
-```
-
-If `config.toml` or `[dnb.publishing]` is missing:
+If `publishing` has no `content_root` or no `path_pattern`:
 
 * mention that publishing configuration is missing
 * refer the user to the `README.md` located next to this `SKILL.md`
 * continue with title, slug, description, and summary suggestions
-* set the `Path` field to `Not available until [dnb.publishing] is configured`
+* set the `Path` field to `Not available until [publishing] is configured`
 * do not invent repository-specific paths
 
-Expected minimum config:
+Minimum configuration:
 
 ```toml
-[dnb.publishing]
+[publishing]
 content_root = "src/content/blog"
 path_pattern = "{year}/{slug}/index.md"
 url_pattern = "/blog/{year}/{slug}/"
-date_format = "yyyy-MM-dd"
-default_draft = true
-frontmatter_fields = ["title", "date", "description", "summary", "draft"]
 ```
+
+`content_root` and `path_pattern` are required for a path. The other options have defaults. See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+
+Earlier versions read `[dnb.publishing]` from `config.toml`. If that table exists and `publishing` sets no path, tell the user that it is no longer read and offer to move it to `.gazetteer.toml`. The option names are the same.
 
 Build the path from:
 

@@ -11,9 +11,9 @@ inputs:
   - draft
   - selectedOption
   - metadataOptions
-  - config.toml
+  - .gazetteer.toml
 metadata:
-  version: "1.0.2"
+  version: "2.0.0"
   state: "experimental"
 ---
 
@@ -36,19 +36,15 @@ The final file path must come from the repository's publishing config.
 
 ## Configuration
 
-Before writing or moving files, inspect the current repository for:
+From the root of the repository, print the effective configuration:
 
-```text
-config.toml
+```bash
+node <skill-directory>/resources/skillwerk-config.ts
 ```
 
-and read:
+`<skill-directory>` is the folder of this `SKILL.md`. Use the `publishing` table in `values`. It comes from the `[publishing]` table of `.gazetteer.toml` or the `[gazetteer.publishing]` table of `.skillwerk.toml`, over the global Gazetteer and Skillwerk files. If the command fails, show its message and stop; if it reports a missing package, give the user the install command and do not install the package yourself.
 
-```toml
-[dnb.publishing]
-```
-
-If `config.toml` or `[dnb.publishing]` is missing:
+If `publishing` has no `content_root` or no `path_pattern`:
 
 * stop before creating, moving, or editing files
 * tell the user that publishing configuration is missing
@@ -56,17 +52,18 @@ If `config.toml` or `[dnb.publishing]` is missing:
 * do not guess the final blog path
 * do not write to a fallback location
 
-Expected minimum config:
+Minimum configuration:
 
 ```toml
-[dnb.publishing]
+[publishing]
 content_root = "src/content/blog"
 path_pattern = "{year}/{slug}/index.md"
 url_pattern = "/blog/{year}/{slug}/"
-date_format = "yyyy-MM-dd"
-default_draft = true
-frontmatter_fields = ["title", "date", "description", "summary", "draft"]
 ```
+
+`content_root` and `path_pattern` are required for a path. The other options have defaults. See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+
+Earlier versions read `[dnb.publishing]` from `config.toml`. If that table exists and `publishing` sets no path, tell the user that it is no longer read and offer to move it to `.gazetteer.toml`. The option names are the same.
 
 Build the target path from:
 
@@ -137,7 +134,7 @@ src/content/blog/2026/how-to-sync-claude-code-settings-dotfiles/index.md
 
 Create or update YAML frontmatter.
 
-Required fields are controlled by `frontmatter_fields` in `[dnb.publishing]`.
+Required fields are controlled by `frontmatter_fields` in the `publishing` table.
 
 Default required fields:
 

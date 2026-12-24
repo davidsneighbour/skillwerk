@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.4.1"
+  version: "3.0.0"
   state: "experimental"
 ---
 
@@ -14,15 +14,20 @@ and interactive setup. It does not redefine another skill's built-in defaults.
 
 ## Configuration files
 
-Support these locations:
+Support these locations, from lowest to highest precedence:
 
 ```text
-~/.config/posthaste/config.toml   global user configuration
-.posthaste.toml                   project configuration
+~/.config/skillwerk/config.toml   global, table [posthaste]
+~/.config/posthaste/config.toml   global
+.skillwerk.toml                   project, table [posthaste]
+.posthaste.toml                   project
 ```
 
-Resolve the project configuration from the current project or repository root,
-not from the installed Posthaste skill directory.
+A Skillwerk file configures several collections. Its Posthaste settings are below `posthaste`, for example `[posthaste.posting]`; the Posthaste files hold the same settings at the top level. Where a Posthaste skill asks for a `.posthaste.toml`, a `[posthaste]` table in `.skillwerk.toml` is equally valid.
+
+The [Posthaste options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/posthaste/CONFIGURATION.md) list every key with its values and default, and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the rules for all collections. The bundled schema `resources/skillwerk-config.schema.json` is the offline source of the same options.
+
+Resolve the project files from the current project or repository root, not from the installed Posthaste skill directory.
 
 If a caller explicitly provides a config file, treat that as an additional
 explicit config layer above project configuration. Do not silently invent other
@@ -32,7 +37,7 @@ config locations.
 
 Posthaste works per project. A project is set up only when both are true:
 
-1. The project root has a `.posthaste.toml`.
+1. The project root has a `.posthaste.toml`, or a `.skillwerk.toml` with a `[posthaste]` table.
 2. That file sets `[credentials].use_global` to `true` or `false`.
 
 Without project setup, `/posthaste info` and the `prepare-link` info output report the project and every network as not configured, and the readiness check reports the project as needing setup. Publishing, credential checks, read-back, and `refresh-token` stop with a message that points to `init project` or `edit project`. Global configuration still applies as a lower layer, but it never sets up a project by itself.
@@ -50,7 +55,9 @@ Resolve values from lowest to highest precedence:
 
 ```text
 consuming skill defaults
+< global ~/.config/skillwerk/config.toml, table [posthaste]
 < global ~/.config/posthaste/config.toml
+< project .skillwerk.toml, table [posthaste]
 < project .posthaste.toml
 < explicitly supplied config file
 < explicit command, argument, or user request
@@ -90,8 +97,7 @@ because a skill already knows them.
 
 ## Shared configuration schema
 
-Configuration is intentionally extensible. These shared keys are reserved for
-cross-skill behaviour:
+The schema is strict: an unknown key, table, or network is an error, and so is a value of the wrong type. A new key needs a change of the schema. This example shows the main keys:
 
 ```toml
 version = 1
@@ -112,7 +118,6 @@ use_global = true
 
 [networks.reddit]
 enabled = true
-auth_site = "reddit"
 
 [networks.reddit.env]
 access_token = "REDDIT_ACCESS_TOKEN"
@@ -130,17 +135,7 @@ The `[workspace]` table controls where Posthaste keeps its working material and 
 
 The `[networks.<network>.env]` table maps semantic credential/configuration names
 to environment variable names. Its values are environment variable names, not
-credentials. Consuming skills may define additional network keys.
-
-For skill-specific settings that do not naturally belong to a shared section,
-use:
-
-```toml
-[skills.prepare-link]
-example_setting = "value"
-```
-
-Do not require every skill to use `[skills.*]` when a shared section is clearer.
+credentials.
 
 ## Runtime behaviour
 
@@ -150,6 +145,8 @@ The TypeScript runtime loader lives at:
 skills/posthaste-config/resources/config.ts
 ```
 
+It uses the shared Skillwerk loader `resources/skillwerk-config.ts` for discovery, parsing, merging, and validation. Run that file directly to print the effective values, the file that set each value, and the files that were checked.
+
 Executable TypeScript scripts should import that module rather than duplicating
 TOML parsing, config discovery, merge logic, provenance handling, or shared
 validation.
@@ -158,18 +155,7 @@ The loader parses TOML with the `smol-toml` package, which it loads only when a 
 
 The shared network catalogue includes Facebook Pages and Instagram professional accounts. Their publishing transport and account requirements belong to `prepare-link`; environment-name mappings use the existing `[networks.<network>.env]` tables.
 
-The current runtime supports these shared keys:
-
-* `version`
-* `[posting].default_networks`
-* `[paths].dotenv`
-* `[paths].posted_log`
-* `[workspace].path`
-* `[workspace].commit`
-* `[credentials].use_global` (project configuration only)
-* `[networks.<network>].enabled`
-* `[networks.<network>.env].*`
-* `[hooks].after_event` (global configuration only, see [Event hook](#event-hook))
+The schema also restricts where a key is valid: `[credentials].use_global` only in project configuration, and `[browser].launcher` and `[hooks]` only in global configuration.
 
 The runtime loader applies these layers: consuming skill defaults, global TOML,
 project TOML from the current working directory, an `explicit` layer for an
@@ -290,8 +276,8 @@ Check at least:
 
 `check` never asks questions and never writes files.
 
-Distinguish errors from warnings. Unknown keys are warnings by default, not
-errors, because the schema is intentionally extensible.
+Distinguish errors from warnings. Unknown keys are errors. The message names the
+file and the key, but not the value.
 
 ### `init`
 
@@ -304,6 +290,8 @@ Where should this configuration apply?
 - global: ~/.config/posthaste/config.toml
 - project: <project-root>/.posthaste.toml
 ```
+
+If a `.skillwerk.toml` or `~/.config/skillwerk/config.toml` already holds a `[posthaste]` table for that scope, offer to edit it instead of adding a second file.
 
 Then inspect whether the target file already exists. Never overwrite an existing
 file without explicit confirmation; use `edit` semantics instead.
