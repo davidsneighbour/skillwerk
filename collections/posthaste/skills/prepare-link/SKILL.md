@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
   state: "experimental"
 ---
 
@@ -444,7 +444,7 @@ Keep the draft file after publishing, rephrasing, or cancellation. Keep any loca
 
 ## Credential file precedence
 
-Read credentials from lowest to highest precedence: global `~/.env` (only when the project sets `[credentials].use_global = true`), project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their existing explicit write and permission checks.
+Read credentials from lowest to highest precedence: global `~/.env` (only when the project sets `[credentials].use_global = true`), project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. Token helpers write only to the selected dotenv path, with their existing explicit write and permission checks. Files of a project cannot combine their own host or variable names with credentials of the user; see [Credentials of the user and files of the project](../posthaste-config/SKILL.md#credentials-of-the-user-and-files-of-the-project).
 
 ## Optional browser launcher
 

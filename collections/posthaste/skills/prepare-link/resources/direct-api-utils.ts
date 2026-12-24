@@ -9,7 +9,10 @@ import {
   POSTHASTE_SHARED_NETWORKS,
   type ResolvedPosthasteConfig,
 } from "../../posthaste-config/resources/config.ts";
-import { readDotenv as readLayeredDotenv } from "../../posthaste-config/resources/dotenv.ts";
+import {
+  assertCredentialTrust,
+  readDotenv as readLayeredDotenv,
+} from "../../posthaste-config/resources/dotenv.ts";
 
 export interface CommonDirectConfig {
   message?: string;
@@ -137,6 +140,7 @@ export async function loadDirectRuntimeConfig(
     ? cliConfig.dotenvPath
     : config.paths.dotenv;
   assertProjectSetup(config, `publish to ${network}`);
+  await assertCredentialTrust(config, network, networkDefaults.env ?? {});
   const dotenvValues = await readDotenv(
     dotenvPath,
     config.credentials.useGlobal === true,

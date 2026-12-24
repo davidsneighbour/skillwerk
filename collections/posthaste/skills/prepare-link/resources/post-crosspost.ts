@@ -17,7 +17,10 @@ import {
   provenanceFor,
   type ResolvedPosthasteConfig,
 } from "../../posthaste-config/resources/config.ts";
-import { readDotenvWithSources } from "../../posthaste-config/resources/dotenv.ts";
+import {
+  credentialTrustProblems,
+  readDotenvWithSources,
+} from "../../posthaste-config/resources/dotenv.ts";
 import type { HooksConfig } from "../../posthaste-config/resources/hooks.ts";
 import { inspectWorkspace } from "../../posthaste-config/resources/workspace.ts";
 import {
@@ -2148,6 +2151,7 @@ async function runReadiness(
   config: ResolvedPosthasteConfig,
   dotenvValues: Record<string, string>,
   credentials: (network: Network) => Record<string, string>,
+  trustProblems: (network: Network) => string[],
 ): Promise<void> {
   const project = projectSetup(config);
 
@@ -2188,6 +2192,7 @@ async function runReadiness(
       }))
       .filter((entry) => entry.error)
       .map((entry) => `${entry.name}: ${entry.error}`);
+    formatErrors.push(...trustProblems(network));
 
     return {
       network,
@@ -2575,16 +2580,32 @@ async function main(): Promise<void> {
     useGlobal,
   });
   const dotenvValues = layers.values;
-  const credentials = (network: Network): Record<string, string> =>
+  const trustProblems = (network: Network): string[] =>
+    credentialTrustProblems(
+      resolvedConfig,
+      network,
+      DEFAULT_NETWORK_ENV[network],
+      layers,
+    );
+  const configuredValues = (network: Network): Record<string, string> =>
     Object.fromEntries(
       Object.keys(DEFAULT_NETWORK_ENV[network]).map((key) => [
         key,
         dotenvValues[configuredEnvName(resolvedConfig, network, key)] ?? "",
       ]),
     );
+  // Requests use these: a network with a trust problem gets no credentials.
+  const credentials = (network: Network): Record<string, string> =>
+    trustProblems(network).length > 0 ? {} : configuredValues(network);
 
   if (config.ready) {
-    await runReadiness(config, resolvedConfig, dotenvValues, credentials);
+    await runReadiness(
+      config,
+      resolvedConfig,
+      dotenvValues,
+      credentials,
+      trustProblems,
+    );
     return;
   }
 
@@ -2610,6 +2631,7 @@ async function main(): Promise<void> {
   const selected = selectNetworks(config, resolvedConfig, dotenvValues);
   const diagnostics: string[] = [];
   for (const network of selected) {
+    diagnostics.push(...trustProblems(network));
     const names = [
       ...new Set(envRequirementGroups(resolvedConfig, network).flat()),
     ];
@@ -2625,7 +2647,7 @@ async function main(): Promise<void> {
       console.error(
         `Warning: ${network}: project .env overrides only some credential keys; check account consistency (${overridden.join(", ")}).`,
       );
-    for (const [key, value] of Object.entries(credentials(network))) {
+    for (const [key, value] of Object.entries(configuredValues(network))) {
       if (!value) continue;
       const name = configuredEnvName(resolvedConfig, network, key);
       const rule = credentialRule(network, key, value);

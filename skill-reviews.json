@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "dfbe758185ee9f4c15331460ed8f0eb365c82244",
-        "reviewed_content_hash": "99500f1957560eeb5d67d95db3c251dd6bb957b8a0c9b25a6e2e4706e4254b38",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #228."
+        "reviewed_commit": "584b08c16659f10dafbda741467d1cad3025c388",
+        "reviewed_content_hash": "d5bd93b3809105efc78f1aa6728bada24c35e0d30e1a2badec8f5e5f8987fa38",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #231."
       }
     },
     "patternbook/accessible-design": {
@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "5666790df16066eb16fc92a7747f40c0e8f336c8",
-        "reviewed_content_hash": "5926935c3d917fb5865608b696735ed110dae64283ee28d2bf95053a2f543d1b",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #224."
+        "reviewed_commit": "584b08c16659f10dafbda741467d1cad3025c388",
+        "reviewed_content_hash": "fb55766238bf7f072fd5ece508ec8789d90f15e0e925158041dc275081d4df76",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #231."
       }
     },
     "posthaste/structure": {
@@ -528,11 +528,11 @@
     },
     "posthaste/refresh-token": {
       "review": {
-        "reviewed_on": "2026-12-19",
+        "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "21b3450e1ccdd81967080759d545d34c55aa2cb8",
-        "reviewed_content_hash": "f45b86c9990eacc61e1b38358f367edb457c2dca5ccdb5251d30166feba0fc85",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #168."
+        "reviewed_commit": "584b08c16659f10dafbda741467d1cad3025c388",
+        "reviewed_content_hash": "ff504e271eb98e5cb709509922c04bd90456656a647cb9ed72a2c565299b22c2",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #231."
       }
     },
     "posthaste/unsplash": {

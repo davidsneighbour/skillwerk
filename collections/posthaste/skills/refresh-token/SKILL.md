@@ -2,7 +2,7 @@
 name: refresh-token
 description: Create or refresh OAuth credentials for the prepare-link direct publishers on Reddit, Threads, and Tumblr, through a local loopback server or the shared hosted callback page, without printing tokens. Use when a network is missing its token values, when a Threads or Tumblr token has expired or is close to expiry, when a Reddit grant lacks scopes, or when the user asks to set up or renew credentials for one of these networks.
 metadata:
-  version: "2.2.1"
+  version: "2.3.0"
   state: "experimental"
 ---
 
@@ -149,7 +149,7 @@ Use `--fix-permissions` only when the user agrees to chmod the dotenv file to `0
 
 ## Credential file precedence
 
-Read credentials from lowest to highest precedence: global `~/.env` (only when the project sets `[credentials].use_global = true`), project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. The helper writes only to the selected dotenv path, with its explicit write and permission checks.
+Read credentials from lowest to highest precedence: global `~/.env` (only when the project sets `[credentials].use_global = true`), project `.env` in the current working project root, a different file selected by `[paths].dotenv`, `CROSSPOST_DOTENV`, or `--dotenv`, and existing process environment variables. Later files override matching keys, including empty values, while retaining unmatched keys from earlier files. Missing files are valid; other read errors must be reported. Never read `.env` from the installed skill directory. Keep local credential files ignored by Git, and never print credential values. The helper writes only to the selected dotenv path, with its explicit write and permission checks. Files of a project cannot combine their own host or variable names with credentials of the user; see [Credentials of the user and files of the project](../posthaste-config/SKILL.md#credentials-of-the-user-and-files-of-the-project).
 
 ## Optional browser launcher
 

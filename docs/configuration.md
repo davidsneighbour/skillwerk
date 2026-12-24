@@ -97,6 +97,8 @@ A local file can come from a repository that you do not control. Therefore, some
 
 A restricted option in the wrong file is an error. There are two exceptions, both in Posthaste: `hooks` and `credentials.use_global` are ignored with a warning.
 
+Posthaste also protects your credentials: a file of a project cannot combine its own host or variable names with values from your `~/.env` or your environment.
+
 ## Schemas
 
 Each file format has a JSON Schema in [`config/schemas/`](../config/schemas/). An editor with support for TOML schemas, such as VS Code with the extension "Even Better TOML", can use it for completion and checks. Make this the first line of a Skillwerk file:

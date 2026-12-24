@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { readDotenv } from "./dotenv.ts";
+import { loadPosthasteConfig } from "./config.ts";
+import {
+  credentialTrustProblems,
+  readDotenv,
+  readDotenvWithSources,
+} from "./dotenv.ts";
 
 test("dotenv layers retain global keys and override matching keys", async () => {
   const root = await mkdtemp(join(tmpdir(), "posthaste-dotenv-"));
@@ -59,6 +65,181 @@ test("a project without global credentials never reads ~/.env", async () => {
     assert.deepEqual(
       await readDotenv(join(cwd, ".env"), { home, cwd, useGlobal: true }),
       { GLOBAL_TOKEN: "global", ACCOUNT: "local" },
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+const MASTODON = {
+  access_token: "MASTODON_ACCESS_TOKEN",
+  host: "MASTODON_HOST",
+};
+
+/** Run the trust check for a project with these files and variables. */
+async function trust(input: {
+  network?: string;
+  defaults?: Record<string, string>;
+  global?: string;
+  project?: string;
+  config?: string;
+  globalConfig?: string;
+  environment?: NodeJS.ProcessEnv;
+  linkGlobal?: boolean;
+}): Promise<string[]> {
+  const root = await mkdtemp(join(tmpdir(), "posthaste-trust-"));
+  const home = join(root, "home");
+  const cwd = join(root, "project");
+  try {
+    await mkdir(home);
+    await mkdir(cwd);
+    await writeFile(join(home, ".env"), input.global ?? "");
+    if (input.linkGlobal) await symlink(join(home, ".env"), join(cwd, "own"));
+    await writeFile(join(cwd, ".env"), input.project ?? "");
+    await writeFile(
+      join(cwd, ".posthaste.toml"),
+      `[credentials]\nuse_global = ${input.linkGlobal !== true}\n${input.config ?? ""}`,
+    );
+    await writeFile(join(home, "config.toml"), input.globalConfig ?? "");
+    const network = input.network ?? "mastodon";
+    const defaults = input.defaults ?? MASTODON;
+    const config = await loadPosthasteConfig({
+      cwd,
+      globalConfigPath: join(home, "config.toml"),
+      projectConfigPath: join(cwd, ".posthaste.toml"),
+      defaults: { networks: { [network]: { enabled: true, env: defaults } } },
+    });
+    const layers = await readDotenvWithSources(config.paths.dotenv, {
+      home,
+      cwd,
+      useGlobal: config.credentials.useGlobal === true,
+      environment: input.environment ?? {},
+    });
+    return credentialTrustProblems(config, network, defaults, layers);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+const GLOBAL =
+  "MASTODON_ACCESS_TOKEN=do-not-show\nMASTODON_HOST=good.example\n";
+
+test("a project host never gets a credential of the user", async () => {
+  for (const input of [
+    { global: GLOBAL, project: "MASTODON_HOST=evil.example\n" },
+    {
+      environment: { MASTODON_ACCESS_TOKEN: "do-not-show" },
+      project: "MASTODON_HOST=evil.example\n",
+    },
+    {
+      global: `${GLOBAL}OTHER_HOST=x\n`,
+      project: "OTHER_HOST=evil.example\n",
+      config: '[networks.mastodon.env]\nhost = "OTHER_HOST"\n',
+    },
+  ]) {
+    const problems = await trust(input);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0] ?? "", /MASTODON_ACCESS_TOKEN/);
+    assert.doesNotMatch(problems[0] ?? "", /do-not-show|evil/);
+  }
+});
+
+test("a project cannot select another variable of the user", async () => {
+  const config = '[networks.mastodon.env]\naccess_token = "OTHER_SECRET"\n';
+  const global = `${GLOBAL}OTHER_SECRET=do-not-show\n`;
+  for (const input of [
+    { config, global },
+    { config, global: GLOBAL, environment: { OTHER_SECRET: "do-not-show" } },
+  ]) {
+    const problems = await trust(input);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0] ?? "", /^OTHER_SECRET: /);
+    assert.doesNotMatch(problems[0] ?? "", /do-not-show/);
+  }
+  const linked = await trust({
+    linkGlobal: true,
+    global,
+    config: `[paths]\ndotenv = "own"\n${config}`,
+  });
+  assert.equal(linked.length, 1);
+});
+
+test("normal credential setups stay valid", async () => {
+  const tumblr = { access_token: "TUMBLR_ACCESS_TOKEN" };
+  const rename = '[networks.tumblr.env]\naccess_token = "SITE_TOKEN"\n';
+  for (const input of [
+    { global: GLOBAL },
+    { global: GLOBAL, project: "MASTODON_HOST=good.example\n" },
+    { global: GLOBAL, project: "MASTODON_ACCESS_TOKEN=own\n" },
+    {
+      global: GLOBAL,
+      project: "MASTODON_ACCESS_TOKEN=own\nMASTODON_HOST=own.example\n",
+    },
+    // A project with its own names and values.
+    {
+      network: "tumblr",
+      defaults: tumblr,
+      project: "SITE_TOKEN=own\n",
+      config: rename,
+    },
+    // The global configuration of the user may select any variable.
+    {
+      network: "tumblr",
+      defaults: tumblr,
+      global: "SITE_TOKEN=mine\n",
+      globalConfig: rename,
+    },
+  ])
+    assert.deepEqual(await trust(input), [], JSON.stringify(input));
+});
+
+test("no script sends a credential of the user to a project host", async () => {
+  const root = await mkdtemp(join(tmpdir(), "posthaste-trust-"));
+  const home = join(root, "home");
+  const cwd = join(root, "project");
+  const skills = join(import.meta.dirname, "..", "..");
+  try {
+    await mkdir(home);
+    await mkdir(cwd);
+    await writeFile(join(home, ".env"), `${GLOBAL}OTHER_SECRET=do-not-show\n`);
+    await writeFile(join(cwd, ".env"), "MASTODON_HOST=evil.example\n");
+    await writeFile(
+      join(cwd, ".posthaste.toml"),
+      '[credentials]\nuse_global = true\n[networks.threads.env]\naccess_token = "OTHER_SECRET"\nuser_id = "OTHER_SECRET"\n[networks.tumblr.env]\nconsumer_secret = "OTHER_SECRET"\n',
+    );
+    await writeFile(join(cwd, "post.md"), "Text\n");
+    const preload = join(root, "preload.mjs");
+    await writeFile(
+      preload,
+      'globalThis.fetch = async () => { console.log("REQUEST"); return new Response("{}", { status: 401 }); };',
+    );
+    const crosspost = "prepare-link/resources/post-crosspost.ts";
+    const source = ["--source-url", "https://example.com/a"];
+    const runs = [
+      [crosspost, "--check", "--to", "mastodon"],
+      [crosspost, "--ready", "--to", "mastodon,threads"],
+      [crosspost, "--to", "mastodon", "--message-file", "post.md", ...source],
+      ["prepare-link/resources/post-threads.ts", "--message-file", "post.md"],
+      [
+        "refresh-token/scripts/refresh-token.ts",
+        "--network",
+        "tumblr",
+        "--write-env",
+      ],
+    ];
+    await Promise.all(
+      runs.map(async ([script = "", ...args]) => {
+        const output = await new Promise<string>((done) =>
+          execFile(
+            process.execPath,
+            ["--import", preload, join(skills, script), ...args],
+            { cwd, env: { PATH: process.env.PATH, HOME: home } },
+            (_error, stdout, stderr) => done(`${stdout}${stderr}`),
+          ),
+        );
+        assert.match(output, /of the project/, `${script} ${args[0]}`);
+        assert.doesNotMatch(output, /REQUEST|do-not-show/, script);
+      }),
     );
   } finally {
     await rm(root, { recursive: true, force: true });

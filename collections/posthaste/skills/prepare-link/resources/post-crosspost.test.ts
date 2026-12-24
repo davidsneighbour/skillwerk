@@ -406,7 +406,9 @@ test("--info shows credential sources and partial project override warning", asy
     info.credentialSources.bluesky.BLUESKY_PASSWORD ?? "",
     /^global:/,
   );
-  assert.equal(info.credentialErrors.length, 1);
+  assert.equal(info.credentialErrors.length, 2);
+  assert.match(info.credentialErrors[0] ?? "", /a file of the project sets/);
+  assert.match(info.credentialErrors[1] ?? "", /not a PDS\/API server/);
   assert.match(result.stderr, /only some credential keys/);
   assert.ok(!`${result.stdout}${result.stderr}`.includes(SECRET));
 });

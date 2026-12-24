@@ -14,7 +14,10 @@ import {
   loadPosthasteConfig,
   POSTHASTE_SHARED_NETWORKS,
 } from "../../posthaste-config/resources/config.ts";
-import { readDotenv } from "../../posthaste-config/resources/dotenv.ts";
+import {
+  assertCredentialTrust,
+  readDotenv,
+} from "../../posthaste-config/resources/dotenv.ts";
 import {
   type AuthorizationServer,
   assertIgnoredByGit,
@@ -355,6 +358,7 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     knownNetworks: POSTHASTE_SHARED_NETWORKS,
   });
   assertProjectSetup(runtimeConfig, `store ${provider.label} credentials`);
+  await assertCredentialTrust(runtimeConfig, provider.id, provider.envDefaults);
   const dotenvPath = runtimeConfig.paths.dotenv;
   assertIgnoredByGit(dotenvPath);
   const credentials: Record<string, string | undefined> = {
