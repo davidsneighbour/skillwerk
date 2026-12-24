@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.6.0](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.5.1...patternbook%2Fv2.6.0) (2026-12-24)
+
+### Feat
+
+* **config:** add one configuration system for all collections ([2caf4f4](https://github.com/davidsneighbour/skillwerk/commit/2caf4f4f5aa0b563d9f35970888188ae01f58343)), closes [#224](https://github.com/davidsneighbour/skillwerk/issues/224)
+
+### Docs
+
+* **config:** move the option lists to the website ([70fc1d8](https://github.com/davidsneighbour/skillwerk/commit/70fc1d8e429cfc80e425696a0f2133938c48ec77)), closes [#228](https://github.com/davidsneighbour/skillwerk/issues/228)
+
 ## [2.5.1](https://github.com/davidsneighbour/skillwerk/compare/patternbook%2Fv2.5.0...patternbook%2Fv2.5.1) (2026-12-19)
 
 ### Docs
