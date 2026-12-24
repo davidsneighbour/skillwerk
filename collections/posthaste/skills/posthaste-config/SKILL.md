@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.3.1"
+  version: "2.4.0"
   state: "experimental"
 ---
 
@@ -167,6 +167,7 @@ The current runtime supports these shared keys:
 * `[credentials].use_global` (project configuration only)
 * `[networks.<network>].enabled`
 * `[networks.<network>.env].*`
+* `[hooks].after_event` (global configuration only, see [Event hook](#event-hook))
 
 The runtime loader applies these layers: consuming skill defaults, global TOML,
 project TOML from the current working directory, an `explicit` layer for an
@@ -493,6 +494,21 @@ For safe diagnosis, use `--dry-run` to check shape locally (scheme, trailing sla
 Posthaste opens links with the system browser when `[browser].launcher` is absent. A configured launcher is an argument array executed directly, without a shell. Network-specific `[networks.<network>].browser` overrides `[browser].default`; use network key `x` for X/Twitter. See [the browser configuration](../posthaste-config/SKILL.md#browser-configuration) for validation and examples. Configured launch failures stop the command; they never fall back to another browser profile. Only the global configuration `~/.config/posthaste/config.toml` may set `[browser].launcher`, because the launcher is a program that Posthaste runs. A project `.posthaste.toml` or a `--config` file that sets it stops the command with an error.
 
 The adapter opens links for OAuth and X web intents. `--no-open` still prints the OAuth link, and X opens only with `--open`. It does not attach browser automation tools to the selected profile. For browser-assisted Patreon work, select the configured profile in the available browser tool; do not claim that launching a URL gives the tool control of that browser.
+
+## Event hook
+
+`[hooks].after_event` runs a program of the user after each event that Posthaste writes to the posted log, for example to give the event to another tool. It is optional. Set it only in the global configuration `~/.config/posthaste/config.toml`:
+
+```toml
+[hooks]
+after_event = ["/absolute/path/to/program", "--flag"]
+```
+
+The value is an array of the program and its arguments, and it runs without a shell. The program is a name in `PATH`, or a path that starts with `/` or `~/`; other relative paths are errors. A leading `~/` also expands in arguments. The program starts in the home folder, receives the event as one JSON line on standard input, and must end within 10 seconds. Its output is not shown.
+
+A hook never changes the result of publishing: if the program fails, hangs, or does not exist, Posthaste shows a warning and continues. The event stays in the posted log, so the user can process the log again later.
+
+A project `.posthaste.toml` or a `--config` file can come from a repository. The loader ignores `[hooks]` in these files and adds a warning. When you edit project configuration, never write a hook there. Write a hook to the global file only when the user names the program.
 
 ## Browser configuration
 

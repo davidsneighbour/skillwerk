@@ -134,6 +134,8 @@ Project setup creates a local workspace, `.posthaste/` by default, for drafts, i
 
 Setup also asks where posting logs are stored. Project configuration defaults to project-local storage and suggests `.posthaste/posted.jsonl` for the posted log. Deleting the workspace also deletes the duplicate-tracking history. Global configuration defaults to the system-wide path `~/.local/share/posthaste-prepare-link/posted.jsonl`. Both scopes accept other paths. Relative paths resolve against the project root, so `check` warns about relative paths in global configuration. The `info` and `check` commands never ask questions.
 
+The global configuration can name a program that runs after each event in the posted log (`[hooks].after_event`), for example to give new posts to another tool. Hooks in a project configuration are ignored. See [the event hook](skills/posthaste-config/SKILL.md#event-hook).
+
 Do not store passwords, access tokens, refresh tokens, client secrets, private keys, or other credentials in the TOML files. Configuration may contain the names of environment variables that hold those values; credentials themselves remain in environment-backed secret storage such as the configured `~/.env` file.
 
 ## Readiness

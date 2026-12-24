@@ -7,6 +7,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import type { TomlValue } from "smol-toml";
 
 import { type BrowserConfig, validateBrowserConfig } from "./browser.ts";
+import { type HooksConfig, validateHooks } from "./hooks.ts";
 
 export type ConfigSource =
   | "default"
@@ -57,6 +58,8 @@ export interface ResolvedNetworkConfig {
 
 export interface ResolvedPosthasteConfig {
   browser?: BrowserConfig;
+  /** Only from the global configuration. */
+  hooks?: HooksConfig;
   version: number;
   posting: {
     defaultNetworks: string[];
@@ -192,6 +195,7 @@ export async function loadPosthasteConfig(
       values: defaultsToRaw(options.defaults ?? {}),
     },
   ];
+  const ignoredHooks: string[] = [];
   const globalConfigPresent = await fileExists(globalConfigPath);
 
   if (globalConfigPresent) {
@@ -206,6 +210,12 @@ export async function loadPosthasteConfig(
   if (projectConfigPresent) {
     const values = await parseTomlFile(projectConfigPath);
     assertNoUntrustedLauncher(values, projectConfigPath, globalConfigPath);
+    dropUntrustedHooks(
+      values,
+      projectConfigPath,
+      globalConfigPath,
+      ignoredHooks,
+    );
     layers.push({ source: "project", values });
   }
 
@@ -223,6 +233,12 @@ export async function loadPosthasteConfig(
 
     const values = await parseTomlFile(explicitConfigPath);
     assertNoUntrustedLauncher(values, explicitConfigPath, globalConfigPath);
+    dropUntrustedHooks(
+      values,
+      explicitConfigPath,
+      globalConfigPath,
+      ignoredHooks,
+    );
     layers.push({ source: "explicit", values });
   }
 
@@ -248,6 +264,7 @@ export async function loadPosthasteConfig(
   }
 
   const warnings = [
+    ...ignoredHooks,
     ...validateRawConfig(merged, options.knownNetworks),
     ...warnRelativeGlobalPaths(merged, provenance),
   ];
@@ -306,6 +323,26 @@ function assertNoUntrustedLauncher(
 
   throw new Error(
     `browser.launcher in ${filePath} is not allowed: only the global configuration may select a program to run. Remove it there and set browser.launcher in ${globalConfigPath}.`,
+  );
+}
+
+/**
+ * `[hooks]` names a program too. A hook is not necessary for publishing, so an
+ * untrusted one is ignored with a warning instead of stopping the command.
+ */
+function dropUntrustedHooks(
+  values: PlainRecord,
+  filePath: string,
+  globalConfigPath: string,
+  warnings: string[],
+): void {
+  if (values.hooks === undefined) {
+    return;
+  }
+
+  delete values.hooks;
+  warnings.push(
+    `hooks in ${filePath} are ignored: only the global configuration may select a program to run. Remove them there and set hooks.after_event in ${globalConfigPath}.`,
   );
 }
 
@@ -438,6 +475,7 @@ function validateRawConfig(
     "version",
     "posting",
     "browser",
+    "hooks",
     "paths",
     "workspace",
     "networks",
@@ -463,6 +501,7 @@ function validateRawConfig(
   }
 
   validateBrowserConfig(raw.browser);
+  validateHooks(raw.hooks);
   for (const [name, entry] of Object.entries(asPlainRecord(raw.networks))) {
     const browser = asPlainRecord(entry).browser;
     if (
@@ -719,6 +758,7 @@ function rawToResolvedConfig(
     ...(raw.browser !== undefined
       ? { browser: raw.browser as unknown as BrowserConfig }
       : {}),
+    ...(raw.hooks !== undefined ? { hooks: raw.hooks as HooksConfig } : {}),
     version:
       typeof raw.version === "number" && Number.isInteger(raw.version)
         ? raw.version

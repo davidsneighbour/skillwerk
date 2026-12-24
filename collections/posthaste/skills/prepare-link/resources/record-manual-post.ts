@@ -12,9 +12,10 @@ import {
 } from "../../posthaste-config/resources/config.ts";
 import {
   alreadyPostedNetworks,
-  appendRecord,
   publicationEvent,
   readLog,
+  recordEvent,
+  warnIgnoredHooks,
 } from "./posted-log.ts";
 
 const DEFAULT_LOG_PATH = "~/.local/share/posthaste-prepare-link/posted.jsonl";
@@ -173,6 +174,7 @@ async function main(): Promise<void> {
     defaults: { paths: { postedLog: DEFAULT_LOG_PATH } },
     cli: config.logPath ? { paths: { postedLog: config.logPath } } : undefined,
   });
+  warnIgnoredHooks(resolvedConfig.warnings);
   const logPath = resolve(expandHomePath(resolvedConfig.paths.postedLog));
   const records = await readLog(logPath);
   const already = [config.url, config.canonicalUrl].some(
@@ -201,7 +203,7 @@ async function main(): Promise<void> {
     extension: { manual: true },
   });
 
-  if (!config.dryRun) await appendRecord(logPath, record);
+  if (!config.dryRun) await recordEvent(logPath, record, resolvedConfig.hooks);
   console.log(
     JSON.stringify(
       { recorded: !config.dryRun, dryRun: config.dryRun, logPath, record },

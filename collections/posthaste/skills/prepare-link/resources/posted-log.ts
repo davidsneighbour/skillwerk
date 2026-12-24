@@ -13,6 +13,10 @@ import { readFileSync } from "node:fs";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  type HooksConfig,
+  runEventHook,
+} from "../../posthaste-config/resources/hooks.ts";
 
 export interface NetworkPostRecord {
   url: string;
@@ -284,6 +288,27 @@ export async function appendRecord(
   // A log edited by hand can lack the final newline; do not join two records.
   const separator = (await endsWithNewline(logPath)) ? "" : "\n";
   await appendFile(logPath, `${separator}${JSON.stringify(record)}\n`, "utf8");
+}
+
+/**
+ * Append an event, then give it to the `[hooks].after_event` program of the
+ * global configuration. Only a log that cannot be written is an error.
+ */
+export async function recordEvent(
+  logPath: string,
+  event: ActivityEvent,
+  hooks: HooksConfig | undefined,
+): Promise<void> {
+  await appendRecord(logPath, event);
+  const warning = await runEventHook(hooks?.after_event, event);
+  if (warning) console.error(warning);
+}
+
+/** Show that hooks from a project or explicit file do not run. */
+export function warnIgnoredHooks(warnings: readonly string[]): void {
+  for (const warning of warnings) {
+    if (warning.startsWith("hooks ")) console.error(`Warning: ${warning}`);
+  }
 }
 
 /** A time-ordered UUID, version 7 (RFC 9562). */

@@ -1714,3 +1714,115 @@ test("post-reddit.ts prints the ID of the post and of its comment", async () => 
     "https://www.reddit.com/r/x/comments/abc/t/def/",
   );
 });
+
+/** Publish to two fake networks: Bluesky succeeds and Mastodon fails. */
+async function publishWithHook(
+  hook: string[] | undefined,
+  options: { projectHook?: string[]; args?: string[] } = {},
+) {
+  const toml = (argv: string[] | undefined) =>
+    argv ? `[hooks]\nafter_event = ${JSON.stringify(argv)}\n` : "";
+  const box = await sandbox(toml(hook), toml(options.projectHook));
+  const mock = join(box.cwd, "mock.mjs");
+  const log = join(box.cwd, "posted.jsonl");
+  await writeFile(
+    mock,
+    `globalThis.fetch = async () => Response.json({ id: "7", did: "${DID}", accessJwt: "fixture", handle: "me.example.com" });`,
+  );
+  await writeFile(
+    join(box.cwd, "npx"),
+    `#!/bin/sh
+case "$*" in
+  *--bluesky*) echo 'Bluesky succeeded.'; echo https://bsky.app/profile/me.example.com/post/3example22b ;;
+  *) echo 'failed' >&2; exit 1 ;;
+esac
+`,
+    { mode: 0o700 },
+  );
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      mock,
+      POST_CROSSPOST,
+      "--to",
+      "mastodon,bluesky",
+      "--message",
+      "fixture",
+      "--source-url",
+      "https://example.com/post",
+      "--log-path",
+      log,
+      ...(options.args ?? []),
+    ],
+    {
+      cwd: box.cwd,
+      encoding: "utf8",
+      env: {
+        HOME: box.home,
+        PATH: box.cwd,
+        npm_config_cache: box.cwd,
+        BLUESKY_HOST: "pds.example",
+        BLUESKY_IDENTIFIER: "me.example.com",
+        BLUESKY_PASSWORD: SECRET,
+        MASTODON_ACCESS_TOKEN: SECRET,
+        MASTODON_HOST: "mastodon.example",
+      },
+    },
+  );
+  const read = (path: string) => readFile(path, "utf8").catch(() => "");
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    log: await read(log),
+    received: await read(join(box.home, "received.jsonl")),
+  };
+}
+
+const RECEIVER = [
+  process.execPath,
+  "-e",
+  "const fs = require('node:fs'); fs.appendFileSync('received.jsonl', fs.readFileSync(0))",
+];
+
+test("the global after_event hook receives each logged event exactly once", async () => {
+  const run = await publishWithHook(RECEIVER);
+  const types = run.log
+    .trim()
+    .split("\n")
+    .map((line) => (JSON.parse(line) as { type: string }).type);
+  assert.deepEqual(types, ["publication.failed", "publication.created"]);
+  assert.equal(run.received, run.log);
+  assert.ok(!run.stderr.includes("hooks"), run.stderr);
+
+  const dry = await publishWithHook(RECEIVER, { args: ["--dry-run"] });
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.equal(dry.received, "");
+  const withoutLog = await publishWithHook(RECEIVER, { args: ["--no-log"] });
+  assert.match(withoutLog.stdout, /- bluesky: /u);
+  assert.equal(withoutLog.received, "");
+});
+
+test("a failing hook does not change the result of publishing", async () => {
+  const plain = await publishWithHook(undefined);
+  const failing = await publishWithHook([process.execPath, "-e", "throw 1"]);
+  const missing = await publishWithHook(["/does/not/exist"]);
+  for (const run of [failing, missing]) {
+    assert.equal(run.status, plain.status);
+    assert.equal(run.stdout, plain.stdout);
+    assert.equal(run.log.split("\n").length, 3);
+    assert.match(run.stderr, /Warning: the hooks\.after_event program/u);
+    assert.ok(!run.stderr.includes("log could not be written"));
+  }
+});
+
+test("a hook in the project configuration never runs", async () => {
+  const run = await publishWithHook(undefined, { projectHook: RECEIVER });
+  assert.equal(run.received, "");
+  assert.equal(run.log.split("\n").length, 3);
+  assert.match(
+    run.stderr,
+    /Warning: hooks in .+\.posthaste\.toml are ignored/u,
+  );
+});

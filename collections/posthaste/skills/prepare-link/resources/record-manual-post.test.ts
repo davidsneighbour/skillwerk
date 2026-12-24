@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -101,4 +101,46 @@ test("a recorded manual post is found by the duplicate check and not recorded tw
   );
   assert.ok(!defaults.missingNetworks.includes("x"));
   assert.ok(!defaults.postedNetworks.includes("x"));
+});
+
+test("a recorded manual post is given to the global after_event hook", async () => {
+  const home = await mkdtemp(join(tmpdir(), "manual-hook-"));
+  const config = join(home, ".config", "posthaste");
+  await mkdir(config, { recursive: true });
+  const code =
+    "const fs = require('node:fs'); fs.appendFileSync('received.jsonl', fs.readFileSync(0))";
+  await writeFile(
+    join(config, "config.toml"),
+    `[hooks]\nafter_event = ${JSON.stringify([process.execPath, "-e", code])}\n`,
+  );
+  const log = join(home, "posted.jsonl");
+  const run = (...extra: string[]) =>
+    spawnSync(
+      process.execPath,
+      [
+        RECORD,
+        "--url",
+        "https://example.com/article/",
+        "--network",
+        "x",
+        "--post-url",
+        "https://x.com/some_user/status/99",
+        "--log-path",
+        log,
+        ...extra,
+      ],
+      {
+        cwd: home,
+        encoding: "utf8",
+        env: { PATH: process.env.PATH ?? "", HOME: home },
+      },
+    );
+  // A dry run and an entry that is already logged write no event.
+  assert.equal(run("--dry-run").status, 0);
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(JSON.parse(first.stdout).recorded, true);
+  assert.equal(JSON.parse(run().stdout).recorded, false);
+  const received = await readFile(join(home, "received.jsonl"), "utf8");
+  assert.equal(received, await readFile(log, "utf8"));
 });

@@ -18,6 +18,7 @@ import {
   type ResolvedPosthasteConfig,
 } from "../../posthaste-config/resources/config.ts";
 import { readDotenvWithSources } from "../../posthaste-config/resources/dotenv.ts";
+import type { HooksConfig } from "../../posthaste-config/resources/hooks.ts";
 import { inspectWorkspace } from "../../posthaste-config/resources/workspace.ts";
 import {
   type ApprovalManifest,
@@ -54,7 +55,9 @@ import {
   publicationEvent,
   readLog,
   readLogWithCounts,
+  recordEvent,
   uuidv7,
+  warnIgnoredHooks,
 } from "./posted-log.ts";
 import { type ProfileLink, profileLink } from "./profile-links.ts";
 import {
@@ -117,6 +120,8 @@ interface CliConfig {
   sourceUrl?: string;
   canonicalUrl?: string;
   logPath: string;
+  /** From the global configuration, never from an argument. */
+  hooks?: HooksConfig;
   explicitLogPath: boolean;
   noLog: boolean;
   dryRun: boolean;
@@ -1141,6 +1146,7 @@ async function printInfo(
         warnings: config.warnings,
         dotenvPath,
         dotenvPathProvenance: provenanceFor(config, "paths.dotenv"),
+        afterEventProgram: config.hooks?.after_event?.[0],
         logPath,
         logPathProvenance: provenanceFor(config, "paths.posted_log"),
         logExists: await fileExists(logPath),
@@ -1907,7 +1913,7 @@ async function recordAttempt(
     return;
   }
 
-  await appendRecord(
+  await recordEvent(
     resolve(expandHomePath(config.logPath)),
     publicationEvent({
       sourceUrl: config.sourceUrl,
@@ -1916,6 +1922,7 @@ async function recordAttempt(
       message: prepared.message,
       ...details,
     }),
+    config.hooks,
   );
 }
 
@@ -2684,6 +2691,8 @@ async function main(): Promise<void> {
 
   const logPath = resolve(expandHomePath(resolvedConfig.paths.postedLog));
   config.logPath = resolvedConfig.paths.postedLog;
+  config.hooks = resolvedConfig.hooks;
+  warnIgnoredHooks(resolvedConfig.warnings);
   const records = await readLog(logPath);
   const loggedNetworks = config.force
     ? []

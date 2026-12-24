@@ -164,6 +164,8 @@ Every event has an `id`, `occurredAt`, `producer`, `source` (`url`, `canonicalUr
 
 The log is append-only, and older lines are never rewritten. Lines from earlier releases, with a `networks` object or only `mastodonUrl`, still count for the duplicate check. Releases before this format stop with an error when they read a log with new lines, and they publish nothing; update Posthaste instead of going back. Unreadable lines are skipped. `check-posted-log.ts` and `--info` report `logLines`: the number of legacy lines, events by type, events of a newer version, and skipped lines. If the log file has no final newline, the next event starts on a new line. Pass `--log-path` to both the check and publish scripts together if the user wants a non-default log location.
 
+After each new line, the program in `[hooks].after_event` of the global configuration receives the event as one JSON line (see [the event hook](../../posthaste-config/SKILL.md#event-hook)). Dry runs, `--no-log`, and read-back records do not start it. `--info` shows the program as `afterEventProgram`.
+
 To change the log location permanently, set `[paths].posted_log` with `posthaste-config`. Project setup can store the log in the project workspace, for example in `.posthaste/posted.jsonl`. A relative path resolves against the current working directory, which is the project root when you run from there. Deleting the log deletes the duplicate-tracking history.
 
 ## Info output
