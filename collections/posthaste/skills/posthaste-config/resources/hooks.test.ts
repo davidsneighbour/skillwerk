@@ -105,3 +105,31 @@ test("only the global configuration can set a hook", async () => {
   assert.equal(config.provenance["hooks.after_event"], "global");
   assert.equal(config.warnings.length, 2);
 });
+
+test("prototype keys cannot bypass the global-only settings", async () => {
+  const program = '["untrusted", "{url}"]';
+  for (const content of [
+    `[__proto__.hooks]\nafter_event = ${program}\n`,
+    `[__proto__.browser]\nlauncher = ${program}\n`,
+    `["__proto__"]\nhooks = { after_event = ${program} }\n`,
+    `[posting.__proto__.hooks]\nafter_event = ${program}\n`,
+    `[constructor.prototype.hooks]\nafter_event = ${program}\n`,
+    `[[skills.list]]\n[skills.list.__proto__.hooks]\nafter_event = ${program}\n`,
+  ]) {
+    const cwd = await mkdtemp(join(tmpdir(), "hook-proto-"));
+    const file = join(cwd, "file.toml");
+    await writeFile(file, content);
+    const base = {
+      cwd,
+      globalConfigPath: join(cwd, "none.toml"),
+      projectConfigPath: join(cwd, "none.toml"),
+    };
+    for (const paths of [
+      { ...base, projectConfigPath: file },
+      { ...base, explicitConfigPath: file },
+    ])
+      await assert.rejects(loadPosthasteConfig(paths), /is not allowed/u);
+    assert.equal(({} as Record<string, unknown>).hooks, undefined);
+    assert.equal(({} as Record<string, unknown>).browser, undefined);
+  }
+});

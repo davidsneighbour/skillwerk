@@ -409,12 +409,38 @@ async function parseTomlFile(filePath: string): Promise<PlainRecord> {
   const { parse } = await loadToml();
 
   try {
-    return asPlainRecord(parse(content) as TomlValue);
+    const values = asPlainRecord(parse(content) as TomlValue);
+    assertNoPrototypeKeys(values);
+    return values;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(
       `Malformed Posthaste TOML config at ${filePath}: ${detail}`,
     );
+  }
+}
+
+/**
+ * A key such as `__proto__` would change every object of the process when the
+ * layers are merged. A project file could then set values that only the global
+ * configuration may set, such as a program to run.
+ */
+function assertNoPrototypeKeys(value: unknown): void {
+  if (Array.isArray(value)) {
+    value.forEach(assertNoPrototypeKeys);
+    return;
+  }
+
+  if (!isPlainRecord(value)) {
+    return;
+  }
+
+  for (const key of Object.getOwnPropertyNames(value)) {
+    if (["__proto__", "constructor", "prototype"].includes(key)) {
+      throw new Error(`the key ${key} is not allowed`);
+    }
+
+    assertNoPrototypeKeys(value[key]);
   }
 }
 
@@ -441,7 +467,7 @@ function mergeLayer(
   for (const [key, value] of Object.entries(source)) {
     const nextPath = [...path, key];
     const provenanceKey = configPath(nextPath);
-    const existing = target[key];
+    const existing = Object.hasOwn(target, key) ? target[key] : undefined;
 
     if (isPlainRecord(existing) && isPlainRecord(value)) {
       mergeLayer(existing, value, sourceName, provenance, nextPath);

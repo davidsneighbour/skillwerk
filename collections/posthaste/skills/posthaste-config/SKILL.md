@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "2.4.0"
+  version: "2.4.1"
   state: "experimental"
 ---
 
@@ -59,6 +59,8 @@ consuming skill defaults
 Merge TOML tables recursively. Later scalar and array values replace earlier
 values; do not concatenate arrays unless the consuming skill explicitly defines
 that behaviour for a particular key.
+
+A config file must not contain the keys `__proto__`, `constructor`, or `prototype`; the loader stops with an error.
 
 A missing config file is valid and contributes no values. A malformed config
 file is an error: report its path and the parse problem instead of silently
