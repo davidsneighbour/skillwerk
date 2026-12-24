@@ -35,7 +35,7 @@ Defaults of the `web-screenshot` skill.
 
 | Option | Values | Default | Files | Overridden by | Effect |
 | --- | --- | --- | --- | --- | --- |
-| `output_dir` | a non-empty string | `screenshots` | any | `--output-dir` | Folder for screenshots with an automatic file name. A local file may select only a folder inside the current folder. |
+| `output_dir` | a non-empty string | `screenshots` | any | `--output-dir` | Folder for screenshots with an automatic file name. A local file may select only a folder inside the current folder. A relative folder that leads out of it through a symbolic link needs `--output-dir`. |
 | `format` | one of "webp", "png", "jpg" | `webp` | any | `--format` | Image format. |
 | `quality` | a whole number from 0 to 100 | best quality of the format | any | `--quality` | JPEG or WebP quality. Not used for PNG. |
 | `width` | a whole number of 1 or more | `1200` | any | `--width` | Viewport width in CSS pixels. |

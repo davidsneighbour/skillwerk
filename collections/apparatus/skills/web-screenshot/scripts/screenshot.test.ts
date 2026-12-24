@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import {
   applicableDefaults,
-  assertLocalOutputDir,
+  assertOutputDir,
   calculateAspectHeight,
   type ScreenshotDefaults,
 } from "./screenshot.ts";
@@ -87,7 +87,7 @@ describe("applicableDefaults", () => {
   });
 });
 
-describe("assertLocalOutputDir", () => {
+describe("assertOutputDir", () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "screenshot-")));
   const site = join(root, "site");
   mkdirSync(join(site, "real"), { recursive: true });
@@ -99,10 +99,10 @@ describe("assertLocalOutputDir", () => {
 
   const check = (
     output_dir: string,
-    source: "project" | "global",
-    cwd = site,
+    source: "project" | "global" | "default",
+    { cwd = site, argv = [] as string[] } = {},
   ) =>
-    assertLocalOutputDir(
+    assertOutputDir(
       {
         collection: "apparatus",
         values: { web_screenshot: { output_dir } },
@@ -111,6 +111,7 @@ describe("assertLocalOutputDir", () => {
         files: [],
         warnings: [],
       },
+      argv,
       cwd,
     );
 
@@ -122,13 +123,33 @@ describe("assertLocalOutputDir", () => {
   });
 
   test("follows symbolic links before it accepts a folder", () => {
-    for (const path of ["link", "link/new/folder"])
-      assert.throws(() => check(path, "project"), /is not allowed/, path);
-    assert.doesNotThrow(() => check("inner/new", "project"));
-    assert.doesNotThrow(() => check("new", "project", join(root, "alias")));
+    for (const source of ["project", "global", "default"] as const) {
+      for (const path of ["link", "link/new/folder"])
+        assert.throws(() => check(path, source), /symbolic link/, source);
+      assert.doesNotThrow(() => check("inner/new", source));
+      assert.doesNotThrow(() =>
+        check("new", source, { cwd: join(root, "alias") }),
+      );
+    }
+  });
+
+  test("lets the command line select a linked folder", () => {
+    for (const argv of [
+      ["--output-dir", "link"],
+      ["--output-dir=link"],
+      ["--outputDir=link"],
+      ["--output", "link/a.png"],
+    ])
+      assert.doesNotThrow(() => check("link", "default", { argv }));
+    assert.throws(() => check("link", "default", { argv: ["--url", "x"] }));
   });
 
   test("lets the global file select any folder", () => {
-    assert.doesNotThrow(() => check(join(root, "outside"), "global"));
+    for (const path of [
+      join(root, "outside"),
+      "../outside",
+      join(site, "link"),
+    ])
+      assert.doesNotThrow(() => check(path, "global"), path);
   });
 });

@@ -423,24 +423,32 @@ function realFolder(path: string): string {
 }
 
 /**
- * A local file can come from a repository that somebody else wrote, so it may
- * select only a folder inside the current one.
+ * Check the folder for automatic file names, unless the command line selects
+ * the output. A repository that somebody else wrote can contain a local
+ * configuration file and symbolic links. A local file may select only a folder
+ * inside the current one, and no relative folder may leave it through a link.
  */
-export function assertLocalOutputDir(
+export function assertOutputDir(
   { values, provenance, origins }: LoadedConfig,
+  argv: readonly string[],
   cwd = process.cwd(),
 ): void {
+  const isOutputOption = (arg: string) =>
+    /^--(?:output|output-dir|outputDir)(?:=|$)/u.test(arg);
+  if (argv.some(isOutputOption)) return;
   const key = "web_screenshot.output_dir";
-  if (provenance[key] !== "project") return;
   const { output_dir } = values.web_screenshot as ScreenshotDefaults;
   const target = resolve(cwd, output_dir);
-  // A repository can contain symbolic links, so check the real folder too.
-  if (
-    !isInside(cwd, target) ||
-    !isInside(realpathSync(cwd), realFolder(target))
-  ) {
+  const inside = isInside(cwd, target);
+  if (provenance[key] === "project" && !inside) {
     throw new Error(
       `Setting ${key} in ${origins[key]} is not allowed: a local file may select only a folder inside the current folder. Use the global configuration or --output-dir for another folder.`,
+    );
+  }
+  if (isAbsolute(output_dir) && provenance[key] !== "project") return;
+  if (inside && !isInside(realpathSync(cwd), realFolder(target))) {
+    throw new Error(
+      `The screenshot folder ${target} leads outside the current folder through a symbolic link. If you want to use it, select it with --output-dir.`,
     );
   }
 }
@@ -793,7 +801,6 @@ function normaliseExplicitOutput(
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const loaded = await loadConfigLayers();
-    assertLocalOutputDir(loaded);
     const { values } = loaded;
     const argv = parseCliArgs(
       applicableDefaults(
@@ -801,6 +808,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         process.argv.slice(2),
       ),
     );
+    assertOutputDir(loaded, process.argv.slice(2));
     await takeScreenshot(argv.url, argv.format, {
       animations: argv.animations,
       colorScheme: argv.scheme,
