@@ -41,6 +41,40 @@
   "dictionaries": ["workspace-words"],
   "overrides": [
     {
+      "filename": [
+        "cspell.json",
+        "collections/gallimaufry/skills/bias-check/references/catalogue.md"
+      ],
+      "words": [
+        "apophenia",
+        "baader",
+        "berkson's",
+        "cryptomnesia",
+        "einstellung",
+        "fechner",
+        "groupshift",
+        "groupthink",
+        "humor",
+        "incentivization",
+        "interoceptive",
+        "leveling",
+        "meinhof",
+        "motonormativity",
+        "outgroup",
+        "overjustification",
+        "overperception",
+        "parasocial",
+        "peltzman",
+        "pseudocertainty",
+        "restorff",
+        "semmelweis",
+        "subadditivity",
+        "surrogation",
+        "tachypsychia",
+        "zeigarnik"
+      ]
+    },
+    {
       "filename": ["cspell.json", "collections/clerkwork/**"],
       "words": ["configurator"]
     },

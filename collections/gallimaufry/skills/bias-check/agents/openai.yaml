@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bias check"
+  short_description: "Find, quote, and explain cognitive biases in a text"
+  default_prompt: "Use $bias-check to quote the biased parts of this text or URL, name each bias, explain it, and offer an unbiased version where possible."

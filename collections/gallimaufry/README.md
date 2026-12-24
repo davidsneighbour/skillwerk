@@ -57,6 +57,8 @@ claude plugin update gallimaufry@gallimaufry
 
 * [astro](skills/astro/SKILL.md) builds and reviews Astro components and architecture, and guides parity-first website migrations. It loads task-specific references and supports optional delegation for independent work.
 
+* [bias-check](skills/bias-check/SKILL.md) finds cognitive biases in a text or at a URL, quotes the biased passages, names and explains each bias, and offers an unbiased version where one is possible.
+
 * `distil` extracts the useful core from social-media, promotional, and other rhetorically presented material, puts it into context, and turns what survives into a reusable framework or prompt where justified. A quick mode gives a critical extraction; a deep mode interrogates the source and keeps faithful capture, critical scrutiny, and reusable knowledge separate.
 * `dnb-reference` adds or updates strict references frontmatter on AI asset
   files from supplied HTTP or HTTPS URLs.

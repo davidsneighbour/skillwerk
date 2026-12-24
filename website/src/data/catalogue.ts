@@ -45,7 +45,7 @@ export const collections = [
     intro:
       "Small, specialised workflows for AI asset maintenance, explanations, source analysis, and other useful work that sits between collections.",
     start:
-      "Describe the task to /gallimaufry. It can route requests to explain, distil (a quick extraction or a deep interrogation of a source), Astro guidance, Baseline modernisation, and other focused skills.",
+      "Describe the task to /gallimaufry. It can route requests to explain, distil (a quick extraction or a deep interrogation of a source), bias-check, Astro guidance, Baseline modernisation, and other focused skills.",
     router: "gallimaufry",
   },
   {

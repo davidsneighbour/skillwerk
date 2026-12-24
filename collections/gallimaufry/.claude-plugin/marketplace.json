@@ -15,6 +15,7 @@
       "skills": [
         "./skills/astro",
         "./skills/baseline-modernise",
+        "./skills/bias-check",
         "./skills/distil",
         "./skills/dnb-reference",
         "./skills/explain",
