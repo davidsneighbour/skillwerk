@@ -136,19 +136,31 @@ Use `--image` for an approved local Facebook photo, or `--image-url` for public 
 
 For Instagram, use the common `--image-url` when all selected networks can share that hosted image. If other networks use `--image`, supply its public counterpart with `--instagram-image-url`. The helper checks local JPEG dimensions before publishing and, for a real publication, downloads and validates the public JPEG and requires its bytes to match the approved local file. A local screenshot is not uploaded or hosted automatically. A dry run makes no network requests and cannot verify the public asset's availability; real publication checks it before any selected network is published.
 
-The adapters use bounded requests, verify account identity, and do not retry a failed publish automatically. Instagram creates a media container, waits a bounded time for processing, then publishes once and looks up the permalink. If a publication response is ambiguous, inspect the target account before retrying. If publication succeeds but a permalink lookup fails, retain the returned ID and result instead of reposting to obtain a link. Facebook returns a stable fallback URL; Instagram records an unknown URL when necessary.
+The adapters use bounded requests, verify account identity, and do not retry a failed publish automatically. Instagram creates a media container, waits a bounded time for processing, then publishes once and looks up the permalink. If a publication response is ambiguous, inspect the target account before retrying. If publication succeeds but a permalink lookup fails, retain the returned ID and result instead of reposting to obtain a link. Facebook returns a stable fallback URL; for Instagram, the log then has the media ID and no URL.
 
 Reference [Meta's content publishing guide](https://developers.facebook.com/documentation/instagram-platform/content-publishing), [Instagram image requirements](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media), and [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos). Obtain fresh owner approval for the final text, target, image, and alt text before using any real publishing command.
 
 ## Posted log records
 
-On success, the script itself appends a per-network record to the posted log — no separate logging step is needed. The log defaults to:
+The script itself appends one line per attempted network to the posted log; no separate logging step is needed. The log defaults to:
 
 ```text
 ~/.local/share/posthaste-prepare-link/posted.jsonl
 ```
 
-one JSON object per line. New records include a `networks` object keyed by network name, with the public `url` and, when known, the platform post `id`. For Mastodon, the URL comes from a read of the new status (Crosspost can report a URL with a numeric account ID); if that read fails, the Crosspost URL is kept with a warning. For Nostr, the URL is the `nostr:note1...` ID that Crosspost reports. Older Mastodon-only records with `mastodonUrl` are still treated as Mastodon posts. If the log file has no final newline, the next record starts on a new line. Pass `--log-path` to both the check and publish scripts together if the user wants a non-default log location.
+Each new line is one JSON event of schema version 1 ([`activity-event.v1.schema.json`](activity-event.v1.schema.json), a copy of the PosterBoy specification):
+
+* `publication.created`: the network confirmed the post. Only this type counts for the duplicate check.
+* `publication.failed`: the network was attempted and failed. It holds a `failure` with a safe `message` and a `code` (`auth`, `rate-limit`, `network`, `validation`, `rejected`, or `unknown`), and the length and hash of the text, never the text itself. Preflight failures and skipped networks are not attempts and are not logged.
+
+Every event has an `id`, `occurredAt`, `producer`, `source` (`url`, `canonicalUrl`), and `publication` (`network` and, when known, `url` and `remoteId`). Events from one publish command share a `runId`. A value that is not known is left out. `publication.created` holds the complete published text in `content.text`, so do not publish a log of posts to closed groups. Notes for networks:
+
+* Mastodon: the URL comes from a read of the new status (Crosspost can report a URL with a numeric account ID); if that read fails, the Crosspost URL is kept with a warning.
+* Nostr: `remoteId` is the event ID in hexadecimal form. The `nostr:note1...` address is in `extensions.posthaste.uri`.
+* Reddit: the text comment of a link post is in `publication.parts`. If only the comment fails, the post is logged without the comment and the command ends with an error. Do not post again; add the comment by hand. The log then holds no text, because the text is not public.
+* X and Patreon: posts recorded by hand have `extensions.posthaste.manual` set to `true`.
+
+The log is append-only, and older lines are never rewritten. Lines from earlier releases, with a `networks` object or only `mastodonUrl`, still count for the duplicate check. Releases before this format stop with an error when they read a log with new lines, and they publish nothing; update Posthaste instead of going back. Unreadable lines are skipped. `check-posted-log.ts` and `--info` report `logLines`: the number of legacy lines, events by type, events of a newer version, and skipped lines. If the log file has no final newline, the next event starts on a new line. Pass `--log-path` to both the check and publish scripts together if the user wants a non-default log location.
 
 To change the log location permanently, set `[paths].posted_log` with `posthaste-config`. Project setup can store the log in the project workspace, for example in `.posthaste/posted.jsonl`. A relative path resolves against the current working directory, which is the project root when you run from there. Deleting the log deletes the duplicate-tracking history.
 
@@ -159,7 +171,7 @@ The info output must include:
 * global and project config paths and whether each file exists
 * the explicit config path from `--config` and whether one was given (`explicitConfigPath`, `explicitConfigPresent`)
 * the effective dotenv path
-* the posted log path and whether it exists
+* the posted log path, whether it exists, and its line counts (`logLines`)
 * effective default networks and provenance where available
 * configured supported networks
 * network enabled or disabled state

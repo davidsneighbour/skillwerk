@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+// cspell:ignore uuidv Bech
 import { spawn } from "node:child_process";
 import { existsSync, constants as fsConstants } from "node:fs";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -34,6 +35,7 @@ import {
   checkTargetsDetailed,
   credentialRule,
   explainFailure,
+  failureCode,
 } from "./credential-check.ts";
 import { getEnvValue, readOptionalFile } from "./direct-api-utils.ts";
 import { detectFormat, IMAGE_RULES, imageIssues } from "./image-rules.ts";
@@ -42,11 +44,16 @@ import {
   validateFacebookImage,
   validateInstagramImage,
 } from "./meta-api.ts";
+import { decodeBech32 } from "./nostr-key.ts";
 import {
   alreadyPostedNetworks,
   appendRecord,
-  type PostedRecord,
+  type EventInput,
+  type Publication,
+  publicationEvent,
   readLog,
+  readLogWithCounts,
+  uuidv7,
 } from "./posted-log.ts";
 import { type ProfileLink, profileLink } from "./profile-links.ts";
 import {
@@ -236,7 +243,6 @@ const IMAGE_URL_TIMEOUT_MS = 30_000;
 // Crosspost accepts PNG, JPEG, and GIF. Tumblr also accepts WebP.
 const CROSSPOST_IMAGE_FORMATS = new Set([".png", ".jpg", ".gif"]);
 const DEFAULT_LOG_PATH = "~/.local/share/posthaste-prepare-link/posted.jsonl";
-const LOGGED_MESSAGE_PREVIEW_LENGTH = 200;
 const RESOURCE_DIR = dirname(fileURLToPath(import.meta.url));
 const CROSSPOST_NETWORKS = (
   Object.keys(SUPPORTED_NETWORKS) as Network[]
@@ -436,8 +442,9 @@ Notes:
     through as the Threads link_attachment, producing a link preview card.
   - Tumblr supports --image as a local file upload via NPF multipart, added
     to the post as its own image content block ahead of the text block.
-  - When --source-url is given, each successful network publish appends one JSON
-    line to the log so future runs can post only to missing networks.
+  - When --source-url is given, each attempted network appends one JSON event
+    to the log: publication.created or publication.failed. Future runs skip
+    only the networks with a created event.
 `);
 }
 
@@ -1136,6 +1143,7 @@ async function printInfo(
         logPath,
         logPathProvenance: provenanceFor(config, "paths.posted_log"),
         logExists: await fileExists(logPath),
+        logLines: (await readLogWithCounts(logPath)).counts,
         effectiveDefaultNetworks: config.posting.defaultNetworks,
         effectiveDefaultNetworksProvenance: provenanceFor(
           config,
@@ -1781,50 +1789,65 @@ export function extractPostUrl(
   return output.match(/https?:\/\/[^\s"'<>]+/u)?.[0];
 }
 
-function messagePreview(message: string): string {
-  return message.length > LOGGED_MESSAGE_PREVIEW_LENGTH
-    ? `${message.slice(0, LOGGED_MESSAGE_PREVIEW_LENGTH)}...`
-    : message;
+function httpUrl(value: string | undefined): string | undefined {
+  return value && /^https?:\/\//u.test(value) ? value : undefined;
 }
 
-async function recordPostedNetwork(
+/**
+ * The log fields for a published post. A value that is not known is left out.
+ * Nostr has no http URL: the event ID in the reported `nostr:note1...` address
+ * is the remote ID, and the address itself is kept for the read-back.
+ */
+export function publicationDetails(
+  network: string,
+  result: { url?: string; id?: string; commentUrl?: string },
+): { publication: Publication; extension?: { uri: string } } {
+  const url = httpUrl(result.url);
+  const note = /^nostr:(note1[0-9a-z]+)$/u.exec(result.url ?? "")?.[1];
+  const decoded = note ? decodeBech32(note) : undefined;
+  const remoteId =
+    result.id ??
+    (decoded?.prefix === "note" && decoded.bytes.length === 32
+      ? Buffer.from(decoded.bytes).toString("hex")
+      : undefined);
+  const commentUrl = httpUrl(result.commentUrl);
+  return {
+    publication: {
+      network,
+      ...(url ? { url } : {}),
+      ...(remoteId ? { remoteId } : {}),
+      ...(commentUrl
+        ? { parts: [{ role: "comment" as const, url: commentUrl }] }
+        : {}),
+    },
+    ...(note ? { extension: { uri: `nostr:${note}` } } : {}),
+  };
+}
+
+/** Append an event for one attempted network, unless logging is off. */
+async function recordAttempt(
   config: CliConfig,
+  runId: string,
   prepared: PreparedMessage,
-  publishedUrl: string,
-  postId?: string,
+  details: Pick<
+    EventInput,
+    "publication" | "extension" | "failure" | "messagePublished"
+  >,
 ): Promise<void> {
   if (config.noLog || !config.sourceUrl) {
     return;
   }
 
-  const logPath = resolve(expandHomePath(config.logPath));
-
-  const postedAt = new Date().toISOString();
-  const record: PostedRecord = {
-    url: config.sourceUrl,
-    postedAt,
-    message: messagePreview(prepared.message),
-    networks: {
-      [prepared.network]: {
-        url: publishedUrl,
-        ...(postId ? { id: postId } : {}),
-        postedAt,
-      },
-    },
-    messages: {
-      [prepared.network]: messagePreview(prepared.message),
-    },
-  };
-
-  if (config.canonicalUrl) {
-    record.canonicalUrl = config.canonicalUrl;
-  }
-
-  if (prepared.network === "mastodon") {
-    record.mastodonUrl = publishedUrl;
-  }
-
-  await appendRecord(logPath, record);
+  await appendRecord(
+    resolve(expandHomePath(config.logPath)),
+    publicationEvent({
+      sourceUrl: config.sourceUrl,
+      ...(config.canonicalUrl ? { canonicalUrl: config.canonicalUrl } : {}),
+      runId,
+      message: prepared.message,
+      ...details,
+    }),
+  );
 }
 
 function commandForNetwork(
@@ -1867,6 +1890,9 @@ interface DirectScriptResult {
   url?: string;
   postUrl?: string;
   commentUrl?: string;
+  commentError?: string;
+  approvalError?: string;
+  postType?: string;
   id?: string;
   dryRun?: boolean;
 }
@@ -2732,6 +2758,7 @@ async function main(): Promise<void> {
       npmCacheCleanup = npmCache.cleanup;
     }
   }
+  const runId = uuidv7();
   const published: string[] = [];
   const failures: string[] = [];
   const attempted: Network[] = [];
@@ -2835,6 +2862,7 @@ async function main(): Promise<void> {
       attempted.push(prepared.network);
       let url: string;
       let postId: string | undefined;
+      let direct: DirectScriptResult | undefined;
 
       // Networks are independent: report a failure and go on with the next one.
       try {
@@ -2886,9 +2914,9 @@ async function main(): Promise<void> {
             );
           }
 
-          const parsed = parseDirectScriptResult(combinedOutput);
-          url = directResultUrl(parsed);
-          postId = parsed.id;
+          direct = parseDirectScriptResult(combinedOutput);
+          url = directResultUrl(direct);
+          postId = direct.id;
           relayWarnings(prepared.network, result.stderr);
         }
       } catch (error) {
@@ -2899,16 +2927,47 @@ async function main(): Promise<void> {
             : `${prepared.network}: ${explainFailure(prepared.network, error)}`,
         );
         console.error(failures.at(-1));
+        try {
+          await recordAttempt(config, runId, prepared, {
+            publication: { network: prepared.network },
+            failure: {
+              // The explanation shown to the user, never the raw output.
+              message: (failures.at(-1) as string).slice(
+                prepared.network.length + 2,
+              ),
+              code: failureCode(error),
+            },
+          });
+        } catch {
+          console.error(
+            `${prepared.network}: Warning: the failure could not be written to the posted log.`,
+          );
+        }
         continue;
       }
 
       published.push(`${prepared.network}: ${url}`);
       try {
-        await recordPostedNetwork(config, prepared, url, postId);
+        await recordAttempt(config, runId, prepared, {
+          ...publicationDetails(prepared.network, {
+            url: direct ? (direct.url ?? direct.postUrl) : url,
+            id: postId,
+            commentUrl: direct?.commentUrl,
+          }),
+          // A Reddit link post shows the text only in its comment.
+          messagePublished:
+            direct?.postType !== "link" || Boolean(direct.commentUrl),
+        });
       } catch {
         failures.push(
           `${prepared.network}: published, but the posted log could not be written. Add the post to the log before you run again, or it may be posted twice.`,
         );
+      }
+      if (direct?.approvalError)
+        console.error(`${prepared.network}: Warning: ${direct.approvalError}`);
+      if (direct?.commentError) {
+        failures.push(`${prepared.network}: ${direct.commentError}`);
+        console.error(failures.at(-1));
       }
     }
   } catch (error) {

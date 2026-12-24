@@ -14,7 +14,7 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" --verify \
 * `verified`: the post exists, belongs to the configured account, contains the article link, and every image has alt text.
 * `ambiguous`: the post was not found (deleted, not public, or a wrong ID), or it belongs to another account, has no article link, or has an image without alt text. Check the account before you do anything; never post again only because of this status.
 * `unverified`: the read failed, for example because of a network error or an expired token. The post can still exist.
-* `submitted`: the network has no read-back. LinkedIn allows reading member posts only to approved partners; X and Patreon posts are recorded by hand. Records with the URL `unknown` are also `submitted`.
+* `submitted`: the network has no read-back. LinkedIn allows reading member posts only to approved partners; X and Patreon posts are recorded by hand. Records without a post URL are also `submitted`.
 
 What each network reads:
 

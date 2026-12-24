@@ -492,6 +492,7 @@ async function postReddit(): Promise<void> {
 
   printJson({
     network: "reddit",
+    postType: redditPostType,
     url: postUrl ?? "unknown",
     postUrl: postUrl ?? "unknown",
     commentUrl,

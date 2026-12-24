@@ -7,7 +7,11 @@ import {
   type PosthasteConfigDefaults,
   provenanceFor,
 } from "../../posthaste-config/resources/config.ts";
-import { hasPostedNetwork, readLog, recordMatchesUrl } from "./posted-log.ts";
+import {
+  hasPostedNetwork,
+  readLogWithCounts,
+  recordMatchesUrl,
+} from "./posted-log.ts";
 
 interface CliConfig {
   url?: string;
@@ -62,6 +66,8 @@ Options:
 
 Output:
   JSON on stdout: { alreadyPosted: boolean, postedNetworks: string[], ... }
+  logLines counts the log lines: legacy records, version 1 events by type,
+  events of a newer version, and skipped (unreadable) lines.
 `);
 }
 
@@ -164,7 +170,7 @@ async function main(): Promise<void> {
     knownNetworks: [...SUPPORTED_NETWORKS],
   });
   const logPath = resolve(expandHomePath(resolvedConfig.paths.postedLog));
-  const records = await readLog(logPath);
+  const { records, counts: logLines } = await readLogWithCounts(logPath);
   const matches = records.filter((record) =>
     recordMatchesUrl(record, config.url as string),
   );
@@ -198,6 +204,7 @@ async function main(): Promise<void> {
           postedNetworks,
           missingNetworks,
           records: matches,
+          logLines,
         },
         null,
         2,
@@ -212,6 +219,7 @@ async function main(): Promise<void> {
         alreadyPosted: false,
         postedNetworks,
         missingNetworks,
+        logLines,
       },
       null,
       2,

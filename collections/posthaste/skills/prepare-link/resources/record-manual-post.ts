@@ -13,7 +13,7 @@ import {
 import {
   alreadyPostedNetworks,
   appendRecord,
-  type PostedRecord,
+  publicationEvent,
   readLog,
 } from "./posted-log.ts";
 
@@ -194,15 +194,12 @@ async function main(): Promise<void> {
     return;
   }
 
-  const postedAt = new Date().toISOString();
-  const record: PostedRecord = {
-    url: config.url as string,
-    postedAt,
-    networks: {
-      [network]: { url: post.url, id: post.id, postedAt, manual: true },
-    },
-  };
-  if (config.canonicalUrl) record.canonicalUrl = config.canonicalUrl;
+  const record = publicationEvent({
+    sourceUrl: config.url as string,
+    ...(config.canonicalUrl ? { canonicalUrl: config.canonicalUrl } : {}),
+    publication: { network, url: post.url, remoteId: post.id },
+    extension: { manual: true },
+  });
 
   if (!config.dryRun) await appendRecord(logPath, record);
   console.log(

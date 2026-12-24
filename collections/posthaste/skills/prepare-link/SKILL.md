@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.4.1"
+  version: "2.5.0"
   state: "experimental"
 ---
 
@@ -356,7 +356,7 @@ The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr and Reddi
 
 Pass `--force` only when the user explicitly wants to repost to a network that is already logged. Pass `--no-log` only if the user explicitly does not want this post tracked.
 
-On success, the script itself appends a per-network record to the posted log; no separate logging step is needed. The log path is `[paths].posted_log`, by default `~/.local/share/posthaste-prepare-link/posted.jsonl`. Pass `--log-path`, or the same `--config` file, to both the check and publish scripts together if the user wants another location. Deleting the log deletes the duplicate-tracking history. The record format is in the [network reference](resources/network-reference.md#posted-log-records).
+The script itself appends one event per attempted network to the posted log, for a published post and for a failed attempt; no separate logging step is needed. Only published posts count as already posted. The log path is `[paths].posted_log`, by default `~/.local/share/posthaste-prepare-link/posted.jsonl`. Pass `--log-path`, or the same `--config` file, to both the check and publish scripts together if the user wants another location. Deleting the log deletes the duplicate-tracking history. The record format is in the [network reference](resources/network-reference.md#posted-log-records).
 
 ### LinkedIn token renewal
 

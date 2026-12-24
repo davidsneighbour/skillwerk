@@ -4,6 +4,7 @@ import {
   relayHost,
   relayListError,
 } from "./nostr-key.ts";
+import type { FailureCode } from "./posted-log.ts";
 // cspell:ignore EOSE modposts cacache ETARGET ENOVERSIONS mktemp
 
 /** Scopes a Reddit grant needs. Refreshing a grant never adds scopes. */
@@ -138,6 +139,28 @@ export function localFailure(raw: string): string | undefined {
   )
     return "Local problem, not the network: npm could not reach the npm registry to start Crosspost. Check the internet connection or the npm proxy settings.";
   return undefined;
+}
+
+/** The failure class for the posted log, from the same signs as `explainFailure`. */
+export function failureCode(error: unknown): FailureCode {
+  const raw =
+    error instanceof Error
+      ? `${error.message} ${String(error.cause ?? "")}`
+      : String(error);
+  if (localFailure(raw)) return "unknown";
+  if (
+    /code (?:10|190|200)\b|missing scopes|different Facebook Page|not linked/u.test(
+      raw,
+    )
+  )
+    return "auth";
+  if (/aspect ratio/u.test(raw)) return "validation";
+  if (/ENOTFOUND|EAI_AGAIN|fetch failed/iu.test(raw)) return "network";
+  if (/JSON.parse|Unexpected token|non-JSON|content.type/iu.test(raw))
+    return "unknown";
+  if (/40[13]/u.test(raw)) return "auth";
+  if (/429/u.test(raw)) return "rate-limit";
+  return "unknown";
 }
 
 export function explainFailure(network: string, error: unknown): string {

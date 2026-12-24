@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/davidsneighbour/posterboy/blob/main/docs/architecture/activity-log/activity-event.v1.schema.json",
+  "title": "Social activity event, schema version 1",
+  "description": "One line of a social activity log (NDJSON). See 02-event-schema.md. Readers must ignore unknown properties and unknown event types.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "type", "occurredAt", "producer"],
+  "properties": {
+    "schemaVersion": {
+      "description": "Major version of this envelope. Additive changes do not change it.",
+      "const": 1
+    },
+    "id": {
+      "description": "Globally unique, stable event identifier. UUIDv7 for live events.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "type": {
+      "description": "<entity>.<past-tense-verb>, lowercase, segments may contain hyphens.",
+      "type": "string",
+      "pattern": "^[a-z]+(-[a-z]+)*\\.[a-z]+(-[a-z]+)*$"
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "producer": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/slug"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "runId": {
+      "description": "Shared by all events that one producer invocation emits.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "publication": {
+      "$ref": "#/$defs/publication"
+    },
+    "content": {
+      "$ref": "#/$defs/content"
+    },
+    "failure": {
+      "$ref": "#/$defs/failure"
+    },
+    "extensions": {
+      "description": "Producer-specific data, keyed by producer name. Consumers may ignore it.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/slug"
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "publication.created"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["publication"],
+        "properties": {
+          "failure": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "publication.failed"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["publication", "failure"],
+        "properties": {
+          "content": {
+            "type": "object",
+            "properties": {
+              "text": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "timestamp": {
+      "description": "RFC 3339 date-time in UTC with a Z suffix.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    },
+    "httpUrl": {
+      "description": "Absolute http(s) URL, stored exactly as received. Non-ASCII characters are allowed (IRI).",
+      "type": "string",
+      "format": "iri",
+      "pattern": "^https?://",
+      "maxLength": 2048
+    },
+    "source": {
+      "description": "The thing the post is about, usually a shared link.",
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/httpUrl"
+        },
+        "canonicalUrl": {
+          "$ref": "#/$defs/httpUrl"
+        }
+      }
+    },
+    "publication": {
+      "description": "One post on one network.",
+      "type": "object",
+      "required": ["network"],
+      "properties": {
+        "network": {
+          "$ref": "#/$defs/slug"
+        },
+        "url": {
+          "$ref": "#/$defs/httpUrl"
+        },
+        "remoteId": {
+          "description": "Network-native identifier, exactly as the network returns it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "account": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "parts": {
+          "description": "Further remote objects that belong to this publication.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["role"],
+            "anyOf": [
+              {
+                "required": ["url"]
+              },
+              {
+                "required": ["remoteId"]
+              }
+            ],
+            "properties": {
+              "role": {
+                "enum": ["comment", "thread-segment"]
+              },
+              "url": {
+                "$ref": "#/$defs/httpUrl"
+              },
+              "remoteId": {
+                "description": "Network-native identifier, exactly as the network returns it.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            }
+          }
+        }
+      }
+    },
+    "content": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "description": "The complete published text.",
+          "type": "string"
+        },
+        "excerpt": {
+          "description": "A shortened form of the text. Never treat it as complete.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "Lowercase hex SHA-256 of the complete UTF-8 text.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "length": {
+          "description": "Length of the complete text in Unicode code points.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "required": ["message"],
+      "properties": {
+        "message": {
+          "description": "Sanitised, human-readable cause. Never raw output, tokens, or paths.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "code": {
+          "enum": [
+            "auth",
+            "rate-limit",
+            "network",
+            "validation",
+            "rejected",
+            "unknown"
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

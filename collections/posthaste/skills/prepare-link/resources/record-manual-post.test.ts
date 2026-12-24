@@ -72,12 +72,13 @@ test("a recorded manual post is found by the duplicate check and not recorded tw
   assert.equal(first.status, 0, first.stderr);
   assert.equal(JSON.parse(first.stdout).recorded, true);
   const line = JSON.parse((await readFile(log, "utf8")).trim());
-  assert.deepEqual(line.networks.x, {
+  assert.equal(line.type, "publication.created");
+  assert.deepEqual(line.publication, {
+    network: "x",
     url: "https://x.com/some_user/status/99",
-    id: "99",
-    postedAt: line.postedAt,
-    manual: true,
+    remoteId: "99",
   });
+  assert.deepEqual(line.extensions, { posthaste: { manual: true } });
 
   const second = run(RECORD, args);
   assert.equal(JSON.parse(second.stdout).recorded, false);
