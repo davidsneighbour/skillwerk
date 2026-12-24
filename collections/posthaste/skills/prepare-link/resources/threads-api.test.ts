@@ -117,6 +117,17 @@ test("a container in ERROR is never published", async () => {
   );
 });
 
+test("a container error message is redacted and shortened", async () => {
+  const { deps } = mockDeps(["ERROR"], {
+    errorMessage: `Bad ${"k".repeat(60)} ${"word ".repeat(100)}`,
+  });
+  await assert.rejects(publishThreads(post, deps), (error: Error) => {
+    assert.match(error.message, /Bad \[redacted\] word/u);
+    assert.ok(error.message.length < 300);
+    return true;
+  });
+});
+
 test("a container that never finishes times out without publishing", async () => {
   const { deps, calls, pauses } = mockDeps(["IN_PROGRESS"]);
   await assert.rejects(

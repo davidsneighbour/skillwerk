@@ -55,6 +55,13 @@ export const defaultDeps = (secrets: Record<string, string>): ThreadsDeps => ({
   secrets,
 });
 
+/** API text without secrets or long tokens, at most 200 characters. */
+function safeApiText(text: string, secrets: Record<string, string>): string {
+  return redactSecrets(text, secrets)
+    .replace(/[A-Za-z0-9_-]{40,}/gu, "[redacted]")
+    .slice(0, 200);
+}
+
 /** Safe summary of a Graph API error body: status, code, subcode, message. */
 export function graphErrorDetail(
   status: number,
@@ -74,11 +81,7 @@ export function graphErrorDetail(
       )
         parts.push(`subcode ${error.error_subcode}`);
       if (typeof error.message === "string")
-        parts.push(
-          redactSecrets(error.message, secrets)
-            .replace(/[A-Za-z0-9_-]{40,}/gu, "[redacted]")
-            .slice(0, 200),
-        );
+        parts.push(safeApiText(error.message, secrets));
     }
   } catch {
     // Not JSON: report only the HTTP status.
@@ -140,7 +143,7 @@ export async function waitForContainer(
     if (status.status === "ERROR" || status.status === "EXPIRED") {
       const reason =
         typeof status.error_message === "string"
-          ? ` (${status.error_message})`
+          ? ` (${safeApiText(status.error_message, deps.secrets)})`
           : "";
       throw new Error(
         `Threads container ${status.status}${reason}. Nothing was published.`,

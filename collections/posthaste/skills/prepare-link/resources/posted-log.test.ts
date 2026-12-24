@@ -220,6 +220,8 @@ function publish(
   directory: string,
   comment: "ok" | "fails",
   extra: string[] = [],
+  env: string[] = [],
+  npxOutput = `HTTP 401 for ${TOKEN} in /home/someone/file`,
 ) {
   writeFileSync(
     join(directory, ".posthaste.toml"),
@@ -232,20 +234,20 @@ function publish(
       `REDDIT_ACCESS_TOKEN=${TOKEN}`,
       "REDDIT_SUBREDDIT=example",
       "REDDIT_USER_AGENT=test",
+      ...env,
     ].join("\n"),
     { mode: 0o600 },
   );
   const npx = join(directory, "npx");
-  writeFileSync(
-    npx,
-    `#!/bin/sh\necho "HTTP 401 for ${TOKEN} in /home/someone/file" >&2\nexit 1\n`,
-  );
+  writeFileSync(npx, `#!/bin/sh\necho "${npxOutput}" >&2\nexit 1\n`);
   chmodSync(npx, 0o755);
   const mock = join(directory, "mock.mjs");
   writeFileSync(
     mock,
     `globalThis.fetch = async (url) => {
       const path = new URL(url).pathname;
+      if (path.endsWith("/threads"))
+        return Response.json({ error: { code: 100, message: "private-detail" } }, { status: 400 });
       if (path === "/api/submit")
         return Response.json({ json: { data: { name: "t3_abc", url: "https://www.reddit.com/r/example/comments/abc/" } } });
       if (path === "/api/comment")
@@ -343,5 +345,35 @@ test(
       publish(directory, "ok", ["--to", "linkedin,reddit", flag]);
       assert.throws(() => readEvents(directory), /ENOENT/u, flag);
     }
+  }),
+);
+
+test(
+  "network and subprocess text stays out of the log",
+  withDirectory((directory) => {
+    const values = [
+      "NOSTR_PRIVATE_KEY=" + "1".repeat(64),
+      "NOSTR_RELAYS=wss://relay.example",
+      `THREADS_ACCESS_TOKEN=${TOKEN}`,
+      "THREADS_USER_ID=7",
+    ];
+    for (const [network, api] of [
+      ["threads", "{}"],
+      ["nostr", "Nostr: private-detail /home/someone/file"],
+    ] as const) {
+      const result = publish(directory, "ok", ["--to", network], values, api);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /private-detail/u, network);
+    }
+    const events = readEvents(directory);
+    assert.deepEqual(
+      events.map((line) => [line.type, line.publication.network]),
+      [
+        ["publication.failed", "threads"],
+        ["publication.failed", "nostr"],
+      ],
+    );
+    for (const line of events) assertValid(line);
+    assert.ok(!JSON.stringify(events).includes("private-detail"));
   }),
 );

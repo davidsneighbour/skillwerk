@@ -32,6 +32,7 @@ import {
   sha256Hex,
 } from "./approval-manifest.ts";
 import {
+  baseExplanation,
   checkTargetsDetailed,
   credentialRule,
   explainFailure,
@@ -2931,10 +2932,9 @@ async function main(): Promise<void> {
           await recordAttempt(config, runId, prepared, {
             publication: { network: prepared.network },
             failure: {
-              // The explanation shown to the user, never the raw output.
-              message: (failures.at(-1) as string).slice(
-                prepared.network.length + 2,
-              ),
+              // A fixed explanation. The terminal can show more detail, but
+              // API and subprocess text must not reach the log.
+              message: baseExplanation(prepared.network, error),
               code: failureCode(error),
             },
           });

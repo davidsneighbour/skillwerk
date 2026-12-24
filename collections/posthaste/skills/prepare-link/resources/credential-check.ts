@@ -184,7 +184,11 @@ export function explainFailure(network: string, error: unknown): string {
   return detail ? `${base} Detail: ${detail}` : base;
 }
 
-function baseExplanation(network: string, error: unknown): string {
+/**
+ * A fixed explanation without any text from the network or a subprocess. Use
+ * this one for the posted log, which can be public.
+ */
+export function baseExplanation(network: string, error: unknown): string {
   const raw =
     error instanceof Error
       ? `${error.message} ${String(error.cause ?? "")}`

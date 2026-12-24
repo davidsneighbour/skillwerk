@@ -151,7 +151,7 @@ The script itself appends one line per attempted network to the posted log; no s
 Each new line is one JSON event of schema version 1 ([`activity-event.v1.schema.json`](activity-event.v1.schema.json), a copy of the PosterBoy specification):
 
 * `publication.created`: the network confirmed the post. Only this type counts for the duplicate check.
-* `publication.failed`: the network was attempted and failed. It holds a `failure` with a safe `message` and a `code` (`auth`, `rate-limit`, `network`, `validation`, `rejected`, or `unknown`), and the length and hash of the text, never the text itself. Preflight failures and skipped networks are not attempts and are not logged.
+* `publication.failed`: the network was attempted and failed. It holds a `failure` with a fixed `message` (the detail from the network is shown only in the terminal) and a `code` (`auth`, `rate-limit`, `network`, `validation`, `rejected`, or `unknown`), and the length and hash of the text, never the text itself. Preflight failures and skipped networks are not attempts and are not logged.
 
 Every event has an `id`, `occurredAt`, `producer`, `source` (`url`, `canonicalUrl`), and `publication` (`network` and, when known, `url` and `remoteId`). Events from one publish command share a `runId`. A value that is not known is left out. `publication.created` holds the complete published text in `content.text`, so do not publish a log of posts to closed groups. Notes for networks:
 
