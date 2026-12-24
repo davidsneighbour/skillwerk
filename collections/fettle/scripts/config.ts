@@ -73,15 +73,16 @@ export async function loadConfig({
   localFiles = true,
 } = {}): Promise<FettleConfig> {
   const override = process.env.FETTLE_CONFIG
-    ? resolve(process.env.FETTLE_CONFIG)
+    ? resolve(expandHomePath(process.env.FETTLE_CONFIG))
     : undefined;
   const installed = override
     ? {}
     : await readJson(resolve(projectRoot, "fettle.json"));
-  const { values, origins } = await loadConfigLayers({
+  const { values } = await loadConfigLayers({
     schema,
     // Only the plugin itself and its tests write fettle.json.
     defaults: mergeTables(schemaDefaults(schema), installed),
+    defaultsBase: override ? dirname(override) : projectRoot,
     ...(localFiles
       ? {}
       : { paths: { projectSkillwerk: null, projectCollection: null } }),
@@ -91,17 +92,9 @@ export async function loadConfig({
       : {}),
   });
   const config = toCamelCase(values) as unknown as FettleConfig;
-  const from = (key: string, path: string) =>
-    resolve(
-      dirname(origins[key] ?? override ?? resolve(projectRoot, "fettle.json")),
-      expandHomePath(path),
-    );
   return {
     ...config,
     version: 1,
-    collections: config.collections.map((path) => from("collections", path)),
-    reportsDirectory: from("reports_directory", config.reportsDirectory),
-    scenariosDirectory: from("scenarios_directory", config.scenariosDirectory),
     automaticSkillModification: false,
   };
 }

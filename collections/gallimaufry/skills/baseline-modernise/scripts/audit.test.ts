@@ -97,16 +97,18 @@ test("configuration validates overrides, unknown keys, types, and path boundarie
     );
     const result = await loadConfig(root, { target: "2024" });
     assert.equal(result.config.target, "2024");
-    assert.deepEqual(result.config.paths, ["source"]);
+    assert.deepEqual(result.config.paths, [join(root, "source")]);
+    const absolute = await loadConfig(root, { reportDir: join(root, "out") });
+    assert.equal(absolute.config.reportDir, join(root, "out"));
     for (const [setting, message] of [
       ['mode = "full"', /baseline\.mode/],
       ['target = "oops"', /baseline\.target/],
       ["paths = []", /baseline\.paths/],
       ['paths = "src"', /baseline\.paths/],
       ["runtime = {}", /unknown key/],
-      ['paths = ["../outside"]', /project-relative/],
-      ['paths = ["/etc"]', /project-relative/],
-      ['paths = ["scratch"]', /project-relative/],
+      ['paths = ["../outside"]', /inside the project/],
+      ['paths = ["/etc"]', /inside the project/],
+      ['paths = ["scratch"]', /inside the project/],
       ['report_dir = "."', /dedicated report directory/],
     ] as const) {
       await writeFile(

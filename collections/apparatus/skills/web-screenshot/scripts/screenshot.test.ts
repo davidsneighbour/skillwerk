@@ -7,7 +7,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, describe, test } from "node:test";
 import {
   applicableDefaults,
@@ -105,7 +105,8 @@ describe("assertOutputDir", () => {
     assertOutputDir(
       {
         collection: "apparatus",
-        values: { web_screenshot: { output_dir } },
+        // The loader returns absolute paths.
+        values: { web_screenshot: { output_dir: resolve(cwd, output_dir) } },
         provenance: { "web_screenshot.output_dir": source },
         origins: { "web_screenshot.output_dir": join(cwd, ".apparatus.toml") },
         files: [],
@@ -123,7 +124,7 @@ describe("assertOutputDir", () => {
   });
 
   test("follows symbolic links before it accepts a folder", () => {
-    for (const source of ["project", "global", "default"] as const) {
+    for (const source of ["project", "default"] as const) {
       for (const path of ["link", "link/new/folder"])
         assert.throws(() => check(path, source), /symbolic link/, source);
       assert.doesNotThrow(() => check("inner/new", source));

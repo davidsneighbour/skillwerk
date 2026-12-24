@@ -3,13 +3,15 @@ import { loadDataset } from "./baseline.ts";
 import { assertNoSymlinks, loadConfig, resolveLocal } from "./config.ts";
 import { writeReport } from "./report.ts";
 import { scan } from "./scan.ts";
+import { expandHomePath } from "./skillwerk-config.ts";
 import type { Audit, Config } from "./types.ts";
 
 const help = `Usage: node <skill-directory>/scripts/cli.ts [options]
   --cwd <path>          Target project (default: current directory)
   --mode static         Only static candidate scanning is implemented
   --target <target>     widely | newly | YYYY
-  --report-dir <path>   Dedicated project-relative output directory
+  --report-dir <path>   Dedicated output directory inside the project;
+                        a relative path starts at the target project
   --data <path>         Versioned dataset JSON instead of installed web-features
   --help                Show help without dependencies or scanning
 No source files are modified. Reports contain candidates, not approved changes.`;
@@ -36,7 +38,7 @@ async function main(): Promise<void> {
       throw new Error(`Missing value for ${option}`);
     switch (option) {
       case "--cwd":
-        cwd = resolve(value);
+        cwd = resolve(expandHomePath(value));
         break;
       case "--mode":
         if (value !== "static")
@@ -50,7 +52,7 @@ async function main(): Promise<void> {
         overrides.reportDir = value;
         break;
       case "--data":
-        dataFile = resolve(value);
+        dataFile = resolve(expandHomePath(value));
         break;
     }
   }

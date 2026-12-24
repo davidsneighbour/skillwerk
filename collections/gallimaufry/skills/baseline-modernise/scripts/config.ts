@@ -21,17 +21,18 @@ export function within(root: string, path: string): boolean {
   );
 }
 export function resolveLocal(root: string, path: string): string {
+  const result = resolve(root, path);
   if (
     !path ||
-    isAbsolute(path) ||
-    path.split(/[\\/]/).some((part) => part === ".." || forbidden.has(part))
+    !within(root, result) ||
+    relative(root, result)
+      .split(sep)
+      .some((part) => forbidden.has(part))
   ) {
     throw new Error(
-      `Use a project-relative path outside excluded directories: ${path}`,
+      `Use a path inside the project and outside excluded directories: ${path}. A relative path in a configuration file starts at the folder of that file.`,
     );
   }
-  const result = resolve(root, path);
-  if (!within(root, result)) throw new Error(`Path escapes project: ${path}`);
   return result;
 }
 export async function assertNoSymlinks(

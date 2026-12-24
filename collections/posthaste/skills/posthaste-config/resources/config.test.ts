@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import {
   assertProjectSetup,
   DEFAULT_POSTED_LOG_PATH,
   DEFAULT_WORKSPACE_PATH,
+  expandHomePath,
   loadPosthasteConfig,
   type PosthasteConfigDefaults,
   projectSetup,
@@ -118,7 +119,7 @@ dotenv = "~/.project.env"
 `,
   );
 
-  assert.equal(config.paths.dotenv, "~/.project.env");
+  assert.equal(config.paths.dotenv, join(homedir(), ".project.env"));
   assert.equal(config.provenance["paths.dotenv"], "project");
 });
 
@@ -317,7 +318,13 @@ posted_log = "${SUGGESTED_PROJECT_POSTED_LOG_PATH}"
 `,
   );
 
-  assert.equal(config.paths.postedLog, SUGGESTED_PROJECT_POSTED_LOG_PATH);
+  assert.equal(
+    config.paths.postedLog,
+    join(
+      dirname(config.sources.projectConfigPath),
+      SUGGESTED_PROJECT_POSTED_LOG_PATH,
+    ),
+  );
   assert.equal(config.provenance["paths.posted_log"], "project");
   assert.deepEqual(config.warnings, []);
 });
@@ -336,7 +343,7 @@ posted_log = "~/.local/share/posthaste/project-choice.jsonl"
 
   assert.equal(
     config.paths.postedLog,
-    "~/.local/share/posthaste/project-choice.jsonl",
+    join(homedir(), ".local/share/posthaste/project-choice.jsonl"),
   );
   assert.equal(config.provenance["paths.posted_log"], "project");
   assert.deepEqual(config.warnings, []);
@@ -347,35 +354,20 @@ test("posted log falls back to the system-wide default", async () => {
     ...(await tempConfigPaths()),
   });
 
-  assert.equal(config.paths.postedLog, DEFAULT_POSTED_LOG_PATH);
+  assert.equal(config.paths.postedLog, expandHomePath(DEFAULT_POSTED_LOG_PATH));
   assert.equal(config.provenance["paths.posted_log"], undefined);
 });
 
-test("relative paths in global config produce a warning", async () => {
+test("a relative global path starts at the folder of the global file", async () => {
   const config = await loadWithTempConfig(`
 [paths]
-posted_log = "scratch/posthaste/posted.jsonl"
+posted_log = "./logs/posted.jsonl"
 `);
 
-  assert.equal(config.warnings.length, 1);
-  assert.match(
-    config.warnings[0] ?? "",
-    /Global config key paths\.posted_log is relative/u,
+  assert.equal(
+    config.paths.postedLog,
+    join(dirname(config.sources.globalConfigPath), "logs", "posted.jsonl"),
   );
-});
-
-test("a project path overriding a relative global path clears the warning", async () => {
-  const config = await loadWithTempConfig(
-    `
-[paths]
-posted_log = "scratch/posthaste/posted.jsonl"
-`,
-    `
-[paths]
-posted_log = "scratch/posthaste/posted.jsonl"
-`,
-  );
-
   assert.deepEqual(config.warnings, []);
 });
 
@@ -397,7 +389,7 @@ test("workspace defaults to an uncommitted .posthaste directory", async () => {
     cwd: root,
     globalConfigPath: join(root, "missing-global.toml"),
   });
-  assert.equal(config.workspace.path, DEFAULT_WORKSPACE_PATH);
+  assert.equal(config.workspace.path, join(root, DEFAULT_WORKSPACE_PATH));
   assert.equal(config.workspace.commit, false);
 });
 
@@ -412,7 +404,7 @@ test("workspace keys are validated and merged from project configuration", async
     cwd: root,
     globalConfigPath: join(root, "missing-global.toml"),
   });
-  assert.equal(config.workspace.path, "social");
+  assert.equal(config.workspace.path, join(root, "social"));
   assert.equal(config.workspace.commit, true);
   assert.equal(config.provenance["workspace.commit"], "project");
   assert.ok(!config.warnings.some((warning) => warning.includes("workspace")));
@@ -466,7 +458,7 @@ test("a project needs .posthaste.toml and a credential source", async () => {
   );
   const global = projectSetup(await load());
   assert.equal(global.credentialSource, "global");
-  assert.equal(global.dotenvPath, "~/.env");
+  assert.equal(global.dotenvPath, join(homedir(), ".env"));
 });
 
 test("credentials.use_global in global configuration is ignored", async () => {
@@ -515,9 +507,9 @@ test("an explicit config file overrides project config and yields to environment
     knownNetworks: KNOWN_NETWORKS,
   });
 
-  assert.equal(config.paths.postedLog, "team.jsonl");
+  assert.equal(config.paths.postedLog, join(paths.cwd, "team.jsonl"));
   assert.equal(config.provenance["paths.posted_log"], "explicit");
-  assert.equal(config.paths.dotenv, "environment.env");
+  assert.equal(config.paths.dotenv, join(paths.cwd, "environment.env"));
   assert.equal(config.provenance["paths.dotenv"], "environment");
   assert.deepEqual(config.posting.defaultNetworks, ["bluesky"]);
   assert.equal(config.provenance["posting.default_networks"], "cli");
@@ -605,7 +597,7 @@ test("the shared Skillwerk files apply below the Posthaste files of a layer", as
     skillwerkProjectConfigPath,
     defaults: DEFAULTS,
   });
-  assert.equal(config.paths.postedLog, "~/shared.jsonl");
+  assert.equal(config.paths.postedLog, join(homedir(), "shared.jsonl"));
   assert.equal(
     config.origins["paths.posted_log"],
     join(paths.cwd, "..", "skillwerk.toml"),

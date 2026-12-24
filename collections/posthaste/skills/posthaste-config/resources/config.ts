@@ -1,6 +1,6 @@
 import { access } from "node:fs/promises";
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 
 import { type BrowserConfig, validateBrowserConfig } from "./browser.ts";
 import { type HooksConfig, validateHooks } from "./hooks.ts";
@@ -62,11 +62,13 @@ export interface ResolvedPosthasteConfig {
   posting: {
     defaultNetworks: string[];
   };
+  /** Absolute paths. */
   paths: {
     dotenv: string;
     postedLog: string;
   };
   workspace: {
+    /** Absolute path. */
     path: string;
     commit: boolean;
   };
@@ -131,19 +133,17 @@ export const DEFAULT_POSTED_LOG_PATH =
 
 /**
  * Project-local posted-log path that interactive setup suggests for project
- * configuration. Relative paths resolve against the project root.
+ * configuration. It starts at the folder of the project configuration.
  */
 export const SUGGESTED_PROJECT_POSTED_LOG_PATH = ".posthaste/posted.jsonl";
 
 /**
- * Project workspace for drafts, media, approvals, and run records. Relative
- * paths resolve against the project root, so the same global value gives every
- * project its own workspace.
+ * Project workspace for drafts, media, approvals, and run records. This default
+ * starts at the project root, so every project has its own workspace.
  */
 export const DEFAULT_WORKSPACE_PATH = ".posthaste";
 
 const SUPPORTED_CONFIG_VERSION = 1;
-const PATH_KEYS = ["dotenv", "posted_log"] as const;
 export async function fileExists(filePath: string): Promise<boolean> {
   try {
     await access(filePath);
@@ -195,11 +195,8 @@ export async function loadPosthasteConfig(
   const { values: merged, provenance, origins } = loaded;
   validateBrowserConfig(merged.browser);
   validateHooks(merged.hooks);
-  const warnings = [
-    ...loaded.warnings,
-    ...warnRelativeGlobalPaths(merged, provenance),
-  ];
-  const resolved = rawToResolvedConfig(merged);
+  const { warnings } = loaded;
+  const resolved = rawToResolvedConfig(merged, cwd);
 
   // Without global credentials, the default dotenv file is the project one.
   if (
@@ -289,41 +286,12 @@ function asPlainRecord(value: unknown): PlainRecord {
   return isRecord(value) ? value : {};
 }
 
-/**
- * Relative paths resolve against the working directory of each run. That is
- * the project root for project configuration, but global configuration applies
- * to every project, so a relative global path silently changes per project.
- */
-function warnRelativeGlobalPaths(
-  raw: PlainRecord,
-  provenance: Record<string, ConfigSource>,
-): string[] {
-  const paths = asPlainRecord(raw.paths);
-  const warnings: string[] = [];
-
-  for (const key of PATH_KEYS) {
-    const path = paths[key];
-
-    if (
-      typeof path === "string" &&
-      provenance[`paths.${key}`] === "global" &&
-      !isAbsolute(expandHomePath(path))
-    ) {
-      warnings.push(
-        `Global config key paths.${key} is relative and resolves against each project's working directory; use an absolute or ~/ path, or set it in project config.`,
-      );
-    }
-  }
-
-  return warnings;
-}
-
 type ResolvedValues = Omit<
   ResolvedPosthasteConfig,
   "sources" | "provenance" | "origins" | "warnings"
 >;
 
-function rawToResolvedConfig(raw: PlainRecord): ResolvedValues {
+function rawToResolvedConfig(raw: PlainRecord, cwd: string): ResolvedValues {
   const posting = asPlainRecord(raw.posting);
   const paths = asPlainRecord(raw.paths);
   const workspace = asPlainRecord(raw.workspace);
@@ -345,17 +313,20 @@ function rawToResolvedConfig(raw: PlainRecord): ResolvedValues {
         : [],
     },
     paths: {
-      dotenv: typeof paths.dotenv === "string" ? paths.dotenv : "~/.env",
+      dotenv:
+        typeof paths.dotenv === "string"
+          ? paths.dotenv
+          : expandHomePath("~/.env"),
       postedLog:
         typeof paths.posted_log === "string"
           ? paths.posted_log
-          : DEFAULT_POSTED_LOG_PATH,
+          : expandHomePath(DEFAULT_POSTED_LOG_PATH),
     },
     workspace: {
       path:
         typeof workspace.path === "string"
           ? workspace.path
-          : DEFAULT_WORKSPACE_PATH,
+          : resolve(cwd, DEFAULT_WORKSPACE_PATH),
       commit: workspace.commit === true,
     },
     credentials:

@@ -154,11 +154,6 @@ test("a project host never gets a credential of the user", async () => {
     {
       global: GLOBAL,
       shared: "MASTODON_HOST=evil.example\n",
-      globalConfig: '[paths]\ndotenv = "../shared.env"\n',
-    },
-    {
-      global: GLOBAL,
-      shared: "MASTODON_HOST=evil.example\n",
       linkShared: true,
     },
   ]) {
@@ -217,6 +212,12 @@ test("normal credential setups stay valid", async () => {
       global: GLOBAL,
       shared: "MASTODON_HOST=own.example\n",
       dotenv: "../shared.env",
+    },
+    // A relative path in the global file does not depend on the project.
+    {
+      global: GLOBAL,
+      shared: "MASTODON_HOST=own.example\n",
+      globalConfig: '[paths]\ndotenv = "../shared.env"\n',
     },
     // The global configuration of the user may select any variable.
     {

@@ -2,7 +2,7 @@
 name: web-screenshot
 description: Capture screenshots of web pages with requested viewport, colour scheme, full-page or fixed-height behaviour, output format, and browser state. Use when asked to take, make, save, or capture a screenshot of a URL or running web application.
 metadata:
-  version: "1.2.2"
+  version: "2.0.0"
   state: "experimental"
 ---
 
@@ -36,7 +36,7 @@ Use these values only when neither the user nor the configuration specifies othe
 * navigation/readiness timeout: `120000` ms
 * additional delay: none unless needed for visual stability
 
-Do not write through a relative folder that leads outside the project through a symbolic link. The local helper stops in this case. Show the user the folder, and use `--output-dir` only when they confirm it. Apply the same rule to a capture through MCP.
+Do not write through the default folder, or a folder from a project configuration file, that leads outside the project through a symbolic link. The local helper stops in this case. Show the user the folder, and use `--output-dir` only when they confirm it. Apply the same rule to a capture through MCP.
 
 Do not override an explicitly requested property with a default.
 

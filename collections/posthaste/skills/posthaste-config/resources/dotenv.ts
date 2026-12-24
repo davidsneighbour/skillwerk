@@ -28,13 +28,9 @@ export interface DotenvOptions {
 export function dotenvOptionsFor(
   config: ResolvedPosthasteConfig,
 ): Required<Pick<DotenvOptions, "useGlobal" | "selectedByProject">> {
-  const source = provenanceFor(config, "paths.dotenv");
   return {
     useGlobal: config.credentials.useGlobal === true,
-    // A relative path in the global file also depends on the project folder.
-    selectedByProject:
-      source === "project" ||
-      (source === "global" && !isAbsolute(expandHomePath(config.paths.dotenv))),
+    selectedByProject: provenanceFor(config, "paths.dotenv") === "project",
   };
 }
 
@@ -70,10 +66,10 @@ export async function readDotenvWithSources(
   const home = options.home ?? homedir();
   const cwd = options.cwd ?? process.cwd();
   const globalPath = join(home, ".env");
-  const selectedPath = resolve(
-    cwd,
-    dotenvPath === "~/.env" ? globalPath : expandHomePath(dotenvPath),
-  );
+  const requestedPath = resolve(cwd, expandHomePath(dotenvPath));
+  // `home` can replace the home folder, also for a path that is absolute now.
+  const selectedPath =
+    requestedPath === join(homedir(), ".env") ? globalPath : requestedPath;
   const useGlobal = options.useGlobal ?? true;
   const paths = [
     ...new Set([

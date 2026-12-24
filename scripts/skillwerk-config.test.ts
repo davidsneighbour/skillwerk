@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { providerFor } from "../collections/posthaste/skills/refresh-token/scripts/providers/index.ts";
@@ -10,6 +10,7 @@ import {
   type ConfigFileName,
   type ConfigSchema,
   configPaths,
+  expandHomePath,
   type LoadConfigOptions,
   loadConfigLayers,
   schemaDefaults,
@@ -94,9 +95,56 @@ test("arrays replace earlier arrays", async () => {
     globalCollection: '[baseline]\npaths = ["a", "b"]\n',
     projectCollection: '[baseline]\npaths = ["c"]\n',
   });
-  assert.deepEqual((loaded.values.baseline as { paths: string[] }).paths, [
-    "c",
-  ]);
+  const { paths } = loaded.values.baseline as { paths: string[] };
+  assert.deepEqual(
+    paths.map((path) => basename(path)),
+    ["c"],
+  );
+});
+
+test("a relative path starts where it was written", async () => {
+  const table = (path: string) => `[web_screenshot]\noutput_dir = "${path}"\n`;
+  const shared = (path: string) =>
+    `[apparatus.web_screenshot]\noutput_dir = "${path}"\n`;
+  const cli = { web_screenshot: { output_dir: "./out" } };
+  const cases: Array<[Parameters<typeof load>[1], LoadConfigOptions, string]> =
+    [
+      [{}, {}, "screenshots"],
+      [{}, { defaultsBase: "/base" }, "/base/screenshots"],
+      [{ globalSkillwerk: shared("./out") }, {}, "home/out"],
+      [{ globalCollection: table("out") }, {}, "home/out"],
+      [{ projectSkillwerk: shared("../out") }, {}, "out"],
+      [{ projectCollection: table("./out") }, {}, "project/out"],
+      [{ explicit: table("./out") }, {}, "out"],
+      [{ projectCollection: table("a") }, { environment: cli }, "out"],
+      [{ projectCollection: table("a") }, { cli }, "out"],
+      [{ globalCollection: table("/some/path") }, {}, "/some/path"],
+      [{ projectCollection: table("~/.some/path") }, {}, "~/.some/path"],
+    ];
+  for (const [files, options, expected] of cases) {
+    const loaded = await load("apparatus", files, options);
+    const root = dirname(dirname(loaded.files[2]?.path ?? ""));
+    assert.equal(
+      (loaded.values.web_screenshot as { output_dir: string }).output_dir,
+      resolve(root, expandHomePath(expected)),
+      JSON.stringify([files, options]),
+    );
+  }
+});
+
+test("every option that takes a path is marked as a path", () => {
+  const unmarked: string[] = [];
+  const visit = (schema: ConfigSchema, name: string) => {
+    if (schema.type === "string" && !schema["x-path"]) {
+      if (/(?:^|_)(?:dir|directory|path|root|dotenv|log|file)$/u.test(name))
+        unmarked.push(name);
+    }
+    if (schema.items) visit(schema.items, name);
+    for (const [key, child] of Object.entries(schema.properties ?? {}))
+      visit(child, key);
+  };
+  for (const schema of schemas.values()) visit(schema, "");
+  assert.deepEqual(unmarked, []);
 });
 
 test("a Skillwerk file may configure other collections", async () => {
@@ -198,6 +246,7 @@ const keywords = new Set([
   "properties",
   "additionalProperties",
   "default",
+  "x-path",
   "x-collection",
   "x-expected",
   "x-default",

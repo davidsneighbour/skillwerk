@@ -18,7 +18,8 @@
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "x-path": true
       },
       "default": ["./skills"],
       "x-default": "the list in the `fettle.json` of the plugin, or `[\"./skills\"]`"
@@ -29,7 +30,8 @@
       "minLength": 1,
       "default": "reports",
       "x-layers": ["global", "explicit"],
-      "x-reason": "a repository must not change what Fettle records, runs, or publishes"
+      "x-reason": "a repository must not change what Fettle records, runs, or publishes",
+      "x-path": true
     },
     "scenarios_directory": {
       "description": "Folder of Prover scenarios.",
@@ -37,7 +39,8 @@
       "minLength": 1,
       "default": "scenarios",
       "x-layers": ["global", "explicit"],
-      "x-reason": "a repository must not change what Fettle records, runs, or publishes"
+      "x-reason": "a repository must not change what Fettle records, runs, or publishes",
+      "x-path": true
     },
     "automatic_skill_modification": {
       "description": "Must stay `false`. Fettle never changes a skill by itself.",

@@ -89,7 +89,7 @@ Example:
 content_root = "src/content/blog"
 ```
 
-The materialise skill resolves this relative to the VS Code workspace root.
+A relative path starts at the folder of the configuration file, so set it in the configuration of the project. The effective configuration shows the absolute path. The folder must be inside the project.
 
 ### `path_pattern`
 

@@ -87,9 +87,31 @@ These rules are the same for every collection. A file that breaks one stops the 
 * `version` is optional. Its only valid value is `1`.
 * The names `__proto__`, `constructor`, and `prototype` are not permitted.
 * Never store a password, token, or other credential in a configuration file. Some options hold the name of an environment variable, which is safe.
-* A relative path in a local file starts at the local folder. Use an absolute path or a `~/` path in a global file. Fettle is different: its relative paths start at the folder of the file that sets them.
+* A path follows the [path rules](#paths).
 
 A command checks the options of its own collection, and the collection names in a Skillwerk file. To check all tables of a Skillwerk file, use the [schema](#schemas) in your editor.
+
+### Paths
+
+A path starts at the place where you write it. The rules are the same for every option that takes a path, in every collection.
+
+| Path | Meaning |
+| --- | --- |
+| `./some/path` or `some/path` | Relative. It starts at the current location, see the next table. |
+| `/some/path` | Absolute. It starts at the root of the file system. |
+| `~/some/path` | It starts at your home folder. |
+
+The current location of a relative path depends on where the value comes from:
+
+| Place | Start of a relative path |
+| --- | --- |
+| Local, global, or explicit configuration file | The folder of that file |
+| Command line or environment variable | The folder where the command runs |
+| Built-in default | The folder where the command runs, or the Fettle folder for Fettle |
+
+For example, `output_dir = "./shots"` in the `.apparatus.toml` of a project is the `shots` folder of that project. In `~/.config/apparatus/config.toml`, it is `~/.config/apparatus/shots`. To give each project its own folder, keep the default or set the path in the local file.
+
+Some commands accept a folder as the current location, such as `--cwd`. The other relative paths on that command line then start there. The commands show absolute paths in the effective configuration.
 
 ### Restricted options
 

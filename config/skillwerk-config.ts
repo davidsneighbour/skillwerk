@@ -5,7 +5,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Layers from lowest to highest precedence. `project` is the local folder. */
@@ -37,6 +37,8 @@ export interface ConfigSchema {
   properties?: Record<string, ConfigSchema>;
   additionalProperties?: boolean;
   default?: unknown;
+  /** The string is a path. The loader turns it into an absolute path. */
+  "x-path"?: true;
   /** Collection that owns the schema. Only at the top level. */
   "x-collection"?: string;
   /** Replaces the generated description of valid values. */
@@ -76,6 +78,8 @@ export interface LoadConfigOptions {
   explicitValues?: ConfigValues;
   /** Replaces the defaults of the schema. */
   defaults?: ConfigValues;
+  /** Folder where relative default paths start. Default: the local folder. */
+  defaultsBase?: string;
   environment?: ConfigValues;
   cli?: ConfigValues;
 }
@@ -161,6 +165,7 @@ export function expectedValue(schema: ConfigSchema): string {
     case "array":
       return `${schema.minItems ? "a non-empty array" : "an array"}; each entry is ${expectedValue(schema.items ?? {})}`;
     case "string":
+      if (schema["x-path"]) return "a path";
       return schema.minLength ? "a non-empty string" : "a string";
     case "boolean":
       return "a boolean";
@@ -399,10 +404,37 @@ function mergeLayer(
 }
 
 /**
+ * Make every path absolute. A relative path starts at `base`, the place where
+ * the value was written, and `~/` is the home folder.
+ */
+function resolvePaths(
+  schema: ConfigSchema | undefined,
+  value: unknown,
+  base: string,
+): unknown {
+  if (!schema) return value;
+  if (typeof value === "string")
+    return schema["x-path"] ? resolve(base, expandHomePath(value)) : value;
+  if (Array.isArray(value))
+    return value.map((entry) => resolvePaths(schema.items, entry, base));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [
+      key,
+      resolvePaths(schema.properties?.[key], entry, base),
+    ]),
+  );
+}
+
+/**
  * Load the effective configuration of a collection:
  * defaults < global < local < explicit file < environment < command line.
  * Inside the global and the local layer, the collection file overrides the
  * collection's table in the Skillwerk file.
+ *
+ * Paths in the result are absolute. A relative path in a file starts at the
+ * folder of that file. A relative path from the environment or the command
+ * line starts at the local folder.
  */
 export async function loadConfigLayers(
   options: LoadConfigOptions = {},
@@ -441,14 +473,27 @@ export async function loadConfigLayers(
   const provenance: Record<string, ConfigSource> = {};
   const origins: Record<string, string> = {};
   const warnings: string[] = [];
-  const merge = (source: ConfigSource, layer: ConfigValues, path?: string) =>
-    mergeLayer(values, layer, (key) => {
-      provenance[key] = source;
-      if (path) origins[key] = path;
-      else delete origins[key];
-    });
+  const merge = (
+    source: ConfigSource,
+    layer: ConfigValues,
+    base: string,
+    path?: string,
+  ) =>
+    mergeLayer(
+      values,
+      resolvePaths(schema, layer, base) as ConfigValues,
+      (key) => {
+        provenance[key] = source;
+        if (path) origins[key] = path;
+        else delete origins[key];
+      },
+    );
 
-  merge("default", options.defaults ?? schemaDefaults(schema));
+  merge(
+    "default",
+    options.defaults ?? schemaDefaults(schema),
+    options.defaultsBase ?? cwd,
+  );
   const globalPath = pathOf("globalCollection") ?? standard.globalCollection;
 
   for (const file of files) {
@@ -477,7 +522,7 @@ export async function loadConfigLayers(
     });
     problems.push(...validateConfig(schema, layer, shared ? collection : ""));
     if (problems.length > 0) throw invalid(file.path, problems);
-    merge(file.source, layer, file.path);
+    merge(file.source, layer, dirname(file.path), file.path);
   }
 
   for (const [source, layer, label] of [
@@ -487,7 +532,7 @@ export async function loadConfigLayers(
     if (!layer) continue;
     const problems = validateConfig(schema, dropUndefined(layer));
     if (problems.length > 0) throw invalid(label, problems);
-    merge(source, layer);
+    merge(source, layer, cwd);
   }
 
   return { collection, values, provenance, origins, files, warnings };
@@ -532,7 +577,7 @@ async function main(args: string[]): Promise<void> {
     if (option !== "--cwd" && option !== "--config")
       throw new Error(`Unknown option: ${option}`);
     if (!value) throw new Error(`Missing value for ${option}`);
-    if (option === "--cwd") options.cwd = value;
+    if (option === "--cwd") options.cwd = expandHomePath(value);
     else options.explicitPath = value;
   }
   console.log(JSON.stringify(await loadConfigLayers(options), null, 2));

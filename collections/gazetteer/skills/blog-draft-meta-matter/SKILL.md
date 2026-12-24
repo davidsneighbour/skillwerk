@@ -11,7 +11,7 @@ inputs:
   - topic
   - .gazetteer.toml
 metadata:
-  version: "2.0.2"
+  version: "3.0.0"
   state: "experimental"
 ---
 
@@ -27,7 +27,7 @@ From the root of the repository, print the effective configuration:
 node <skill-directory>/resources/skillwerk-config.ts
 ```
 
-`<skill-directory>` is the folder of this `SKILL.md`. Use the `publishing` table in `values`. It comes from the `[publishing]` table of `.gazetteer.toml` or the `[gazetteer.publishing]` table of `.skillwerk.toml`, over the global Gazetteer and Skillwerk files. If the command fails, show its message and stop; if it reports a missing package, give the user the install command and do not install the package yourself.
+`<skill-directory>` is the folder of this `SKILL.md`. Use the `publishing` table in `values`. Its `content_root` is an absolute path. It comes from the `[publishing]` table of `.gazetteer.toml` or the `[gazetteer.publishing]` table of `.skillwerk.toml`, over the global Gazetteer and Skillwerk files. If the command fails, show its message and stop; if it reports a missing package, give the user the install command and do not install the package yourself.
 
 If `publishing` has no `content_root` or no `path_pattern`:
 

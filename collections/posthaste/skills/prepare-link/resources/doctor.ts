@@ -690,11 +690,11 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
     commitAllowed: config.workspace.commit,
   });
   checks.push(
-    await checkWorkspaceDirectory(workspace.path, config.workspace.path),
+    await checkWorkspaceDirectory(workspace.path, workspace.configuredPath),
   );
   checks.push({
     area: "version-control",
-    name: `ignored:${config.workspace.path}`,
+    name: `ignored:${workspace.configuredPath}`,
     status: config.workspace.commit
       ? "pass"
       : workspace.git === "ignored" && workspace.trackedFiles === 0
@@ -703,11 +703,11 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
           ? "fail"
           : "skip",
     detail: config.workspace.commit
-      ? `[workspace].commit allows committing ${config.workspace.path}/.`
+      ? `[workspace].commit allows committing ${workspace.configuredPath}/.`
       : workspace.problems
           .filter((p) => !p.includes("does not exist"))
           .join(" ") ||
-        `Git state of ${config.workspace.path}/ is ${workspace.git}.`,
+        `Git state of ${workspace.configuredPath}/ is ${workspace.git}.`,
   });
   for (const path of dotenvFiles.keys()) {
     checks.push(

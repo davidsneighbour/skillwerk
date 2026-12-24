@@ -17,7 +17,11 @@ import { chromium, type Page } from "playwright";
 import sharp from "sharp";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { type LoadedConfig, loadConfigLayers } from "./skillwerk-config.ts";
+import {
+  expandHomePath,
+  type LoadedConfig,
+  loadConfigLayers,
+} from "./skillwerk-config.ts";
 
 type ScreenshotFormat = "png" | "jpg" | "webp";
 type ColorScheme = "light" | "dark";
@@ -427,7 +431,9 @@ function realFolder(path: string): string {
  * Check the folder for automatic file names, unless the command line selects
  * the output. A repository that somebody else wrote can contain a local
  * configuration file and symbolic links. A local file may select only a folder
- * inside the current one, and no relative folder may leave it through a link.
+ * inside the current one, and neither that folder nor the default one may leave
+ * it through a link. The global file belongs to the user, who may select any
+ * folder.
  */
 export function assertOutputDir(
   { values, provenance, origins }: LoadedConfig,
@@ -438,15 +444,14 @@ export function assertOutputDir(
     /^--(?:output|output-dir|outputDir)(?:=|$)/u.test(arg);
   if (argv.some(isOutputOption)) return;
   const key = "web_screenshot.output_dir";
-  const { output_dir } = values.web_screenshot as ScreenshotDefaults;
-  const target = resolve(cwd, output_dir);
+  if (provenance[key] === "global") return;
+  const { output_dir: target } = values.web_screenshot as ScreenshotDefaults;
   const inside = isInside(cwd, target);
   if (provenance[key] === "project" && !inside) {
     throw new Error(
       `Setting ${key} in ${origins[key]} is not allowed: a local file may select only a folder inside the current folder. Use the global configuration or --output-dir for another folder.`,
     );
   }
-  if (isAbsolute(output_dir) && provenance[key] !== "project") return;
   if (inside && !isInside(realpathSync(cwd), realFolder(target))) {
     throw new Error(
       `The screenshot folder ${target} leads outside the current folder through a symbolic link. If you want to use it, select it with --output-dir.`,
@@ -477,7 +482,7 @@ async function resolveOutputPath(
     return explicitOutput;
   }
 
-  const outputDir = resolve(options.outputDir ?? "screenshots");
+  const outputDir = resolve(expandHomePath(options.outputDir ?? "screenshots"));
   const filename = buildDefaultFilename(finalUrl, format, {
     colorScheme,
     fullPage,
@@ -796,7 +801,7 @@ function normaliseExplicitOutput(
     throw new Error("--output must reference a file, not a directory.");
   }
 
-  return trimmed;
+  return expandHomePath(trimmed);
 }
 
 // The skill can be installed as a symbolic link, so compare the real paths.

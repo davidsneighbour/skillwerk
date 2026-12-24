@@ -19,10 +19,11 @@
       "additionalProperties": false,
       "properties": {
         "content_root": {
-          "description": "Folder of the blog content, relative to the project.",
+          "description": "Folder of the blog content, inside the project.",
           "type": "string",
           "minLength": 1,
-          "x-default": "none; required to write a draft"
+          "x-default": "none; required to write a draft",
+          "x-path": true
         },
         "path_pattern": {
           "description": "Path of a post inside `content_root`. The placeholders are `{year}` and `{slug}`.",
@@ -85,7 +86,8 @@
           "default": "~/.env",
           "x-override": "`--dotenv`; `CROSSPOST_DOTENV` overrides both",
           "x-layers": ["global"],
-          "x-reason": "a repository must not select the account that you post with"
+          "x-reason": "a repository must not select the account that you post with",
+          "x-path": true
         }
       }
     },
@@ -115,7 +117,8 @@
           "default": "~/.env",
           "x-override": "`--dotenv`; `CROSSPOST_DOTENV` overrides both",
           "x-layers": ["global"],
-          "x-reason": "a repository must not select the account that you post with"
+          "x-reason": "a repository must not select the account that you post with",
+          "x-path": true
         }
       }
     }

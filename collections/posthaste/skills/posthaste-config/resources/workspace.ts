@@ -12,7 +12,7 @@ export type WorkspaceGitState =
   | "git-unavailable";
 
 export interface WorkspaceInspection {
-  /** Workspace path as configured. */
+  /** Workspace path for messages: relative inside the project. */
   configuredPath: string;
   /** Absolute workspace path. */
   path: string;
@@ -62,11 +62,13 @@ export async function inspectWorkspace(
     .then((entry) => entry.isDirectory())
     .catch(() => false);
   const inside = relative(cwd, path);
+  const outside = inside.startsWith("..") || isAbsolute(inside);
+  const configuredPath = outside ? path : inside || ".";
   const problems: string[] = [];
   let git: WorkspaceGitState;
   let trackedFiles = 0;
 
-  if (inside.startsWith("..") || isAbsolute(inside)) {
+  if (outside) {
     git = "outside-repository";
   } else {
     const repository = runGit(["rev-parse", "--is-inside-work-tree"], cwd);
@@ -92,24 +94,24 @@ export async function inspectWorkspace(
 
   if (!exists) {
     problems.push(
-      `Workspace ${options.configuredPath} does not exist. Ask before creating it.`,
+      `Workspace ${configuredPath} does not exist. Ask before creating it.`,
     );
   }
 
   if (!options.commitAllowed && git === "not-ignored") {
     problems.push(
-      `Git does not ignore ${options.configuredPath}/. Drafts and posting records can be committed. Ask whether to add "${options.configuredPath}/" to .gitignore.`,
+      `Git does not ignore ${configuredPath}/. Drafts and posting records can be committed. Ask whether to add "${configuredPath}/" to .gitignore.`,
     );
   }
 
   if (!options.commitAllowed && trackedFiles > 0) {
     problems.push(
-      `Git already tracks ${trackedFiles} file(s) in ${options.configuredPath}/. Ask whether to remove them from the index with "git rm -r --cached -- ${options.configuredPath}", which keeps the local files.`,
+      `Git already tracks ${trackedFiles} file(s) in ${configuredPath}/. Ask whether to remove them from the index with "git rm -r --cached -- ${configuredPath}", which keeps the local files.`,
     );
   }
 
   return {
-    configuredPath: options.configuredPath,
+    configuredPath,
     path,
     exists,
     git,

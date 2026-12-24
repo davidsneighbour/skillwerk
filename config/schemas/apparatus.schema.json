@@ -23,7 +23,8 @@
           "type": "string",
           "minLength": 1,
           "default": "screenshots",
-          "x-override": "`--output-dir`"
+          "x-override": "`--output-dir`",
+          "x-path": true
         },
         "format": {
           "description": "Image format.",

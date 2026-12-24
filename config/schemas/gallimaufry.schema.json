@@ -39,7 +39,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "x-path": true
           },
           "default": ["src"],
           "minItems": 1
@@ -49,7 +50,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "x-path": true
           },
           "default": []
         },
@@ -58,7 +60,8 @@
           "type": "string",
           "minLength": 1,
           "default": "reports/baseline",
-          "x-override": "`--report-dir`"
+          "x-override": "`--report-dir`",
+          "x-path": true
         }
       }
     }

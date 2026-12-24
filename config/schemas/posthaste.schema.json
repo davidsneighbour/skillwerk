@@ -67,14 +67,16 @@
           "minLength": 1,
           "default": "~/.env",
           "x-default": "`~/.env` with `use_global = true`, otherwise `.env` in the project",
-          "x-override": "`CROSSPOST_DOTENV`, `--dotenv`"
+          "x-override": "`CROSSPOST_DOTENV`, `--dotenv`",
+          "x-path": true
         },
         "posted_log": {
           "description": "Log of posted links, used to prevent duplicates.",
           "type": "string",
           "minLength": 1,
           "default": "~/.local/share/posthaste-prepare-link/posted.jsonl",
-          "x-override": "`--log-path`"
+          "x-override": "`--log-path`",
+          "x-path": true
         }
       }
     },
@@ -84,10 +86,11 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "description": "Folder for drafts, images, approvals, and run records. A relative path resolves against the project.",
+          "description": "Folder for drafts, images, approvals, and run records.",
           "type": "string",
           "minLength": 1,
-          "default": ".posthaste"
+          "default": ".posthaste",
+          "x-path": true
         },
         "commit": {
           "description": "Whether workspace files may be committed. Posthaste still commits them only when you ask.",

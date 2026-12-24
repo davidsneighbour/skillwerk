@@ -2,7 +2,7 @@
 name: baseline-modernise
 description: Scan frontend source for candidates where modern Web Platform features might simplify compatibility workarounds. Use for Baseline-aware HTML, CSS, and browser-script modernisation audits. Produces static candidate reports, records compatibility data provenance, and supports separate manual runtime verification; never automatically removes fallbacks or modifies source.
 metadata:
-  version: "2.0.2"
+  version: "3.0.0"
   state: "experimental"
 ---
 

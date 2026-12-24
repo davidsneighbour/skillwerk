@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "3.1.1"
+  version: "4.0.0"
   state: "experimental"
 ---
 
@@ -130,7 +130,7 @@ subreddit = "REDDIT_SUBREDDIT"
 
 The `[workspace]` table controls where Posthaste keeps its working material and whether that material may be committed:
 
-* `path`: the project workspace for drafts, images and image variants, metadata sidecars, approvals, and run records. Default `.posthaste`. A relative path resolves against the project root, so a global value still gives every project its own workspace.
+* `path`: the project workspace for drafts, images and image variants, metadata sidecars, approvals, and run records. Default `.posthaste`. The default starts at the project root, so every project has its own workspace. A relative path starts at the folder of the file that sets it, so set another workspace in the project configuration.
 * `commit`: whether workspace files may be committed. Default `false`. Even when it is `true`, commit workspace files only when the user explicitly asks for that commit.
 
 The `[networks.<network>.env]` table maps semantic credential/configuration names
@@ -172,7 +172,7 @@ The loader exports `projectSetup(config)`, which returns whether the project is 
 
 `resources/workspace.ts` exports `inspectWorkspace()`. It reports whether the workspace exists, whether Git ignores it, how many workspace files Git already tracks, and the problems that need a user decision. It never writes, stages, or removes anything. The `prepare-link` readiness check uses it.
 
-Consuming scripts resolve a relative `[paths]` value against the current working directory. Posthaste reads project configuration from that directory, so a relative path in project configuration is project-local. Global configuration applies to every project, so the loader adds a warning when the effective value of a relative path comes from global configuration.
+The loader returns absolute paths. A relative path in a configuration file starts at the folder of that file, a relative path from the environment or the command line starts at the current working directory, and `~/` is the home folder. A relative path in project configuration is therefore project-local, and one in global configuration is the same folder for every project.
 
 `prepare-link` treats a default network that is disabled by
 `[networks.<network>].enabled = false` as invalid configuration. This makes a
@@ -268,7 +268,7 @@ Check at least:
 6. `[networks.<name>.env]` values are plausible environment variable names.
 7. no obvious secret values appear to be stored directly in config.
 8. consuming-skill validation is applied for keys owned by the caller.
-9. relative `[paths]` values from global configuration are reported as warnings.
+9. relative paths start at the folder of the file that sets them.
 10. `[workspace].path`, when present, is a non-empty string, and `[workspace].commit`, when present, is a boolean.
 11. for project configuration, the workspace exists and Git ignores it, unless `[workspace].commit` is `true`. Report tracked workspace files as a warning.
 12. the project has a `.posthaste.toml` that sets `[credentials].use_global`. Report a missing file or key as an error with the `init project` or `edit project` fix.
@@ -400,7 +400,7 @@ If the user selects system-wide storage, suggest the consuming skill's system-wi
 
 ### Global configuration
 
-Do not offer project storage. Show the system-wide default for each storage path, for the posted log `DEFAULT_POSTED_LOG_PATH`, and ask whether to keep it or use another path. Accept only absolute or `~/` paths. A relative path in global configuration resolves against the working directory of each run, so `check` warns about it. If the user wants storage inside one project, recommend project configuration for that path.
+Do not offer project storage. Show the system-wide default for each storage path, for the posted log `DEFAULT_POSTED_LOG_PATH`, and ask whether to keep it or use another path. Prefer an absolute or `~/` path. A relative path starts at the folder of the global configuration file, not at the project. If the user wants storage inside one project, recommend project configuration for that path.
 
 ## Questionnaire behaviour
 
