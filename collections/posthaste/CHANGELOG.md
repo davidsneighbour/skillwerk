@@ -1,5 +1,37 @@
 # Changelog
 
+## [4.0.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.2.0...posthaste%2Fv4.0.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* **config:** a relative path in a global configuration file starts at
+  the folder of that file, not at the project.
+* **config:** unknown configuration keys are errors. The blog skills
+  read [publishing] from .gazetteer.toml instead of [dnb.publishing] from
+  config.toml. baseline-modernise reads [baseline] from .gallimaufry.toml
+  instead of patternbook.json.
+
+### Feat
+
+* **config:** add the format version to the schema address ([dc3470e](https://github.com/davidsneighbour/skillwerk/commit/dc3470e31c289566baf9768c6c998ce7eeffc895)), closes [#235](https://github.com/davidsneighbour/skillwerk/issues/235)
+* **config:** resolve paths from the place where they are written ([ea97227](https://github.com/davidsneighbour/skillwerk/commit/ea972270744f185eb1850bcc8c2d40690b6de4dd)), closes [#233](https://github.com/davidsneighbour/skillwerk/issues/233)
+* **config:** use the Skillwerk configuration in three collections ([a3ee9c5](https://github.com/davidsneighbour/skillwerk/commit/a3ee9c5dd1f15f1f749a65f546f9b0e995f4ae30)), references [#224](https://github.com/davidsneighbour/skillwerk/issues/224)
+* **posthaste:** run a program after each logged event ([2f53b8c](https://github.com/davidsneighbour/skillwerk/commit/2f53b8c0e7d46a70449b2037c2341433d007c8f5)), closes [#222](https://github.com/davidsneighbour/skillwerk/issues/222)
+* **prepare-link:** log the post IDs of Bluesky, LinkedIn, and Reddit ([2aed962](https://github.com/davidsneighbour/skillwerk/commit/2aed962269da19fa3349d52473eebdc958cc6d54)), closes [#221](https://github.com/davidsneighbour/skillwerk/issues/221)
+* **prepare-link:** write the posted log as version 1 activity events ([bef19c4](https://github.com/davidsneighbour/skillwerk/commit/bef19c47ed60cf5992383191fdc4fc2172d0bdd6)), closes [#219](https://github.com/davidsneighbour/skillwerk/issues/219)
+
+### Fix
+
+* **config:** harden the shared loader and its consumers ([5d7c78d](https://github.com/davidsneighbour/skillwerk/commit/5d7c78da67451c042bd1b67faf9cf4df7da69e81)), closes [#225](https://github.com/davidsneighbour/skillwerk/issues/225)
+* **posthaste:** close remaining ways to reach credentials ([65ee9a0](https://github.com/davidsneighbour/skillwerk/commit/65ee9a0cd2f5ba01777403e6ee08b027f9e35773)), closes [#232](https://github.com/davidsneighbour/skillwerk/issues/232)
+* **posthaste:** keep credentials away from hosts of a project ([256403f](https://github.com/davidsneighbour/skillwerk/commit/256403f4404c93c4d7a2b61ea05d1ff1f59e27fb)), closes [#231](https://github.com/davidsneighbour/skillwerk/issues/231)
+* **posthaste:** refuse prototype keys in configuration files ([019579d](https://github.com/davidsneighbour/skillwerk/commit/019579d2b044d6bac61df4d1b33bab7021dba827)), references [#222](https://github.com/davidsneighbour/skillwerk/issues/222)
+* **prepare-link:** keep network and subprocess text out of the posted log ([77228e8](https://github.com/davidsneighbour/skillwerk/commit/77228e8c76e0dce9f905d8f4fa03a6522c9058ae)), closes [#220](https://github.com/davidsneighbour/skillwerk/issues/220)
+
+### Docs
+
+* **config:** move the option lists to the website ([70fc1d8](https://github.com/davidsneighbour/skillwerk/commit/70fc1d8e429cfc80e425696a0f2133938c48ec77)), closes [#228](https://github.com/davidsneighbour/skillwerk/issues/228)
+
 ## [3.2.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.1.1...posthaste%2Fv3.2.0) (2026-12-21)
 
 ### Feat
