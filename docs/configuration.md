@@ -97,7 +97,7 @@ A local file can come from a repository that you do not control. Therefore, some
 
 A restricted option in the wrong file is an error. There are two exceptions, both in Posthaste: `hooks` and `credentials.use_global` are ignored with a warning.
 
-Posthaste also protects your credentials: a file of a project cannot combine its own host or variable names with values from your `~/.env` or your environment.
+Posthaste also protects your credentials: a file of a project cannot combine its own host or variable names with values from your `~/.env` or your environment. Posting programs get only the variables of their networks from a dotenv file, so other settings there, such as `NODE_OPTIONS` or a proxy, have no effect.
 
 ## Schemas
 

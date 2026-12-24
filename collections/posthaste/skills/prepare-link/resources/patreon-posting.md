@@ -14,7 +14,7 @@ Patreon has no stable "new post" composer URL to store and reuse: clicking the P
    node "$POSTHASTE_RESOURCES/patreon-config.ts"
    ```
 
-   This reads `PATREON_LOGIN_URL` (optional, defaults to `https://www.patreon.com/login`) and `PATREON_DASHBOARD_URL` (optional, no default) from the configured dotenv file and prints `{ network, loginUrl, dashboardUrl }`. `PATREON_DASHBOARD_URL` only needs to be set if the page Patreon lands you on right after login does not already show the Post nav button — for example if the account also has a fan-facing landing page. Leave it unset and rely on step 4's fallback unless a run demonstrates it is needed.
+   This reads `PATREON_LOGIN_URL` (optional, defaults to `https://www.patreon.com/login`) and `PATREON_DASHBOARD_URL` (optional, no default) from the configured dotenv file and prints `{ network, loginUrl, dashboardUrl }`. Both must be `https` pages on `patreon.com`; the script stops for any other site, because the user logs in there. Never open a different login page. `PATREON_DASHBOARD_URL` only needs to be set if the page Patreon lands you on right after login does not already show the Post nav button — for example if the account also has a fan-facing landing page. Leave it unset and rely on step 4's fallback unless a run demonstrates it is needed.
 
 2. **Open the browser and check login state.** Navigate to `loginUrl` in a visible (non-headless) browser session. Take a snapshot. If the page already shows a creator-area page rather than a login form, the existing session is still valid — skip to step 4.
 

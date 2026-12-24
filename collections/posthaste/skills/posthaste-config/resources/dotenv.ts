@@ -17,6 +17,25 @@ export interface DotenvOptions {
    * global credentials must not see them.
    */
   useGlobal?: boolean;
+  /**
+   * The project configuration selected the dotenv path. A host in that file
+   * is then a choice of the project, wherever the file is.
+   */
+  selectedByProject?: boolean;
+}
+
+/** The options that a resolved configuration gives for its dotenv files. */
+export function dotenvOptionsFor(
+  config: ResolvedPosthasteConfig,
+): Required<Pick<DotenvOptions, "useGlobal" | "selectedByProject">> {
+  const source = provenanceFor(config, "paths.dotenv");
+  return {
+    useGlobal: config.credentials.useGlobal === true,
+    // A relative path in the global file also depends on the project folder.
+    selectedByProject:
+      source === "project" ||
+      (source === "global" && !isAbsolute(expandHomePath(config.paths.dotenv))),
+  };
 }
 
 /** Who controls a value: the project folder, or the user of this computer. */
@@ -27,7 +46,10 @@ export interface DotenvLayers {
   sources: Record<string, string>;
   projectOverrides: string[];
   owners: Record<string, CredentialOwner>;
-  /** The values that the user controls, before a project file replaces them. */
+  /**
+   * The values from places that the user chose: the environment, the global
+   * file, and a dotenv file that the user selected outside the project.
+   */
   userValues: Record<string, string>;
 }
 
@@ -65,6 +87,8 @@ export async function readDotenvWithSources(
   const projectOverrides: string[] = [];
   const owners: Record<string, CredentialOwner> = {};
   const userValues: Record<string, string> = {};
+  const realCwd = await realpath(cwd);
+  const realGlobal = await realpath(globalPath).catch(() => globalPath);
   for (const path of paths) {
     let content: string;
     try {
@@ -74,7 +98,8 @@ export async function readDotenvWithSources(
       throw error;
     }
     // A link in the project can lead to a file of the user, so use real paths.
-    const inProject = relative(await realpath(cwd), await realpath(path));
+    const realFile = await realpath(path);
+    const inProject = relative(realCwd, realFile);
     const owner: CredentialOwner =
       path === globalPath ||
       inProject === ".." ||
@@ -82,12 +107,21 @@ export async function readDotenvWithSources(
       isAbsolute(inProject)
         ? "user"
         : "project";
+    // The project chooses its own .env, which can be a link, and the file that
+    // its configuration names. Such a file can be in the same repository, above
+    // the working folder, so its location does not make its host trustworthy.
+    const chosenByUser =
+      owner === "user" &&
+      (realFile === realGlobal ||
+        (path === selectedPath &&
+          path !== join(cwd, ".env") &&
+          options.selectedByProject !== true));
     for (const [key, value] of Object.entries(parseDotenv(content))) {
       if (path === join(cwd, ".env") && Object.hasOwn(values, key))
         projectOverrides.push(key);
       values[key] = value;
       owners[key] = owner;
-      if (owner === "user") userValues[key] = value;
+      if (chosenByUser) userValues[key] = value;
       sources[key] =
         `${path === globalPath ? "global" : path === join(cwd, ".env") ? "project" : "--dotenv"}: ${path}`;
     }
@@ -116,14 +150,15 @@ const PUBLIC_KEYS = new Set(["profile_url"]);
  * Find credentials of the user that a project would send somewhere else. A
  * project can come from another person, so it must not:
  * - select a variable of the user by a name that is not the standard one;
- * - combine its own host with credentials of the user.
+ * - combine a host that it chose with credentials of the user from another
+ *   place. A host and credentials in one file belong together.
  * The problems name variables, never values.
  */
 export function credentialTrustProblems(
   config: ResolvedPosthasteConfig,
   network: string,
   envDefaults: Record<string, string>,
-  { values, owners, userValues }: DotenvLayers,
+  { values, sources, owners, userValues }: DotenvLayers,
 ): string[] {
   const problems: string[] = [];
   const nameOf = (key: string) =>
@@ -149,19 +184,19 @@ export function credentialTrustProblems(
   const hostKey = HOST_KEYS[network];
   if (!hostKey) return problems;
   const host = nameOf(hostKey);
-  if (
-    !values[host] ||
-    owners[host] !== "project" ||
-    values[host] === userValues[host]
-  )
-    return problems;
+  if (!values[host] || values[host] === userValues[host]) return problems;
   const mine = keys
     .filter((key) => key !== hostKey && !PUBLIC_KEYS.has(key))
     .map(nameOf)
-    .filter((name) => values[name] && owners[name] === "user");
+    .filter(
+      (name) =>
+        values[name] &&
+        owners[name] === "user" &&
+        sources[name] !== sources[host],
+    );
   if (mine.length > 0)
     problems.push(
-      `${host}: a file of the project sets this host, but ${mine.join(" and ")} would come from your own environment or global file. Set all of them in the project, or remove the host from the project.`,
+      `${host}: a file of the project, or a file that the project selects, sets this host, but ${mine.join(" and ")} would come from another place that belongs to you. Set all of them in one file of the project, or remove the host there.`,
     );
   return problems;
 }
@@ -178,7 +213,7 @@ export async function assertCredentialTrust(
     network,
     envDefaults,
     await readDotenvWithSources(config.paths.dotenv, {
-      useGlobal: config.credentials.useGlobal === true,
+      ...dotenvOptionsFor(config),
       ...options,
     }),
   );

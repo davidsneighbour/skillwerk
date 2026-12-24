@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "3.1.0"
+  version: "3.1.1"
   state: "experimental"
 ---
 
@@ -466,10 +466,10 @@ Later files override matching keys, including empty values, while retaining unma
 
 A repository can come from another person, so its files must not send credentials of the user to another place. Two rules apply, and the scripts stop before a request when a project breaks one:
 
-* **Host:** when a file of the project sets the host of Mastodon or Bluesky, the other credentials of that network must also come from a file of the project. A host that is equal to the value in the global `~/.env` or the environment is allowed.
+* **Host:** when a file of the project sets the host of Mastodon or Bluesky, the other credentials of that network must also come from a file of the project. The same applies to a file that the project selects in another folder, through `[paths].dotenv` or a `.env` link, unless the credentials are in that same file. A host that is equal to the value in the global `~/.env`, the environment, or a file that you select with `--dotenv` is allowed.
 * **Variable names:** when a project configuration changes a name in `[networks.<network>.env]`, the value must come from a file inside the project. The global configuration and an explicit `--config` file can select any variable.
 
-The process environment, the global `~/.env`, and every file outside the project, also through a symbolic link, belong to the user. Never go around a rule by copying a credential of the user into the project unless the user asks for it.
+The credentials in the process environment, the global `~/.env`, and every file outside the project, also through a symbolic link, belong to the user. Never go around a rule by copying a credential of the user into the project unless the user asks for it.
 
 ### Dotenv template
 

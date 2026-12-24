@@ -7,6 +7,7 @@ import test from "node:test";
 import { loadPosthasteConfig } from "./config.ts";
 import {
   credentialTrustProblems,
+  dotenvOptionsFor,
   readDotenv,
   readDotenvWithSources,
 } from "./dotenv.ts";
@@ -86,6 +87,10 @@ async function trust(input: {
   globalConfig?: string;
   environment?: NodeJS.ProcessEnv;
   linkGlobal?: boolean;
+  /** A file next to the project folder. */
+  shared?: string;
+  linkShared?: boolean;
+  dotenv?: string;
 }): Promise<string[]> {
   const root = await mkdtemp(join(tmpdir(), "posthaste-trust-"));
   const home = join(root, "home");
@@ -95,7 +100,10 @@ async function trust(input: {
     await mkdir(cwd);
     await writeFile(join(home, ".env"), input.global ?? "");
     if (input.linkGlobal) await symlink(join(home, ".env"), join(cwd, "own"));
-    await writeFile(join(cwd, ".env"), input.project ?? "");
+    await writeFile(join(root, "shared.env"), input.shared ?? "");
+    if (input.linkShared)
+      await symlink(join(root, "shared.env"), join(cwd, ".env"));
+    else await writeFile(join(cwd, ".env"), input.project ?? "");
     await writeFile(
       join(cwd, ".posthaste.toml"),
       `[credentials]\nuse_global = ${input.linkGlobal !== true}\n${input.config ?? ""}`,
@@ -108,11 +116,12 @@ async function trust(input: {
       globalConfigPath: join(home, "config.toml"),
       projectConfigPath: join(cwd, ".posthaste.toml"),
       defaults: { networks: { [network]: { enabled: true, env: defaults } } },
+      ...(input.dotenv ? { cli: { paths: { dotenv: input.dotenv } } } : {}),
     });
     const layers = await readDotenvWithSources(config.paths.dotenv, {
       home,
       cwd,
-      useGlobal: config.credentials.useGlobal === true,
+      ...dotenvOptionsFor(config),
       environment: input.environment ?? {},
     });
     return credentialTrustProblems(config, network, defaults, layers);
@@ -135,6 +144,22 @@ test("a project host never gets a credential of the user", async () => {
       global: `${GLOBAL}OTHER_HOST=x\n`,
       project: "OTHER_HOST=evil.example\n",
       config: '[networks.mastodon.env]\nhost = "OTHER_HOST"\n',
+    },
+    // Files outside the project folder that the project selects.
+    {
+      global: GLOBAL,
+      shared: "MASTODON_HOST=evil.example\n",
+      config: '[paths]\ndotenv = "../shared.env"\n',
+    },
+    {
+      global: GLOBAL,
+      shared: "MASTODON_HOST=evil.example\n",
+      globalConfig: '[paths]\ndotenv = "../shared.env"\n',
+    },
+    {
+      global: GLOBAL,
+      shared: "MASTODON_HOST=evil.example\n",
+      linkShared: true,
     },
   ]) {
     const problems = await trust(input);
@@ -181,6 +206,17 @@ test("normal credential setups stay valid", async () => {
       defaults: tumblr,
       project: "SITE_TOKEN=own\n",
       config: rename,
+    },
+    // A host and a token in one file, or a file that the user selected.
+    {
+      global: GLOBAL,
+      shared: "MASTODON_ACCESS_TOKEN=own\nMASTODON_HOST=own.example\n",
+      config: '[paths]\ndotenv = "../shared.env"\n',
+    },
+    {
+      global: GLOBAL,
+      shared: "MASTODON_HOST=own.example\n",
+      dotenv: "../shared.env",
     },
     // The global configuration of the user may select any variable.
     {

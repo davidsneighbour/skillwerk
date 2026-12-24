@@ -19,6 +19,7 @@ import {
 } from "../../posthaste-config/resources/config.ts";
 import {
   credentialTrustProblems,
+  dotenvOptionsFor,
   readDotenvWithSources,
 } from "../../posthaste-config/resources/dotenv.ts";
 import type { HooksConfig } from "../../posthaste-config/resources/hooks.ts";
@@ -436,8 +437,8 @@ Configuration:
   Run --info to see the effective values and where each one came from.
 
 Notes:
-  - Crosspost receives CROSSPOST_DOTENV set to the effective dotenv path.
-    Renamed Crosspost variables are passed to Crosspost under the names it reads.
+  - Crosspost receives only the variables of its networks from the dotenv files,
+    under the names it reads. It runs outside the project folder.
   - Reddit defaults to link posts for URL shares. Use --reddit-post-type self
     to create a self/text post instead. Link posts add the message as a comment
     unless --reddit-no-comment is used.
@@ -570,21 +571,20 @@ export interface CrosspostEnvironment {
 }
 
 /**
- * Build the environment for the Crosspost child process. Crosspost reads fixed
- * variable names, so a name that Posthaste TOML renames is copied to the name
- * Crosspost expects. A variable that is already set takes precedence over the
- * Crosspost dotenv file, so the configured value wins.
+ * Build the environment for the Crosspost child process: the environment of the
+ * user and the variables of the selected networks. No other dotenv value may
+ * pass, because a project could set NODE_OPTIONS or an npm option and run its
+ * own code with the credentials. For the same reason, Crosspost does not read
+ * a dotenv file itself. Crosspost reads fixed variable names, so a name that
+ * Posthaste TOML renames is copied to the name Crosspost expects.
  */
 export function crosspostEnvironment(
   config: ResolvedPosthasteConfig,
   networks: readonly Network[],
   dotenvValues: Record<string, string>,
 ): CrosspostEnvironment {
-  const env: NodeJS.ProcessEnv = {
-    ...dotenvValues,
-    ...process.env,
-    CROSSPOST_DOTENV: resolve(expandHomePath(config.paths.dotenv)),
-  };
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.CROSSPOST_DOTENV;
   const renamed: Record<string, string> = {};
 
   for (const network of networks) {
@@ -596,16 +596,12 @@ export function crosspostEnvironment(
       DEFAULT_NETWORK_ENV[network],
     )) {
       const configuredName = configuredEnvName(config, network, semanticKey);
-
-      if (configuredName === crosspostName) {
-        continue;
-      }
-
       const value = getEnvValue(configuredName, dotenvValues);
 
       if (value) {
         env[crosspostName] = value;
-        renamed[configuredName] = crosspostName;
+        if (configuredName !== crosspostName)
+          renamed[configuredName] = crosspostName;
       }
     }
   }
@@ -1597,10 +1593,12 @@ function runCommand(
   command: string,
   args: string[],
   env: NodeJS.ProcessEnv,
+  cwd?: string,
 ): Promise<CommandResult> {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(command, args, {
       env,
+      ...(cwd === undefined ? {} : { cwd }),
       stdio: ["ignore", "pipe", "pipe"],
     });
 
@@ -1630,6 +1628,25 @@ function runCommand(
       });
     });
   });
+}
+
+/**
+ * Run npx in a new private folder. In the project folder, npx would use the
+ * registry of the project `.npmrc` and a Crosspost copy in its node_modules,
+ * and that code would receive the credentials. The package.json stops npm from
+ * looking for a project in the parent folders.
+ */
+async function runNpx(
+  args: string[],
+  env: NodeJS.ProcessEnv,
+): Promise<CommandResult> {
+  const directory = await mkdtemp(join(tmpdir(), "posthaste-npx-"));
+  try {
+    await writeFile(join(directory, "package.json"), '{"private":true}\n');
+    return await runCommand("npx", args, env, directory);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 /** Preflight that prints warnings (for example unreadable relays) and returns failures. */
@@ -1950,7 +1967,10 @@ function commandForNetwork(
 
   const args = [
     "--yes",
-    CROSSPOST_PACKAGE,
+    // With --package, npx does not look for a local program of that name.
+    `--package=${CROSSPOST_PACKAGE}`,
+    "--",
+    "crosspost",
     networkConfig.flag,
     "--file",
     prepared.filePath,
@@ -2575,10 +2595,11 @@ async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await resolveRuntimeConfig(config);
   const effectiveDotenvPath = resolvedConfig.paths.dotenv;
-  const useGlobal = resolvedConfig.credentials.useGlobal === true;
-  const layers = await readDotenvWithSources(effectiveDotenvPath, {
-    useGlobal,
-  });
+  const dotenvOptions = dotenvOptionsFor(resolvedConfig);
+  const layers = await readDotenvWithSources(
+    effectiveDotenvPath,
+    dotenvOptions,
+  );
   const dotenvValues = layers.values;
   const trustProblems = (network: Network): string[] =>
     credentialTrustProblems(
@@ -2801,11 +2822,8 @@ async function main(): Promise<void> {
     if (refresh.refreshed)
       Object.assign(
         dotenvValues,
-        (
-          await readDotenvWithSources(effectiveDotenvPath, {
-            useGlobal: resolvedConfig.credentials.useGlobal === true,
-          })
-        ).values,
+        (await readDotenvWithSources(effectiveDotenvPath, dotenvOptions))
+          .values,
       );
     if (refresh.message) console.error(`tumblr: ${refresh.message}`);
     if (refresh.failure) preflightFailures.push(`tumblr: ${refresh.failure}`);
@@ -2965,7 +2983,9 @@ async function main(): Promise<void> {
           );
         }
         console.log(`Characters: ${[...prepared.message].length}`);
-        console.log(`CROSSPOST_DOTENV: ${env.CROSSPOST_DOTENV}`);
+        console.log(
+          `Dotenv file: ${resolve(expandHomePath(effectiveDotenvPath))}`,
+        );
         continue;
       }
 
@@ -2978,7 +2998,7 @@ async function main(): Promise<void> {
       try {
         if (networkConfig.transport === "crosspost") {
           const args = commandForNetwork(prepared, config);
-          const result = await runCommand("npx", args, env);
+          const result = await runNpx(args, env);
           const combinedOutput = [result.stdout, result.stderr]
             .filter(Boolean)
             .join("\n")
@@ -3023,7 +3043,7 @@ async function main(): Promise<void> {
             effectiveDotenvPath,
             imageFor(prepared.network),
           );
-          const result = await runCommand("node", args, env);
+          const result = await runCommand("node", args, process.env);
           const combinedOutput = [result.stdout, result.stderr]
             .filter(Boolean)
             .join("\n")

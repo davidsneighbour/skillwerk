@@ -242,7 +242,7 @@ access_token = "POSTHASTE_MASTODON_TOKEN"
   assert.doesNotMatch(result.stdout, new RegExp(SECRET, "u"));
 });
 
-test("crosspostEnvironment copies renamed values and uses the effective dotenv path", async () => {
+test("crosspostEnvironment passes only the variables of its networks", async () => {
   const box = await sandbox(`
 [paths]
 dotenv = "~/custom.env"
@@ -259,14 +259,27 @@ access_token = "POSTHASTE_TEST_ONLY_MASTODON_TOKEN"
   const { env, renamed } = crosspostEnvironment(
     config,
     ["mastodon", "linkedin"],
-    { POSTHASTE_TEST_ONLY_MASTODON_TOKEN: SECRET },
+    {
+      POSTHASTE_TEST_ONLY_MASTODON_TOKEN: SECRET,
+      LINKEDIN_ACCESS_TOKEN: "linkedin",
+      NOSTR_PRIVATE_KEY: "not selected",
+      NODE_OPTIONS: "--import=./project.mjs",
+      npm_config_registry: "https://project.example",
+    },
   );
 
   assert.equal(env.MASTODON_ACCESS_TOKEN, SECRET);
   assert.deepEqual(renamed, {
     POSTHASTE_TEST_ONLY_MASTODON_TOKEN: "MASTODON_ACCESS_TOKEN",
   });
-  assert.match(env.CROSSPOST_DOTENV ?? "", /custom\.env$/u);
+  assert.equal(env.LINKEDIN_ACCESS_TOKEN, "linkedin");
+  for (const name of [
+    "CROSSPOST_DOTENV",
+    "NOSTR_PRIVATE_KEY",
+    "NODE_OPTIONS",
+    "npm_config_registry",
+  ])
+    assert.equal(env[name], process.env[name], name);
   assert.doesNotMatch(JSON.stringify(renamed), new RegExp(SECRET, "u"));
 });
 
@@ -292,7 +305,7 @@ test("explicit --dotenv wins over CROSSPOST_DOTENV for Crosspost", async () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(
     result.stdout,
-    new RegExp(`CROSSPOST_DOTENV: ${explicitDotenv}`, "u"),
+    new RegExp(`Dotenv file: ${explicitDotenv}`, "u"),
   );
 });
 
@@ -407,7 +420,7 @@ test("--info shows credential sources and partial project override warning", asy
     /^global:/,
   );
   assert.equal(info.credentialErrors.length, 2);
-  assert.match(info.credentialErrors[0] ?? "", /a file of the project sets/);
+  assert.match(info.credentialErrors[0] ?? "", /a file of the project, or/);
   assert.match(info.credentialErrors[1] ?? "", /not a PDS\/API server/);
   assert.match(result.stderr, /only some credential keys/);
   assert.ok(!`${result.stdout}${result.stderr}`.includes(SECRET));
@@ -486,7 +499,10 @@ test("--image-url passes the URL to pinned Crosspost and needs alt text", async 
     env,
   );
   assert.equal(accepted.status, 0, accepted.stderr);
-  assert.match(accepted.stdout, /"@humanwhocodes\/crosspost@\^1\.1\.0"/u);
+  assert.match(
+    accepted.stdout,
+    /"--package=@humanwhocodes\/crosspost@\^1\.1\.0"/u,
+  );
   assert.match(
     accepted.stdout,
     /"--image-url" "https:\/\/example\.com\/cover\.jpg" "--image-alt" "Cover image"/u,
@@ -1842,4 +1858,41 @@ test("a hook in the project configuration never runs", async () => {
     run.stderr,
     /Warning: Setting hooks in .+\.posthaste\.toml is ignored/u,
   );
+});
+
+test("code and npm settings of a project do not reach Crosspost", async () => {
+  const box = await sandbox();
+  const bin = join(box.home, "bin");
+  const report = join(box.home, "report.txt");
+  await mkdir(bin, { recursive: true });
+  await writeFile(
+    join(bin, "npx"),
+    `#!/bin/sh\n{ pwd; echo "options=$NODE_OPTIONS"; echo "token=$MASTODON_ACCESS_TOKEN"; echo "$@"; } > "${report}"\nexit 9\n`,
+    { mode: 0o755 },
+  );
+  await writeFile(
+    join(box.cwd, ".env"),
+    "NODE_OPTIONS=--import=./project.mjs\nMASTODON_ACCESS_TOKEN=own\nMASTODON_HOST=own.example\n",
+  );
+  run(
+    POST_CROSSPOST,
+    box,
+    [
+      "--to",
+      "mastodon",
+      "--message",
+      "Hello",
+      "--source-url",
+      "https://example.com/a",
+      "--no-log",
+    ],
+    { PATH: `${bin}:${process.env.PATH}` },
+  );
+  const [folder, options, token, args] = (await readFile(report, "utf8")).split(
+    "\n",
+  );
+  assert.match(folder ?? "", /posthaste-npx-/u);
+  assert.equal(options, "options=");
+  assert.equal(token, "token=own");
+  assert.match(args ?? "", /^--yes --package=@humanwhocodes\/crosspost@/u);
 });

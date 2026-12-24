@@ -98,7 +98,7 @@ function parseArgs(argv: string[]): PatreonConfigConfig {
   return config;
 }
 
-function requireHttpsUrl(value: string, label: string): string {
+function requirePatreonUrl(value: string, label: string): string {
   let parsed: URL;
 
   try {
@@ -109,6 +109,14 @@ function requireHttpsUrl(value: string, label: string): string {
 
   if (parsed.protocol !== "https:") {
     throw new Error(`${label} must be an https URL: ${value}`);
+  }
+
+  // The user logs in on this page, so a project must not select another site.
+  if (
+    parsed.hostname !== "patreon.com" &&
+    !parsed.hostname.endsWith(".patreon.com")
+  ) {
+    throw new Error(`${label} must be a page on patreon.com: ${value}`);
   }
 
   return parsed.toString();
@@ -122,7 +130,7 @@ async function main(): Promise<void> {
     PATREON_DEFAULTS,
   );
 
-  const loginUrl = requireHttpsUrl(
+  const loginUrl = requirePatreonUrl(
     getConfiguredEnvValue(
       runtime.config,
       "patreon",
@@ -143,7 +151,7 @@ async function main(): Promise<void> {
     runtime.dotenvValues,
   );
   const dashboardUrl = dashboardUrlRaw
-    ? requireHttpsUrl(dashboardUrlRaw, dashboardUrlName)
+    ? requirePatreonUrl(dashboardUrlRaw, dashboardUrlName)
     : undefined;
 
   printJson({
