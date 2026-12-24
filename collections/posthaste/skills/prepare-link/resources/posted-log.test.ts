@@ -302,6 +302,7 @@ test(
     assert.deepEqual(created.publication, {
       network: "reddit",
       url: "https://www.reddit.com/r/example/comments/abc/",
+      remoteId: "t3_abc",
       parts: [
         {
           role: "comment",

@@ -1776,6 +1776,58 @@ export async function canonicalMastodonUrl(
 }
 
 /**
+ * Crosspost reports a Bluesky URL with the configured login identifier, which
+ * can be an e-mail address. Read the account from a session: the AT URI needs
+ * its DID, and the URL its current handle. Without a session, an address with
+ * an e-mail is dropped, because the log can be public.
+ */
+export async function blueskyPostAddress(
+  reported: string,
+  credentials: Record<string, string>,
+  request: typeof fetch = fetch,
+): Promise<{ url?: string; id?: string }> {
+  const [, profile, key] =
+    /\/profile\/([^/]+)\/post\/([^/?#]+)/u.exec(reported) ?? [];
+  if (!profile || !key) return {};
+  const fallback = /@|%40/iu.test(profile) ? {} : { url: reported };
+  if (!credentials.host) return fallback;
+  try {
+    const response = await request(
+      `https://${credentials.host}/xrpc/com.atproto.server.createSession`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: credentials.identifier,
+          password: credentials.password,
+        }),
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (!response.ok) return fallback;
+    const { did, handle } = (await response.json()) as {
+      did?: unknown;
+      handle?: unknown;
+    };
+    if (typeof did !== "string" || !did.startsWith("did:")) return fallback;
+    // Bluesky uses handle.invalid when the domain of a handle does not verify.
+    const name =
+      typeof handle === "string" &&
+      /^[a-z0-9.-]+$/iu.test(handle) &&
+      handle !== "handle.invalid"
+        ? handle
+        : did;
+    return {
+      url: `https://bsky.app/profile/${name}/post/${key}`,
+      id: `at://${did}/app.bsky.feed.post/${key}`,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+/**
  * The post URL in Crosspost output. Crosspost reports a Nostr post as
  * `nostr:note1...`, not as an http URL.
  */
@@ -1796,12 +1848,18 @@ function httpUrl(value: string | undefined): string | undefined {
 
 /**
  * The log fields for a published post. A value that is not known is left out.
+ * Crosspost puts the URN that LinkedIn returned unchanged into the URL.
  * Nostr has no http URL: the event ID in the reported `nostr:note1...` address
  * is the remote ID, and the address itself is kept for the read-back.
  */
 export function publicationDetails(
   network: string,
-  result: { url?: string; id?: string; commentUrl?: string },
+  result: {
+    url?: string;
+    id?: string;
+    commentUrl?: string;
+    commentId?: string;
+  },
 ): { publication: Publication; extension?: { uri: string } } {
   const url = httpUrl(result.url);
   const note = /^nostr:(note1[0-9a-z]+)$/u.exec(result.url ?? "")?.[1];
@@ -1810,15 +1868,25 @@ export function publicationDetails(
     result.id ??
     (decoded?.prefix === "note" && decoded.bytes.length === 32
       ? Buffer.from(decoded.bytes).toString("hex")
-      : undefined);
+      : network === "linkedin"
+        ? /\/(urn:li:[a-z]+:\d+)/iu.exec(url ?? "")?.[1]
+        : undefined);
   const commentUrl = httpUrl(result.commentUrl);
   return {
     publication: {
       network,
       ...(url ? { url } : {}),
       ...(remoteId ? { remoteId } : {}),
-      ...(commentUrl
-        ? { parts: [{ role: "comment" as const, url: commentUrl }] }
+      ...(commentUrl || result.commentId
+        ? {
+            parts: [
+              {
+                role: "comment" as const,
+                ...(commentUrl ? { url: commentUrl } : {}),
+                ...(result.commentId ? { remoteId: result.commentId } : {}),
+              },
+            ],
+          }
         : {}),
     },
     ...(note ? { extension: { uri: `nostr:${note}` } } : {}),
@@ -1891,6 +1959,7 @@ interface DirectScriptResult {
   url?: string;
   postUrl?: string;
   commentUrl?: string;
+  commentId?: string;
   commentError?: string;
   approvalError?: string;
   postType?: string;
@@ -2895,6 +2964,18 @@ async function main(): Promise<void> {
                 "mastodon: Warning: the status lookup failed; the recorded URL is the one Crosspost reported.",
               );
           }
+          if (prepared.network === "bluesky" && url !== "unknown") {
+            const address = await blueskyPostAddress(
+              url,
+              credentials("bluesky"),
+            );
+            postId = address.id;
+            url = address.url ?? "unknown";
+            if (!postId)
+              console.error(
+                "bluesky: Warning: the account lookup failed; the log entry has no post ID.",
+              );
+          }
         } else {
           const args = commandForDirectNetwork(
             prepared,
@@ -2953,6 +3034,7 @@ async function main(): Promise<void> {
             url: direct ? (direct.url ?? direct.postUrl) : url,
             id: postId,
             commentUrl: direct?.commentUrl,
+            commentId: direct?.commentId,
           }),
           // A Reddit link post shows the text only in its comment.
           messagePublished:

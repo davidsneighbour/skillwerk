@@ -315,7 +315,7 @@ async function commentOnPost(
   thingId: string,
   message: string,
   dotenvValues: Record<string, string>,
-): Promise<string> {
+): Promise<{ url: string; id?: string }> {
   const body = new URLSearchParams({
     api_type: "json",
     text: message,
@@ -346,9 +346,12 @@ async function commentOnPost(
   const comment = asRecord(asRecord(things[0]).data);
   const permalink = firstString(comment.permalink);
 
-  return permalink?.startsWith("/")
-    ? `https://www.reddit.com${permalink}`
-    : (permalink ?? "unknown");
+  return {
+    url: permalink?.startsWith("/")
+      ? `https://www.reddit.com${permalink}`
+      : (permalink ?? "unknown"),
+    id: firstString(comment.name),
+  };
 }
 
 async function postReddit(): Promise<void> {
@@ -466,7 +469,7 @@ async function postReddit(): Promise<void> {
         "Post submitted, but approval failed. Check its moderation state and OAuth scopes; do not resubmit.";
     }
   }
-  let commentUrl: string | undefined;
+  let comment: { url: string; id?: string } | undefined;
   let commentError: string | undefined;
 
   if (
@@ -477,7 +480,7 @@ async function postReddit(): Promise<void> {
     try {
       const thingId = redditPostFullName(data);
       if (!thingId) throw new Error("Missing submitted post ID.");
-      commentUrl = await commentOnPost(
+      comment = await commentOnPost(
         token,
         userAgent,
         thingId,
@@ -495,7 +498,9 @@ async function postReddit(): Promise<void> {
     postType: redditPostType,
     url: postUrl ?? "unknown",
     postUrl: postUrl ?? "unknown",
-    commentUrl,
+    id: redditPostFullName(data),
+    commentUrl: comment?.url,
+    commentId: comment?.id,
     commentError,
     approval,
     approvalError,

@@ -15,9 +15,11 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadPosthasteConfig } from "../../posthaste-config/resources/config.ts";
 import {
+  blueskyPostAddress,
   canonicalMastodonUrl,
   crosspostEnvironment,
   ensureWritableNpmCache,
+  publicationDetails,
   refreshTumblrToken,
   selectNetworks,
   splitPreflight,
@@ -1528,4 +1530,187 @@ test("the Tumblr token refresh receives the explicit config file", async () => {
 
   assert.equal(refreshed.refreshed, true);
   assert.deepEqual(calls[0]?.slice(-2), ["--config", teamConfig]);
+});
+
+const DID = "did:plc:abcdefghijklmnopqrstuvwx";
+const AT_URI = `at://${DID}/app.bsky.feed.post/3example22b`;
+
+test("blueskyPostAddress reads the DID and handle, and drops an e-mail address", async () => {
+  const credentials = {
+    host: "pds.example",
+    identifier: "me@example.com",
+    password: SECRET,
+  };
+  const reported = "https://bsky.app/profile/me@example.com/post/3example22b";
+  const answer =
+    (body: unknown, status = 200): typeof fetch =>
+    async () =>
+      Response.json(body, { status });
+
+  assert.deepEqual(
+    await blueskyPostAddress(
+      reported,
+      credentials,
+      answer({ did: DID, handle: "me.example.com" }),
+    ),
+    {
+      url: "https://bsky.app/profile/me.example.com/post/3example22b",
+      id: AT_URI,
+    },
+  );
+  assert.equal(
+    (
+      await blueskyPostAddress(
+        reported,
+        credentials,
+        answer({ did: DID, handle: "handle.invalid" }),
+      )
+    ).url,
+    `https://bsky.app/profile/${DID}/post/3example22b`,
+  );
+
+  // The post exists, so a failed read must never throw.
+  const failures: (typeof fetch)[] = [
+    answer({}, 500),
+    answer({ did: 5 }),
+    async () => {
+      throw new Error("offline");
+    },
+  ];
+  const withHandle = "https://bsky.app/profile/me.example.com/post/3lcx";
+  for (const request of failures) {
+    assert.deepEqual(
+      await blueskyPostAddress(reported, credentials, request),
+      {},
+    );
+    assert.deepEqual(
+      await blueskyPostAddress(withHandle, credentials, request),
+      { url: withHandle },
+    );
+  }
+});
+
+test("publicationDetails records LinkedIn URNs and Reddit IDs", () => {
+  for (const urn of ["urn:li:share:7123", "urn:li:ugcPost:7456"]) {
+    const url = `https://www.linkedin.com/feed/update/${urn}`;
+    assert.deepEqual(publicationDetails("linkedin", { url }).publication, {
+      network: "linkedin",
+      url,
+      remoteId: urn,
+    });
+  }
+  assert.deepEqual(
+    publicationDetails("reddit", {
+      url: "https://www.reddit.com/r/x/comments/abc/t/",
+      id: "t3_abc",
+      commentUrl: "unknown",
+      commentId: "t1_def",
+    }).publication,
+    {
+      network: "reddit",
+      url: "https://www.reddit.com/r/x/comments/abc/t/",
+      remoteId: "t3_abc",
+      parts: [{ role: "comment", remoteId: "t1_def" }],
+    },
+  );
+});
+
+test("a Bluesky post is logged with its AT URI and without the login e-mail", async () => {
+  for (const [status, remoteId] of [
+    [200, AT_URI],
+    [500, undefined],
+  ] as const) {
+    const box = await sandbox();
+    const mock = join(box.cwd, "mock.mjs");
+    const log = join(box.cwd, "posted.jsonl");
+    await writeFile(
+      mock,
+      `globalThis.fetch = async () => Response.json({ did: "${DID}", handle: "me.example.com" }, { status: ${status} });`,
+    );
+    await writeFile(
+      join(box.cwd, "npx"),
+      "#!/bin/sh\necho 'Bluesky succeeded.'\necho https://bsky.app/profile/me@example.com/post/3example22b\n",
+      { mode: 0o700 },
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        mock,
+        POST_CROSSPOST,
+        "--to",
+        "bluesky",
+        "--message",
+        "fixture",
+        "--source-url",
+        "https://example.com/post",
+        "--log-path",
+        log,
+      ],
+      {
+        cwd: box.cwd,
+        encoding: "utf8",
+        env: {
+          HOME: box.home,
+          PATH: box.cwd,
+          npm_config_cache: box.cwd,
+          BLUESKY_HOST: "pds.example",
+          BLUESKY_IDENTIFIER: "me@example.com",
+          BLUESKY_PASSWORD: SECRET,
+        },
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const line = await readFile(log, "utf8");
+    const event = JSON.parse(line) as {
+      type: string;
+      publication: { remoteId?: string };
+    };
+    assert.equal(event.type, "publication.created");
+    assert.equal(event.publication.remoteId, remoteId);
+    const output = `${line}${result.stdout}${result.stderr}`;
+    assert.ok(!output.includes("me@example.com"), output);
+    assert.ok(!output.includes(SECRET));
+  }
+});
+
+test("post-reddit.ts prints the ID of the post and of its comment", async () => {
+  const box = await sandbox();
+  const mock = join(box.cwd, "mock.mjs");
+  await writeFile(
+    mock,
+    `globalThis.fetch = async (url) => Response.json({ json: { errors: [], data: String(url).endsWith("/submit")
+  ? { id: "abc", name: "t3_abc", url: "https://www.reddit.com/r/x/comments/abc/t/" }
+  : { things: [{ data: { name: "t1_def", permalink: "/r/x/comments/abc/t/def/" } }] } } });`,
+  );
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      mock,
+      join(RESOURCE_DIR, "post-reddit.ts"),
+      "--message",
+      "fixture",
+      "--source-url",
+      "https://example.com/post",
+    ],
+    {
+      cwd: box.cwd,
+      encoding: "utf8",
+      env: {
+        HOME: box.home,
+        REDDIT_ACCESS_TOKEN: SECRET,
+        REDDIT_SUBREDDIT: "x",
+        REDDIT_USER_AGENT: "fixture",
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const output = JSON.parse(result.stdout) as Record<string, unknown>;
+  assert.equal(output.id, "t3_abc");
+  assert.equal(output.commentId, "t1_def");
+  assert.equal(
+    output.commentUrl,
+    "https://www.reddit.com/r/x/comments/abc/t/def/",
+  );
 });
