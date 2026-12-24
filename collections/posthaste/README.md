@@ -62,7 +62,7 @@ claude plugin update posthaste@posthaste
 
 Posthaste works per project. Every project that publishes, checks credentials, or stores tokens needs a local configuration, `.posthaste.toml` or the `[posthaste]` table of `.skillwerk.toml`, that sets `[credentials].use_global`: `true` loads the global `~/.env` under the project credentials, `false` uses only the project's own `.env` (for example for test accounts), which Git must ignore. `posthaste-config init project` asks this question once. Without project setup, `/posthaste info` reports the project and every network as not configured, and publishing stops.
 
-The [Posthaste options](CONFIGURATION.md) list every setting with its values and default. The [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the rules for all collections. Posthaste reads these files, and each file overrides the files above it:
+The [Posthaste options](https://skillwerk.dnbhub.xyz/posthaste/configuration/) list every setting with its values and default. The [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the rules for all collections. Posthaste reads these files, and each file overrides the files above it:
 
 | path | notes |
 | --- | --- |

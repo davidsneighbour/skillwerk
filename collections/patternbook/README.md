@@ -49,7 +49,7 @@ claude plugin update patternbook@patternbook
 
 ## Configuration
 
-Patternbook has no configuration options at present. See the [Patternbook options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Patternbook has no configuration options at present. See the [Patternbook options](https://skillwerk.dnbhub.xyz/patternbook/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

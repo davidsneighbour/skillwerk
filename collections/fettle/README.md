@@ -137,7 +137,7 @@ Every lifecycle action needs a reason. Resolving or deleting a finding changes o
 
 Set your options in `~/.config/fettle/config.toml`, or in the `[fettle]` table of `~/.config/skillwerk/config.toml`. A project can set the audited collections and the detection and inspection thresholds in `.fettle.toml` or `.skillwerk.toml`. Only global configuration and `FETTLE_CONFIG` can change capture, reports, scenarios, and issue publication, because a repository must not control them.
 
-The [Fettle options](CONFIGURATION.md) list every setting with its values and default. The [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the files and their order.
+The [Fettle options](https://skillwerk.dnbhub.xyz/fettle/configuration/) list every setting with its values and default. The [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the files and their order.
 
 * The `fettle.json` of the plugin holds the values for the installation. Do not edit it in an installed plugin.
 * `FETTLE_CONFIG` names one more file, which overrides the global and local files. It can be a TOML file, or a JSON file with the names of `fettle.json`, such as `reportsDirectory`. It replaces `fettle.json`.

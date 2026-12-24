@@ -141,11 +141,33 @@ export interface Guide {
   description: string;
 }
 
-/** Collection handbooks: walkthrough pages in `src/pages/<collection>/`. */
+/** Collection handbooks: pages in `src/pages/<collection>/`, or for a configuration page without its own text, `src/pages/[collection]/configuration.astro`. */
 export const handbooks: Record<
   string,
   { title: string; intro: string; guides: Guide[] }
 > = {
+  apparatus: {
+    title: "Apparatus handbook",
+    intro: "Read how to configure Apparatus.",
+    guides: [
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description: "Set defaults for screenshots.",
+      },
+    ],
+  },
+  clerkwork: {
+    title: "Clerkwork handbook",
+    intro: "Read how to configure Clerkwork.",
+    guides: [
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description: "Clerkwork has no options at present.",
+      },
+    ],
+  },
   fettle: {
     title: "Fettle handbook",
     intro:
@@ -168,6 +190,51 @@ export const handbooks: Record<
         title: "Configuration and privacy",
         description:
           "Choose the audited collections, limit capture, control issue publication, and develop Fettle locally.",
+      },
+    ],
+  },
+  gallimaufry: {
+    title: "Gallimaufry handbook",
+    intro: "Read how to configure Gallimaufry.",
+    guides: [
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description: "Set defaults for the Baseline scanner.",
+      },
+    ],
+  },
+  gazetteer: {
+    title: "Gazetteer handbook",
+    intro: "Read how to configure Gazetteer.",
+    guides: [
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description:
+          "Set the location of blog posts and the limits of Mastodon posts.",
+      },
+    ],
+  },
+  idiolect: {
+    title: "Idiolect handbook",
+    intro: "Read how to configure Idiolect.",
+    guides: [
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description: "Idiolect has no options at present.",
+      },
+    ],
+  },
+  patternbook: {
+    title: "Patternbook handbook",
+    intro: "Read how to configure Patternbook.",
+    guides: [
+      {
+        slug: "configuration",
+        title: "Configuration",
+        description: "Patternbook has no options at present.",
       },
     ],
   },

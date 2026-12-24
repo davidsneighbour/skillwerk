@@ -1,0 +1,30 @@
+---
+import { collections } from "../data/catalogue";
+import { configuration, inlineCode } from "../data/configuration";
+import CodeBlock from "./CodeBlock.astro";
+
+interface Props {
+  /** The collection ID. */
+  collection: string;
+}
+
+const { collection } = Astro.props;
+const name =
+  collections.find((item) => item.id === collection)?.name ?? collection;
+const { description, schemaUrl, hasOptions, tables } =
+  configuration(collection);
+---
+<section id="options">
+  <h2>All options</h2>
+  {hasOptions
+    ? <p>The table names are for the {name} files. In a Skillwerk file, put <code>{collection}.</code> in front of each table name. An unknown option or a wrong type is an error.</p>
+    : <p>{inlineCode(description).map(({ part, code }) => code ? <code>{part}</code> : part)}</p>}
+  {tables.map((table) => <>
+    {table.name && <h3 id={`options-${table.name.replaceAll(".", "-")}`}><code>[{table.name}]</code></h3>}
+    {table.description && <p>{inlineCode(table.description).map(({ part, code }) => code ? <code>{part}</code> : part)}</p>}
+    {table.options.length > 0 && <div class="table-wrap"><table><thead><tr><th>Option</th><th>Values and default</th><th>Effect</th></tr></thead><tbody>{table.options.map((option) => <tr><td class="whitespace-nowrap"><code>{option.key}</code></td><td class="min-w-40">{inlineCode(option.values).map(({ part, code }) => code ? <code>{part}</code> : part)}<br />Default: {inlineCode(option.default).map(({ part, code }) => code ? <code>{part}</code> : part)}</td><td>{inlineCode(option.description).map(({ part, code }) => code ? <code>{part}</code> : part)}{option.files && <> Valid only in {option.files} files.</>}{option.override && <> Overridden by {inlineCode(option.override).map(({ part, code }) => code ? <code>{part}</code> : part)}.</>}</td></tr>)}</tbody></table></div>}
+  </>)}
+  <h3>Check a file in your editor</h3>
+  <p>An editor with support for TOML schemas can complete and check the options. Make this the first line of <code>.{collection}.toml</code>:</p>
+  <CodeBlock code={`#:schema ${schemaUrl}`} lang="toml" />
+</section>

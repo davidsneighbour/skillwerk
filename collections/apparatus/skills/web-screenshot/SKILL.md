@@ -2,7 +2,7 @@
 name: web-screenshot
 description: Capture screenshots of web pages with requested viewport, colour scheme, full-page or fixed-height behaviour, output format, and browser state. Use when asked to take, make, save, or capture a screenshot of a URL or running web application.
 metadata:
-  version: "1.2.0"
+  version: "1.2.1"
   state: "experimental"
 ---
 
@@ -20,7 +20,7 @@ Examples:
 
 ## Defaults
 
-The `[web_screenshot]` table of the Apparatus configuration can replace these defaults. If `.apparatus.toml`, `.skillwerk.toml`, `~/.config/apparatus/config.toml`, or `~/.config/skillwerk/config.toml` exists, run `node <skill-directory>/scripts/skillwerk-config.ts` in the project folder and use the values that it prints, also for a capture through MCP. The local helper applies them itself. See the [Apparatus options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/apparatus/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+The `[web_screenshot]` table of the Apparatus configuration can replace these defaults. If `.apparatus.toml`, `.skillwerk.toml`, `~/.config/apparatus/config.toml`, or `~/.config/skillwerk/config.toml` exists, run `node <skill-directory>/scripts/skillwerk-config.ts` in the project folder and use the values that it prints, also for a capture through MCP. The local helper applies them itself. See the [Apparatus options](https://skillwerk.dnbhub.xyz/apparatus/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 Use these values only when neither the user nor the configuration specifies otherwise:
 

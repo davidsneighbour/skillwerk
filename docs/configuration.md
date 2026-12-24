@@ -1,17 +1,17 @@
 # Skillwerk configuration
 
-This is the complete guide to the configuration of all Skillwerk collections. It describes the files, the order in which they apply, and the rules for their content. Each collection has its own list of options:
+This is the complete guide to the configuration of all Skillwerk collections. It describes the files, the order in which they apply, and the rules for their content. The documentation website has a list of options for each collection:
 
 | Collection | Options |
 | --- | --- |
-| Apparatus | [Apparatus options](../collections/apparatus/CONFIGURATION.md) |
-| Clerkwork | [Clerkwork options](../collections/clerkwork/CONFIGURATION.md) (none at present) |
-| Fettle | [Fettle options](../collections/fettle/CONFIGURATION.md) |
-| Gallimaufry | [Gallimaufry options](../collections/gallimaufry/CONFIGURATION.md) |
-| Gazetteer | [Gazetteer options](../collections/gazetteer/CONFIGURATION.md) |
-| Idiolect | [Idiolect options](../collections/idiolect/CONFIGURATION.md) (none at present) |
-| Patternbook | [Patternbook options](../collections/patternbook/CONFIGURATION.md) (none at present) |
-| Posthaste | [Posthaste options](../collections/posthaste/CONFIGURATION.md) |
+| Apparatus | [Apparatus options](https://skillwerk.dnbhub.xyz/apparatus/configuration/) |
+| Clerkwork | [Clerkwork options](https://skillwerk.dnbhub.xyz/clerkwork/configuration/) (none at present) |
+| Fettle | [Fettle options](https://skillwerk.dnbhub.xyz/fettle/configuration/) |
+| Gallimaufry | [Gallimaufry options](https://skillwerk.dnbhub.xyz/gallimaufry/configuration/) |
+| Gazetteer | [Gazetteer options](https://skillwerk.dnbhub.xyz/gazetteer/configuration/) |
+| Idiolect | [Idiolect options](https://skillwerk.dnbhub.xyz/idiolect/configuration/) (none at present) |
+| Patternbook | [Patternbook options](https://skillwerk.dnbhub.xyz/patternbook/configuration/) (none at present) |
+| Posthaste | [Posthaste options](https://skillwerk.dnbhub.xyz/posthaste/configuration/) |
 
 Configuration is optional. Without a file, each skill uses its defaults.
 
@@ -93,7 +93,7 @@ A command checks the options of its own collection, and the collection names in 
 
 ### Restricted options
 
-A local file can come from a repository that you do not control. Therefore, some options are valid only in some files. An option list shows this in the column "Files". For example, only global configuration can select a program to run, such as `browser.launcher` in Posthaste, or change what Fettle records and publishes.
+A local file can come from a repository that you do not control. Therefore, some options are valid only in some files. The option lists show this for each option. For example, only global configuration can select a program to run, such as `browser.launcher` in Posthaste, or change what Fettle records and publishes.
 
 A restricted option in the wrong file is an error. There are two exceptions, both in Posthaste: `hooks` and `credentials.use_global` are ignored with a warning.
 
@@ -134,6 +134,6 @@ The script reads TOML with the npm package `smol-toml`, and only when a configur
 
 * `config/schemas/<collection>.schema.json` is the only source for the options, defaults, and restrictions of a collection.
 * `config/skillwerk-config.ts` is the only source of the loader. Collections install independently, so each skill that reads configuration has a copy of the loader and of its schema. `scripts/config-targets.ts` lists the copies.
-* After a change in `config/`, run `npm run config:sync`. It updates the copies and writes each `CONFIGURATION.md`. `npm run check` fails when a file is outdated. A changed copy also changes the skill, so increase the version of that skill.
+* After a change in `config/`, run `npm run config:sync`. It updates the copies. `npm run check` fails when a copy is outdated. The website builds the option lists from the schemas, so deploy it after a change. A changed copy also changes the skill, so increase the version of that skill.
 * The loader supports a small set of JSON Schema keywords. `scripts/skillwerk-config.test.ts` rejects other keywords and compares the loader with a full JSON Schema validator.
 * Use the annotation `x-layers` for an option that selects a program, an account, or a place for private data.

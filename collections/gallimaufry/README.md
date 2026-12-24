@@ -51,7 +51,7 @@ claude plugin update gallimaufry@gallimaufry
 
 ## Configuration
 
-Set defaults for the `baseline-modernise` scanner, such as the target and the source folders, in `.gallimaufry.toml` or in the `[gallimaufry]` table of `.skillwerk.toml`. See the [Gallimaufry options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Set defaults for the `baseline-modernise` scanner, such as the target and the source folders, in `.gallimaufry.toml` or in the `[gallimaufry]` table of `.skillwerk.toml`. See the [Gallimaufry options](https://skillwerk.dnbhub.xyz/gallimaufry/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

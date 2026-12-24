@@ -1,0 +1,24 @@
+---
+import ConfigurationOptions from "../../components/ConfigurationOptions.astro";
+import { collections, repository } from "../../data/catalogue";
+import Docs from "../../layouts/Docs.astro";
+
+export function getStaticPaths() {
+  // Collections with their own configuration page, in src/pages/<collection>/.
+  const written = ["fettle", "posthaste"];
+  return collections
+    .filter((collection) => !written.includes(collection.id))
+    .map((collection) => ({
+      params: { collection: collection.id },
+      props: { collection },
+    }));
+}
+const { id, name } = Astro.props.collection;
+---
+<Docs title={`${name} configuration`} description={`The configuration files of ${name}, and every option with its values and default.`} collection={id}>
+  <h1>{name} configuration.</h1><p class="lead">Configuration is optional. Without a file, each skill uses its defaults.</p>
+  <h2>Where the settings live</h2><p>{name} reads TOML files. Each file overrides the files above it. The options of a command and your request override every file.</p>
+  <div class="table-wrap"><table><thead><tr><th>File</th><th>Purpose</th></tr></thead><tbody><tr><td><code>~/.config/skillwerk/config.toml</code></td><td>Global settings for all collections, in the <code>[{id}]</code> table.</td></tr><tr><td><code>~/.config/{id}/config.toml</code></td><td>Global {name} settings.</td></tr><tr><td><code>.skillwerk.toml</code></td><td>Settings of the current folder for all collections, in the <code>[{id}]</code> table.</td></tr><tr><td><code>.{id}.toml</code></td><td>{name} settings of the current folder.</td></tr></tbody></table></div>
+  <p>Do not store credentials in these files. The <a href={`${repository}/blob/main/docs/configuration.md`}>complete Skillwerk configuration guide</a> explains the order, with examples.</p>
+  <ConfigurationOptions collection={id} />
+</Docs>

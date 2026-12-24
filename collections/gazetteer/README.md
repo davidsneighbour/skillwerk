@@ -44,7 +44,7 @@ claude plugin update gazetteer@gazetteer
 
 ## Configuration
 
-Set the location of blog posts and the limits of Mastodon posts in `.gazetteer.toml` or in the `[gazetteer]` table of `.skillwerk.toml`. See the [Gazetteer options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Set the location of blog posts and the limits of Mastodon posts in `.gazetteer.toml` or in the `[gazetteer]` table of `.skillwerk.toml`. See the [Gazetteer options](https://skillwerk.dnbhub.xyz/gazetteer/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

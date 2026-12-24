@@ -44,9 +44,15 @@ export const collectionIcons: Record<string, Icon> = {
 
 /** Icons for the collection handbook guides, by `<collection>/<guide slug>`. */
 export const guideIcons: Record<string, Icon> = {
+  "apparatus/configuration": Settings,
+  "clerkwork/configuration": Settings,
   "fettle/getting-started": Plug,
   "fettle/workflows": Telescope,
   "fettle/configuration": SlidersHorizontal,
+  "gallimaufry/configuration": Settings,
+  "gazetteer/configuration": Settings,
+  "idiolect/configuration": Settings,
+  "patternbook/configuration": Settings,
   "posthaste/getting-started": Rocket,
   "posthaste/configuration": Settings,
   "posthaste/drafting": PenLine,

@@ -75,7 +75,7 @@ All Clerkwork skills use [the shared vocabulary](resources/vocabulary.md), inclu
 
 ## Configuration
 
-Clerkwork has no configuration options at present. See the [Clerkwork options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Clerkwork has no configuration options at present. See the [Clerkwork options](https://skillwerk.dnbhub.xyz/clerkwork/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

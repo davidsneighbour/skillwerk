@@ -1,6 +1,6 @@
 # Configuration and data
 
-Set defaults in the `[baseline]` table of `.gallimaufry.toml` in the project, or in the `[gallimaufry.baseline]` table of `.skillwerk.toml`. The same tables work in the global files `~/.config/gallimaufry/config.toml` and `~/.config/skillwerk/config.toml`. Local files override global files, and CLI options override both. See the [Gallimaufry options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gallimaufry/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Set defaults in the `[baseline]` table of `.gallimaufry.toml` in the project, or in the `[gallimaufry.baseline]` table of `.skillwerk.toml`. The same tables work in the global files `~/.config/gallimaufry/config.toml` and `~/.config/skillwerk/config.toml`. Local files override global files, and CLI options override both. See the [Gallimaufry options](https://skillwerk.dnbhub.xyz/gallimaufry/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ```toml
 [baseline]

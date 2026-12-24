@@ -45,7 +45,7 @@ claude plugin update apparatus@apparatus
 
 ## Configuration
 
-Set defaults for screenshots, such as the width, format, and output folder, in `.apparatus.toml` or in the `[apparatus]` table of `.skillwerk.toml`. See the [Apparatus options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Set defaults for screenshots, such as the width, format, and output folder, in `.apparatus.toml` or in the `[apparatus]` table of `.skillwerk.toml`. See the [Apparatus options](https://skillwerk.dnbhub.xyz/apparatus/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

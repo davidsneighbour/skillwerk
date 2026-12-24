@@ -43,7 +43,7 @@ This keeps metadata generation separate from file-system changes.
 
 ## Required repository configuration
 
-Each repository that wants to use these skills must define publishing settings in `.gazetteer.toml` in the repository root. In a `.skillwerk.toml`, use the table `[gazetteer.publishing]` instead. See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Each repository that wants to use these skills must define publishing settings in `.gazetteer.toml` in the repository root. In a `.skillwerk.toml`, use the table `[gazetteer.publishing]` instead. See the [Gazetteer options](https://skillwerk.dnbhub.xyz/gazetteer/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 Use this section:
 

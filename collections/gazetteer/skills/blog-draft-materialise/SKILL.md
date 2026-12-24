@@ -13,7 +13,7 @@ inputs:
   - metadataOptions
   - .gazetteer.toml
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
   state: "experimental"
 ---
 
@@ -61,7 +61,7 @@ path_pattern = "{year}/{slug}/index.md"
 url_pattern = "/blog/{year}/{slug}/"
 ```
 
-`content_root` and `path_pattern` are required for a path. The other options have defaults. See the [Gazetteer options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/gazetteer/CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+`content_root` and `path_pattern` are required for a path. The other options have defaults. See the [Gazetteer options](https://skillwerk.dnbhub.xyz/gazetteer/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 Earlier versions read `[dnb.publishing]` from `config.toml`. If that table exists and `publishing` sets no path, tell the user that it is no longer read and offer to move it to `.gazetteer.toml`. The option names are the same.
 

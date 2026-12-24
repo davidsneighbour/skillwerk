@@ -47,7 +47,7 @@ claude plugin update idiolect@idiolect
 
 ## Configuration
 
-Idiolect has no configuration options at present. See the [Idiolect options](CONFIGURATION.md) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
+Idiolect has no configuration options at present. See the [Idiolect options](https://skillwerk.dnbhub.xyz/idiolect/configuration/) and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md).
 
 ## Skills
 

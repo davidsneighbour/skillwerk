@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "3.0.1"
+  version: "3.0.2"
   state: "experimental"
 ---
 
@@ -25,7 +25,7 @@ Support these locations, from lowest to highest precedence:
 
 A Skillwerk file configures several collections. Its Posthaste settings are below `posthaste`, for example `[posthaste.posting]`; the Posthaste files hold the same settings at the top level. Where a Posthaste skill asks for a `.posthaste.toml`, a `[posthaste]` table in `.skillwerk.toml` is equally valid.
 
-The [Posthaste options](https://github.com/davidsneighbour/skillwerk/blob/main/collections/posthaste/CONFIGURATION.md) list every key with its values and default, and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the rules for all collections. The bundled schema `resources/skillwerk-config.schema.json` is the offline source of the same options.
+The [Posthaste options](https://skillwerk.dnbhub.xyz/posthaste/configuration/) list every key with its values and default, and the [complete Skillwerk configuration guide](https://github.com/davidsneighbour/skillwerk/blob/main/docs/configuration.md) describes the rules for all collections. The bundled schema `resources/skillwerk-config.schema.json` is the offline source of the same options.
 
 Resolve the project files from the current project or repository root, not from the installed Posthaste skill directory.
 
