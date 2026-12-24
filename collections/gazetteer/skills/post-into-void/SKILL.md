@@ -2,7 +2,7 @@
 name: post-into-void
 description: Prepare and publish a casual Mastodon post from text supplied with the request or collected through questions, without using the current AI session as source material. Use for `/post-into-void`, short status updates, spontaneous thoughts, and other posts that may need optional rewriting, hashtags, or an image before explicit publishing confirmation.
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
   state: "experimental"
 ---
 
@@ -133,8 +133,7 @@ MASTODON_ACCESS_TOKEN
 MASTODON_HOST
 ```
 
-The resource script defaults `CROSSPOST_DOTENV` to `~/.env` when the variable is not
-already set.
+The script reads only these two variables from the dotenv file, by default `~/.env`. `CROSSPOST_DOTENV` selects another file, and variables of the environment override the file. The script runs Crosspost outside the project folder, so that a project cannot supply its own copy and receive the token. Always publish with the script; never run `npx @humanwhocodes/crosspost` in the project.
 
 Publish text with:
 

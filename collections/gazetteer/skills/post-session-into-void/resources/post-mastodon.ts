@@ -5,7 +5,7 @@ import { constants as fsConstants } from "node:fs";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { loadEnvFile } from "node:process";
+import { parseEnv } from "node:util";
 import { loadConfigLayers } from "./skillwerk-config.ts";
 
 interface PostDefaults {
@@ -33,6 +33,8 @@ interface CommandResult {
 
 /** Table of this skill in the Gazetteer configuration. */
 const CONFIG_TABLE = "post_session_into_void";
+
+const REQUIRED_VARIABLES = ["MASTODON_ACCESS_TOKEN", "MASTODON_HOST"] as const;
 
 function printHelp(): void {
   console.log(`
@@ -64,8 +66,9 @@ Required environment:
 
 Notes:
   - This script publishes to Mastodon only.
-  - It uses npx --yes @humanwhocodes/crosspost --mastodon.
-  - CROSSPOST_DOTENV is set to the configured dotenv file unless already present.
+  - It runs @humanwhocodes/crosspost with npx, outside the project folder.
+  - CROSSPOST_DOTENV replaces the configured dotenv file. Only the two variables
+    above are read from the file. Variables of the environment override it.
 `);
 }
 
@@ -222,15 +225,33 @@ function validateMessageLength(
   }
 }
 
-function validateEnvironment(): void {
-  const requiredVariables = ["MASTODON_ACCESS_TOKEN", "MASTODON_HOST"];
-  const missing = requiredVariables.filter((name) => !process.env[name]);
+/**
+ * Build the environment for Crosspost: the environment of the user and the two
+ * Mastodon variables. The dotenv file can hold other secrets and settings, so
+ * nothing else from it may pass, and Crosspost must not read it itself.
+ */
+async function crosspostEnvironment(
+  dotenvPath: string,
+): Promise<NodeJS.ProcessEnv> {
+  let file: NodeJS.Dict<string> = {};
+  try {
+    file = parseEnv(await readFile(dotenvPath, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw new Error("Could not load the configured dotenv file.");
+    }
+  }
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.CROSSPOST_DOTENV;
+  for (const name of REQUIRED_VARIABLES) env[name] ??= file[name];
+  const missing = REQUIRED_VARIABLES.filter((name) => !env[name]);
 
   if (missing.length > 0) {
     throw new Error(
       `Missing required environment variables: ${missing.join(", ")}`,
     );
   }
+  return env;
 }
 
 async function validateImage(config: CliConfig): Promise<void> {
@@ -246,13 +267,34 @@ async function validateImage(config: CliConfig): Promise<void> {
   await assertReadableFile(imagePath, "Image file");
 }
 
+/**
+ * Run npx in a new private folder. In the project folder, npx would use the
+ * registry of the project `.npmrc` and a Crosspost copy in its node_modules,
+ * and that code would receive the token. The package.json stops npm from
+ * looking for a project in the parent folders.
+ */
+async function runNpx(
+  args: string[],
+  env: NodeJS.ProcessEnv,
+): Promise<CommandResult> {
+  const directory = await mkdtemp(join(tmpdir(), "gazetteer-npx-"));
+  try {
+    await writeFile(join(directory, "package.json"), '{"private":true}\n');
+    return await runCommand("npx", args, env, directory);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
 function runCommand(
   command: string,
   args: string[],
   env: NodeJS.ProcessEnv,
+  cwd: string,
 ): Promise<CommandResult> {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(command, args, {
+      cwd,
       env,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -285,11 +327,11 @@ function runCommand(
   });
 }
 
-function extractFirstUrl(output: string): string | undefined {
-  const host = process.env.MASTODON_HOST?.replace(/^https?:\/\//u, "").replace(
-    /\/$/u,
-    "",
-  );
+function extractFirstUrl(
+  output: string,
+  mastodonHost: string | undefined,
+): string | undefined {
+  const host = mastodonHost?.replace(/^https?:\/\//u, "").replace(/\/$/u, "");
   for (const match of output.matchAll(/https?:\/\/[^\s"'<>]+/gu)) {
     try {
       const url = new URL(match[0]);
@@ -336,19 +378,11 @@ async function main(): Promise<void> {
 
   const message = await readMessage(config);
   validateMessageLength(message, config.minChars, config.maxChars);
-  if (!config.dryRun) {
-    const dotenv = process.env.CROSSPOST_DOTENV ?? config.dotenvPath;
-    const dotenvPath =
-      dotenv === "1" ? resolve(".env") : resolve(expandHomePath(dotenv));
-    try {
-      loadEnvFile(dotenvPath);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw new Error("Could not load the configured dotenv file.");
-      }
-    }
-    validateEnvironment();
-  }
+  const dotenv = process.env.CROSSPOST_DOTENV ?? config.dotenvPath;
+  const dotenvPath =
+    dotenv === "1" ? resolve(".env") : resolve(expandHomePath(dotenv));
+  // A dry run needs no credentials.
+  const env = config.dryRun ? {} : await crosspostEnvironment(dotenvPath);
   await validateImage(config);
 
   const tempMessage = await createTempMessageFile(message);
@@ -356,7 +390,10 @@ async function main(): Promise<void> {
   try {
     const args = [
       "--yes",
-      "@humanwhocodes/crosspost",
+      // With --package, npx does not look for a local program of that name.
+      "--package=@humanwhocodes/crosspost",
+      "--",
+      "crosspost",
       "--mastodon",
       "--file",
       tempMessage.path,
@@ -367,24 +404,17 @@ async function main(): Promise<void> {
       args.push("--image-alt", config.imageAlt ?? "");
     }
 
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      CROSSPOST_DOTENV:
-        process.env.CROSSPOST_DOTENV ??
-        resolve(expandHomePath(config.dotenvPath)),
-    };
-
     if (config.dryRun) {
       console.log("Dry run. No post was published.");
       console.log(
         `Command: npx ${args.map((arg) => JSON.stringify(arg)).join(" ")}`,
       );
       console.log(`Characters: ${[...message].length}`);
-      console.log(`CROSSPOST_DOTENV: ${env.CROSSPOST_DOTENV}`);
+      console.log(`Dotenv file: ${dotenvPath}`);
       return;
     }
 
-    const result = await runCommand("npx", args, env);
+    const result = await runNpx(args, env);
     const combinedOutput = [result.stdout, result.stderr]
       .filter(Boolean)
       .join("\n")
@@ -396,7 +426,7 @@ async function main(): Promise<void> {
       );
     }
 
-    const url = extractFirstUrl(combinedOutput);
+    const url = extractFirstUrl(combinedOutput, env.MASTODON_HOST);
 
     if (url) {
       console.log(`Published: ${url}`);

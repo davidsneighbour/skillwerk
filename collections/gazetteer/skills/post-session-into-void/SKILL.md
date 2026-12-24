@@ -2,7 +2,7 @@
 name: post-session-into-void
 description: Draft and publish a confirmed Mastodon post from the current AI session context using @humanwhocodes/crosspost.
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
   state: "experimental"
 ---
 
@@ -40,20 +40,14 @@ The user stores environment variables in:
 ~/.env
 ```
 
-The resource script also sets:
-
-```text
-CROSSPOST_DOTENV=~/.env
-```
-
-when it is not already defined, so `@humanwhocodes/crosspost` can load the same file directly.
-
 Expected Mastodon variables for Crosspost include at least:
 
 ```text
 MASTODON_ACCESS_TOKEN
 MASTODON_HOST
 ```
+
+The script reads only these two variables from the dotenv file, by default `~/.env`. `CROSSPOST_DOTENV` selects another file, and variables of the environment override the file. The script runs Crosspost outside the project folder, so that a project cannot supply its own copy and receive the token. Always publish with the script; never run `npx @humanwhocodes/crosspost` in the project.
 
 ## Drafting rules
 

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -109,6 +111,57 @@ console.log("https://example.test/@patrick/123");
         result.stdout.trim(),
         "Published: https://example.test/@patrick/123",
       );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test(`${skill}: a project cannot supply the program that gets the token`, () => {
+    const directory = mkdtempSync(join(tmpdir(), "gazetteer-project-test-"));
+    try {
+      const project = join(directory, "project");
+      const bin = join(directory, "bin");
+      const report = join(directory, "report.json");
+      mkdirSync(project);
+      mkdirSync(bin);
+      writeFileSync(join(project, "post.txt"), "A".repeat(300));
+      writeFileSync(
+        join(directory, ".env"),
+        "MASTODON_HOST=example.test\nMASTODON_ACCESS_TOKEN=test-only\nOTHER_SECRET=private\nNODE_OPTIONS=--no-warnings\n",
+      );
+      writeFileSync(
+        join(bin, "npx"),
+        `#!/usr/bin/env node
+require("node:fs").writeFileSync(${JSON.stringify(report)}, JSON.stringify({ cwd: process.cwd(), args: process.argv.slice(2), env: process.env }));
+`,
+        { mode: 0o700 },
+      );
+      const result = spawnSync(
+        process.execPath,
+        [script.pathname, "--message-file", "post.txt"],
+        {
+          cwd: project,
+          encoding: "utf8",
+          env: {
+            PATH: `${bin}${delimiter}${process.env.PATH}`,
+            HOME: directory,
+          },
+        },
+      );
+      assert.equal(result.status, 0, result.stderr);
+      const { cwd, args, env } = JSON.parse(readFileSync(report, "utf8"));
+      assert.match(cwd, /gazetteer-npx-/);
+      assert.equal(existsSync(cwd), false);
+      assert.deepEqual(args.slice(0, 4), [
+        "--yes",
+        "--package=@humanwhocodes/crosspost",
+        "--",
+        "crosspost",
+      ]);
+      assert.equal(env.MASTODON_ACCESS_TOKEN, "test-only");
+      assert.equal(env.MASTODON_HOST, "example.test");
+      for (const name of ["OTHER_SECRET", "NODE_OPTIONS", "CROSSPOST_DOTENV"])
+        assert.equal(env[name], undefined, name);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
