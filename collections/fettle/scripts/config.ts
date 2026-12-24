@@ -47,7 +47,14 @@ export const defaults = toCamelCase(schemaDefaults(schema)) as unknown as Omit<
 >;
 
 async function readJson(path: string): Promise<ConfigValues> {
-  const values: unknown = JSON.parse(await readFile(path, "utf8"));
+  const content = await readFile(path, "utf8");
+  let values: unknown;
+  try {
+    values = JSON.parse(content);
+  } catch {
+    // The message of the parser quotes the content of the file.
+    throw new Error(`${path} is not valid JSON`);
+  }
   if (!isRecord(values)) throw new Error(`${path} must contain an object`);
   return toSnakeCase(values);
 }
@@ -58,8 +65,13 @@ async function readJson(path: string): Promise<ConfigValues> {
  * FETTLE_CONFIG environment variable names (TOML, or JSON with the keys of
  * fettle.json). FETTLE_CONFIG replaces fettle.json. Relative paths resolve
  * against the directory of the file that sets them.
+ *
+ * `localFiles: false` skips the files of the current folder. Capture uses it:
+ * no local file may change capture, so a broken one must not stop it.
  */
-export async function loadConfig(): Promise<FettleConfig> {
+export async function loadConfig({
+  localFiles = true,
+} = {}): Promise<FettleConfig> {
   const override = process.env.FETTLE_CONFIG
     ? resolve(process.env.FETTLE_CONFIG)
     : undefined;
@@ -70,6 +82,9 @@ export async function loadConfig(): Promise<FettleConfig> {
     schema,
     // Only the plugin itself and its tests write fettle.json.
     defaults: mergeTables(schemaDefaults(schema), installed),
+    ...(localFiles
+      ? {}
+      : { paths: { projectSkillwerk: null, projectCollection: null } }),
     ...(override ? { explicitPath: override } : {}),
     ...(override?.endsWith(".json")
       ? { explicitValues: await readJson(override) }

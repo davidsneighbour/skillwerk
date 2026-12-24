@@ -19,7 +19,7 @@
       "additionalProperties": false,
       "properties": {
         "output_dir": {
-          "description": "Folder for screenshots with an automatic file name.",
+          "description": "Folder for screenshots with an automatic file name. A local file may select only a folder inside the current folder.",
           "type": "string",
           "minLength": 1,
           "default": "screenshots",

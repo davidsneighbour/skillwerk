@@ -129,6 +129,10 @@ test("invalid files stop with the file and key, never the value", async () => {
     ],
     [{ projectCollection: "[web" }, /Malformed Apparatus TOML/],
     [
+      { projectCollection: "version = 1\nnote = do-not-show\n" },
+      /Malformed Apparatus TOML config at .*: invalid TOML at line 2, column \d+$/,
+    ],
+    [
       { projectCollection: "[__proto__.web_screenshot]\nwidth = 1\n" },
       /is not allowed/,
     ],

@@ -2,12 +2,20 @@
 
 import { constants as fsConstants } from "node:fs";
 import { access, mkdir, rename, rm } from "node:fs/promises";
-import { basename, dirname, extname, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  extname,
+  isAbsolute,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { chromium, type Page } from "playwright";
 import sharp from "sharp";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { loadConfigLayers } from "./skillwerk-config.ts";
+import { type LoadedConfig, loadConfigLayers } from "./skillwerk-config.ts";
 
 type ScreenshotFormat = "png" | "jpg" | "webp";
 type ColorScheme = "light" | "dark";
@@ -396,6 +404,25 @@ async function findAvailableOutput(filePath: string): Promise<string> {
   );
 }
 
+/**
+ * A local file can come from a repository that somebody else wrote, so it may
+ * select only a folder inside the current one.
+ */
+export function assertLocalOutputDir(
+  { values, provenance, origins }: LoadedConfig,
+  cwd = process.cwd(),
+): void {
+  const key = "web_screenshot.output_dir";
+  if (provenance[key] !== "project") return;
+  const { output_dir } = values.web_screenshot as ScreenshotDefaults;
+  const path = relative(cwd, resolve(cwd, output_dir));
+  if (path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path)) {
+    throw new Error(
+      `Setting ${key} in ${origins[key]} is not allowed: a local file may select only a folder inside the current folder. Use the global configuration or --output-dir for another folder.`,
+    );
+  }
+}
+
 /** Resolve an explicit or automatically generated output path. */
 async function resolveOutputPath(
   finalUrl: string,
@@ -742,7 +769,9 @@ function normaliseExplicitOutput(
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
-    const { values } = await loadConfigLayers();
+    const loaded = await loadConfigLayers();
+    assertLocalOutputDir(loaded);
+    const { values } = loaded;
     const argv = parseCliArgs(
       applicableDefaults(
         values.web_screenshot as ScreenshotDefaults,

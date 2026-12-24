@@ -282,15 +282,25 @@ async function readToml(
     throw error;
   }
   const { parse } = await loadToml();
+  let values: ConfigValues;
   try {
-    const values = parse(content) as ConfigValues;
-    assertNoPrototypeKeys(values);
-    return values;
+    values = parse(content) as ConfigValues;
   } catch (error) {
+    // The message of the parser quotes the lines of the file. Leave it out,
+    // because a misplaced credential could be in them.
+    const { line, column } = error as { line?: number; column?: number };
     throw new Error(
-      `Malformed ${name} TOML config at ${path}: ${error instanceof Error ? error.message : String(error)}`,
+      `Malformed ${name} TOML config at ${path}: invalid TOML${line === undefined ? "" : ` at line ${line}, column ${column}`}`,
     );
   }
+  try {
+    assertNoPrototypeKeys(values);
+  } catch (error) {
+    throw new Error(
+      `Malformed ${name} TOML config at ${path}: ${(error as Error).message}`,
+    );
+  }
+  return values;
 }
 
 /** Such a key could change every object of the process during a merge. */

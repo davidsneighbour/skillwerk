@@ -80,7 +80,7 @@ Tables merge: a file changes only the options that it sets. A single value or an
 
 These rules are the same for every collection. A file that breaks one stops the command with the path of the file and the name of the option. The message never shows the value.
 
-* A missing file is valid. A file with incorrect TOML syntax is an error.
+* A missing file is valid. A file with incorrect TOML syntax is an error. The message gives the line and the column.
 * Option names use `snake_case`.
 * Unknown options, unknown tables, and unknown collection names are errors.
 * Each value must have the type and range that the option list gives. Text is not converted to a number or a boolean.

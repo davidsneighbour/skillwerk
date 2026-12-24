@@ -155,7 +155,7 @@ function report(
 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
-  const config = await loadConfig();
+  const config = await loadConfig({ localFiles: command !== "capture" });
   if (command === "capture") {
     if (!config.observation.enabled) return;
     const [host = "unknown", kind = "unknown"] = args;

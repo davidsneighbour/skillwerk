@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   applicableDefaults,
+  assertLocalOutputDir,
   calculateAspectHeight,
   type ScreenshotDefaults,
 } from "./screenshot.ts";
@@ -74,5 +75,31 @@ describe("applicableDefaults", () => {
         .quality,
       80,
     );
+  });
+});
+
+describe("assertLocalOutputDir", () => {
+  const check = (output_dir: string, source: "project" | "global") =>
+    assertLocalOutputDir(
+      {
+        collection: "apparatus",
+        values: { web_screenshot: { output_dir } },
+        provenance: { "web_screenshot.output_dir": source },
+        origins: { "web_screenshot.output_dir": "/work/site/.apparatus.toml" },
+        files: [],
+        warnings: [],
+      },
+      "/work/site",
+    );
+
+  test("keeps a local file inside the current folder", () => {
+    for (const path of ["shots", "./a/../shots", "..shots", "/work/site/x"])
+      assert.doesNotThrow(() => check(path, "project"), path);
+    for (const path of ["..", "../shots", "a/../../shots", "/tmp/shots"])
+      assert.throws(() => check(path, "project"), /is not allowed/, path);
+  });
+
+  test("lets the global file select any folder", () => {
+    assert.doesNotThrow(() => check("/tmp/shots", "global"));
   });
 });
