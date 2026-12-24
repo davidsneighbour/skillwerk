@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.0.0...posthaste%2Fv4.0.1) (2026-12-24)
+
+### Fix
+
+* **posthaste-config:** read escaped characters in dotenv values ([f3c212b](https://github.com/davidsneighbour/skillwerk/commit/f3c212b3f1fe95ede741705b1b07388dbfdcbbac)), closes [#237](https://github.com/davidsneighbour/skillwerk/issues/237)
+* **posthaste:** use the default Meta API version when it is empty ([4f2ca12](https://github.com/davidsneighbour/skillwerk/commit/4f2ca126f808b262e352add48b663985fa5e0626)), closes [#236](https://github.com/davidsneighbour/skillwerk/issues/236)
+
 ## [4.0.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv3.2.0...posthaste%2Fv4.0.0) (2026-12-24)
 
 ### ⚠ BREAKING CHANGES
