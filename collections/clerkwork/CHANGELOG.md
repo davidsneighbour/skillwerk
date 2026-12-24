@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.5.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.4.0...clerkwork%2Fv3.5.0) (2026-12-24)
+
+### Feat
+
+* **bias-check:** add a skill that finds cognitive biases in a text ([5666790](https://github.com/davidsneighbour/skillwerk/commit/5666790df16066eb16fc92a7747f40c0e8f336c8)), closes [#223](https://github.com/davidsneighbour/skillwerk/issues/223)
+* **config:** add one configuration system for all collections ([2caf4f4](https://github.com/davidsneighbour/skillwerk/commit/2caf4f4f5aa0b563d9f35970888188ae01f58343)), closes [#224](https://github.com/davidsneighbour/skillwerk/issues/224)
+
+### Docs
+
+* **config:** move the option lists to the website ([70fc1d8](https://github.com/davidsneighbour/skillwerk/commit/70fc1d8e429cfc80e425696a0f2133938c48ec77)), closes [#228](https://github.com/davidsneighbour/skillwerk/issues/228)
+
 ## [3.4.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.3.0...clerkwork%2Fv3.4.0) (2026-12-21)
 
 ### Feat
