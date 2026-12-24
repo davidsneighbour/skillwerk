@@ -1,5 +1,29 @@
 # Changelog
 
+## [3.0.0](https://github.com/davidsneighbour/skillwerk/compare/apparatus%2Fv2.1.1...apparatus%2Fv3.0.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* **config:** a relative path in a global configuration file starts at
+  the folder of that file, not at the project.
+
+### Feat
+
+* **config:** add one configuration system for all collections ([2caf4f4](https://github.com/davidsneighbour/skillwerk/commit/2caf4f4f5aa0b563d9f35970888188ae01f58343)), closes [#224](https://github.com/davidsneighbour/skillwerk/issues/224)
+* **config:** add the format version to the schema address ([dc3470e](https://github.com/davidsneighbour/skillwerk/commit/dc3470e31c289566baf9768c6c998ce7eeffc895)), closes [#235](https://github.com/davidsneighbour/skillwerk/issues/235)
+* **config:** resolve paths from the place where they are written ([ea97227](https://github.com/davidsneighbour/skillwerk/commit/ea972270744f185eb1850bcc8c2d40690b6de4dd)), closes [#233](https://github.com/davidsneighbour/skillwerk/issues/233)
+* **web-screenshot:** check the default folder for symbolic links ([dfbe758](https://github.com/davidsneighbour/skillwerk/commit/dfbe758185ee9f4c15331460ed8f0eb365c82244)), closes [#227](https://github.com/davidsneighbour/skillwerk/issues/227)
+
+### Fix
+
+* **config:** harden the shared loader and its consumers ([5d7c78d](https://github.com/davidsneighbour/skillwerk/commit/5d7c78da67451c042bd1b67faf9cf4df7da69e81)), closes [#225](https://github.com/davidsneighbour/skillwerk/issues/225)
+* **web-screenshot:** do not write through symbolic links ([7a235c1](https://github.com/davidsneighbour/skillwerk/commit/7a235c1aadd659820b42dc29bf3d779002c1e053)), closes [#226](https://github.com/davidsneighbour/skillwerk/issues/226)
+* **web-screenshot:** load packages in a standalone installation ([584b08c](https://github.com/davidsneighbour/skillwerk/commit/584b08c16659f10dafbda741467d1cad3025c388)), closes [#230](https://github.com/davidsneighbour/skillwerk/issues/230)
+
+### Docs
+
+* **config:** move the option lists to the website ([70fc1d8](https://github.com/davidsneighbour/skillwerk/commit/70fc1d8e429cfc80e425696a0f2133938c48ec77)), closes [#228](https://github.com/davidsneighbour/skillwerk/issues/228)
+
 ## [2.1.1](https://github.com/davidsneighbour/skillwerk/compare/apparatus%2Fv2.1.0...apparatus%2Fv2.1.1) (2026-12-19)
 
 ### Docs
