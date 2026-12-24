@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/posthaste.schema.json",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/posthaste.schema.json",
   "title": "Posthaste configuration",
   "description": "Settings of the Posthaste skills. Never store credentials here.",
   "x-collection": "posthaste",

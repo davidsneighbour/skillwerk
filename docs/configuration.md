@@ -123,13 +123,20 @@ Posthaste also protects your credentials: a file of a project cannot combine its
 
 ## Schemas
 
-Each file format has a JSON Schema in [`config/schemas/`](../config/schemas/). An editor with support for TOML schemas, such as VS Code with the extension "Even Better TOML", can use it for completion and checks. Make this the first line of a Skillwerk file:
+Each file format has a JSON Schema in [`config/schemas/v1/`](../config/schemas/v1/). An editor with support for TOML schemas, such as VS Code with the extension "Even Better TOML", can use it for completion and checks. Make this the first line of a Skillwerk file:
 
 ```toml
-#:schema https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/skillwerk.schema.json
+#:schema https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/skillwerk.schema.json
 ```
 
 The option list of each collection shows the line for its own file.
+
+The `v1` in the address is the version of the file format. It is the same number as `version = 1` in the file, and it is not the version of a collection or a skill.
+
+* A file that is valid for a format stays valid. New options and new values can be added to the format at any time, so your editor can show an option before you update the skill that uses it.
+* A change that makes a valid file invalid, such as a removed or renamed option, creates a new format, `v2`. The `v1` address continues to work.
+* The address without a version, `config/schemas/<name>.schema.json`, always gives the newest format. Use the address with the version.
+* From the first release of a collection with these schemas, you can use the exact schema of that release: replace `main` in the address with the release tag, such as `apparatus/v3.0.0`. Then change the address after each update. Tables of other collections in a Skillwerk file still use the schemas in `main`.
 
 ## Show the effective configuration
 
@@ -156,7 +163,8 @@ The script reads TOML with the npm package `smol-toml`, and only when a configur
 
 ## For developers
 
-* `config/schemas/<collection>.schema.json` is the only source for the options, defaults, and restrictions of a collection.
+* `config/schemas/v1/<collection>.schema.json` is the only source for the options, defaults, and restrictions of a collection. The files in `config/schemas/` are copies for the address without a version. Do not edit them.
+* Make only compatible changes in `v1`. `scripts/config-compatibility.test.ts` compares each schema with the latest release of its collection and fails when a valid file would become invalid. Before the first release that contains a schema, every change is possible.
 * `config/skillwerk-config.ts` is the only source of the loader. Collections install independently, so each skill that reads configuration has a copy of the loader and of its schema. `scripts/config-targets.ts` lists the copies.
 * After a change in `config/`, run `npm run config:sync`. It updates the copies. `npm run check` fails when a copy is outdated. The website builds the option lists from the schemas, so deploy it after a change. A changed copy also changes the skill, so increase the version of that skill.
 * The loader supports a small set of JSON Schema keywords. `scripts/skillwerk-config.test.ts` rejects other keywords and compares the loader with a full JSON Schema validator.

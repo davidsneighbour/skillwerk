@@ -88,11 +88,11 @@ export function configurationTables(
   ];
 }
 
-/** The configuration of a collection, from its schema in `config/schemas/`. */
+/** The configuration of a collection, from its schema in `config/schemas/v1/`. */
 export function configuration(collection: string): Configuration {
   const schema = JSON.parse(
     readFileSync(
-      resolve("..", "config", "schemas", `${collection}.schema.json`),
+      resolve("..", "config", "schemas", "v1", `${collection}.schema.json`),
       "utf8",
     ),
   ) as ConfigSchema;

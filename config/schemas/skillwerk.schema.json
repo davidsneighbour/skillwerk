@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/skillwerk.schema.json",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/skillwerk.schema.json",
   "title": "Skillwerk configuration",
   "description": "Configuration for all Skillwerk collections in one file, with one table for each collection.",
   "type": "object",

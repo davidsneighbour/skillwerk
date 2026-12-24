@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/gallimaufry.schema.json",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/gallimaufry.schema.json",
   "title": "Gallimaufry configuration",
   "description": "Defaults for the Gallimaufry skills.",
   "x-collection": "gallimaufry",

@@ -27,4 +27,5 @@ const { description, schemaUrl, hasOptions, tables } =
   <h3>Check a file in your editor</h3>
   <p>An editor with support for TOML schemas can complete and check the options. Make this the first line of <code>.{collection}.toml</code>:</p>
   <CodeBlock code={`#:schema ${schemaUrl}`} lang="toml" />
+  <p>The <code>v1</code> in the address is the version of the file format, the same number as <code>version = 1</code>. A file that is valid for this format stays valid when new options are added.</p>
 </section>

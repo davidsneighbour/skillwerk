@@ -61,7 +61,10 @@ test("list tables with values, defaults, files, and overrides", () => {
 test("every collection has a schema with described options", () => {
   for (const collection of readdirSync("../collections")) {
     const { tables, schemaUrl } = configuration(collection);
-    assert.match(schemaUrl, new RegExp(`/${collection}\\.schema\\.json$`));
+    assert.match(
+      schemaUrl,
+      new RegExp(`/schemas/v1/${collection}\\.schema\\.json$`),
+    );
     for (const table of tables)
       for (const option of table.options)
         assert.ok(

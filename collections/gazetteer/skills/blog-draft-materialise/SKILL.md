@@ -13,7 +13,7 @@ inputs:
   - metadataOptions
   - .gazetteer.toml
 metadata:
-  version: "3.0.0"
+  version: "3.0.1"
   state: "experimental"
 ---
 

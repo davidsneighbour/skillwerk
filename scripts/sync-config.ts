@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { collections } from "./collections.ts";
 import { configTargets } from "./config-targets.ts";
@@ -7,11 +13,20 @@ import { configTargets } from "./config-targets.ts";
 // `--check`, it only reports outdated files. The website builds the option list
 // of each collection from the same schemas.
 
+/** The newest configuration format. */
+const schemas = join("config", "schemas", "v1");
+
 const outputs = new Map<string, string>();
 const loader = readFileSync("config/skillwerk-config.ts", "utf8");
+// The address without a version always gives the newest format.
+for (const file of readdirSync(schemas))
+  outputs.set(
+    join("config", "schemas", file),
+    readFileSync(join(schemas, file), "utf8"),
+  );
 for (const collection of collections) {
   const source = readFileSync(
-    join("config", "schemas", `${collection}.schema.json`),
+    join(schemas, `${collection}.schema.json`),
     "utf8",
   );
   const root = join("collections", collection);

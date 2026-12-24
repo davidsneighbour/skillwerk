@@ -2,7 +2,7 @@
 name: post-session-into-void
 description: Draft and publish a confirmed Mastodon post from the current AI session context using @humanwhocodes/crosspost.
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
   state: "experimental"
 ---
 

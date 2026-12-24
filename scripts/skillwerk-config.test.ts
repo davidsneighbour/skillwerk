@@ -20,7 +20,10 @@ import { collections } from "./collections.ts";
 
 const readSchema = (name: string) =>
   JSON.parse(
-    readFileSync(join("config", "schemas", `${name}.schema.json`), "utf8"),
+    readFileSync(
+      join("config", "schemas", "v1", `${name}.schema.json`),
+      "utf8",
+    ),
   ) as ConfigSchema;
 const schemas = new Map(collections.map((name) => [name, readSchema(name)]));
 
@@ -282,6 +285,9 @@ test("schemas are strict, documented, and enforceable by the loader", () => {
   ]);
   for (const [name, schema] of schemas) {
     assert.equal(schema["x-collection"], name);
+    // The address and the option show the same format version.
+    assert.match(schema.$id ?? "", /\/schemas\/v1\//);
+    assert.equal(schema.properties?.version?.const, 1);
     checkSchema(schema, name);
   }
 });

@@ -1,0 +1,768 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/posthaste.schema.json",
+  "title": "Posthaste configuration",
+  "description": "Settings of the Posthaste skills. Never store credentials here.",
+  "x-collection": "posthaste",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Version of the configuration format.",
+      "type": "integer",
+      "const": 1,
+      "x-default": "`1`"
+    },
+    "credentials": {
+      "description": "Where a project gets its credentials.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "use_global": {
+          "description": "`true` loads `~/.env` below the credentials of the project. `false` uses only the credentials of the project. Every project that publishes must set it.",
+          "type": "boolean",
+          "x-default": "none; required in each project",
+          "x-layers": ["project"],
+          "x-misplaced": "warn",
+          "x-reason": "it is a decision for each project"
+        }
+      }
+    },
+    "posting": {
+      "description": "Posting defaults.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_networks": {
+          "description": "Networks that receive a post when you name none.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "mastodon",
+              "bluesky",
+              "linkedin",
+              "nostr",
+              "reddit",
+              "threads",
+              "tumblr",
+              "facebook",
+              "instagram",
+              "patreon"
+            ]
+          },
+          "x-default": "every supported network that has its credentials",
+          "x-override": "`--to`"
+        }
+      }
+    },
+    "paths": {
+      "description": "Files that Posthaste reads and writes. A relative path resolves against the project, so use an absolute or `~/` path in global configuration.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dotenv": {
+          "description": "Dotenv file with credentials.",
+          "type": "string",
+          "minLength": 1,
+          "default": "~/.env",
+          "x-default": "`~/.env` with `use_global = true`, otherwise `.env` in the project",
+          "x-override": "`CROSSPOST_DOTENV`, `--dotenv`",
+          "x-path": true
+        },
+        "posted_log": {
+          "description": "Log of posted links, used to prevent duplicates.",
+          "type": "string",
+          "minLength": 1,
+          "default": "~/.local/share/posthaste-prepare-link/posted.jsonl",
+          "x-override": "`--log-path`",
+          "x-path": true
+        }
+      }
+    },
+    "workspace": {
+      "description": "Working material of a project.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Folder for drafts, images, approvals, and run records.",
+          "type": "string",
+          "minLength": 1,
+          "default": ".posthaste",
+          "x-path": true
+        },
+        "commit": {
+          "description": "Whether workspace files may be committed. Posthaste still commits them only when you ask.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "browser": {
+      "description": "Browser that opens links.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "launcher": {
+          "description": "Program and arguments that open a link. `{url}` is required and `{browser}` is the profile. It runs without a shell.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x-default": "the system browser",
+          "x-layers": ["global"],
+          "x-reason": "only the global configuration may select a program to run"
+        },
+        "default": {
+          "description": "Browser profile when the network has none.",
+          "type": "string",
+          "minLength": 1,
+          "x-default": "none"
+        }
+      }
+    },
+    "hooks": {
+      "description": "Programs that run after an event.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "after_event": {
+          "description": "Program and arguments that receive each event of the posted log as a JSON line on standard input. It runs without a shell.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x-default": "none"
+        }
+      },
+      "x-layers": ["global"],
+      "x-misplaced": "warn",
+      "x-reason": "only the global configuration may select a program to run"
+    },
+    "networks": {
+      "description": "Settings for each network.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mastodon": {
+          "description": "Settings for Mastodon.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Mastodon. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Mastodon links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Mastodon. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "MASTODON_ACCESS_TOKEN"
+                },
+                "host": {
+                  "description": "Variable that holds the host.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "MASTODON_HOST"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "MASTODON_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "bluesky": {
+          "description": "Settings for Bluesky.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Bluesky. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Bluesky links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Bluesky. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "host": {
+                  "description": "Variable that holds the host.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "BLUESKY_HOST"
+                },
+                "identifier": {
+                  "description": "Variable that holds the identifier.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "BLUESKY_IDENTIFIER"
+                },
+                "password": {
+                  "description": "Variable that holds the password.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "BLUESKY_PASSWORD"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "BLUESKY_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "linkedin": {
+          "description": "Settings for LinkedIn.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to LinkedIn. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens LinkedIn links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for LinkedIn. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "LINKEDIN_ACCESS_TOKEN"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "LINKEDIN_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "nostr": {
+          "description": "Settings for Nostr.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Nostr. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Nostr links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Nostr. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "private_key": {
+                  "description": "Variable that holds the private key.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "NOSTR_PRIVATE_KEY"
+                },
+                "relays": {
+                  "description": "Variable that holds the relays.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "NOSTR_RELAYS"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "NOSTR_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "reddit": {
+          "description": "Settings for Reddit.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Reddit. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Reddit links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Reddit. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_ACCESS_TOKEN"
+                },
+                "client_id": {
+                  "description": "Variable that holds the client id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_CLIENT_ID"
+                },
+                "client_secret": {
+                  "description": "Variable that holds the client secret.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_CLIENT_SECRET"
+                },
+                "refresh_token": {
+                  "description": "Variable that holds the refresh token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_REFRESH_TOKEN"
+                },
+                "user_agent": {
+                  "description": "Variable that holds the user agent.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_USER_AGENT"
+                },
+                "subreddit": {
+                  "description": "Variable that holds the subreddit.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_SUBREDDIT"
+                },
+                "flair_id": {
+                  "description": "Variable that holds the flair id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_FLAIR_ID"
+                },
+                "auto_approve": {
+                  "description": "Variable that holds the auto approve.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_AUTO_APPROVE"
+                },
+                "redirect_uri": {
+                  "description": "Variable that holds the redirect uri.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_REDIRECT_URI"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "REDDIT_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "threads": {
+          "description": "Settings for Threads.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Threads. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Threads links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Threads. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_ACCESS_TOKEN"
+                },
+                "access_token_expires_at": {
+                  "description": "Variable that holds the access token expires at.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_ACCESS_TOKEN_EXPIRES_AT"
+                },
+                "user_id": {
+                  "description": "Variable that holds the user id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_USER_ID"
+                },
+                "username": {
+                  "description": "Variable that holds the username.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_USERNAME"
+                },
+                "app_id": {
+                  "description": "Variable that holds the app id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_APP_ID"
+                },
+                "app_secret": {
+                  "description": "Variable that holds the app secret.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_APP_SECRET"
+                },
+                "client_token": {
+                  "description": "Variable that holds the client token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_CLIENT_TOKEN"
+                },
+                "redirect_uri": {
+                  "description": "Variable that holds the redirect uri.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_REDIRECT_URI"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "THREADS_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "tumblr": {
+          "description": "Settings for Tumblr.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Tumblr. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Tumblr links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Tumblr. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_ACCESS_TOKEN"
+                },
+                "access_token_expires_at": {
+                  "description": "Variable that holds the access token expires at.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_ACCESS_TOKEN_EXPIRES_AT"
+                },
+                "refresh_token": {
+                  "description": "Variable that holds the refresh token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_REFRESH_TOKEN"
+                },
+                "blog_identifier": {
+                  "description": "Variable that holds the blog identifier.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_BLOG_IDENTIFIER"
+                },
+                "consumer_key": {
+                  "description": "Variable that holds the consumer key.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_CONSUMER_KEY"
+                },
+                "consumer_secret": {
+                  "description": "Variable that holds the consumer secret.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_CONSUMER_SECRET"
+                },
+                "redirect_uri": {
+                  "description": "Variable that holds the redirect uri.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_REDIRECT_URI"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "TUMBLR_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "facebook": {
+          "description": "Settings for Facebook.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Facebook. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Facebook links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Facebook. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "FACEBOOK_PAGE_ACCESS_TOKEN"
+                },
+                "page_id": {
+                  "description": "Variable that holds the page id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "FACEBOOK_PAGE_ID"
+                },
+                "api_version": {
+                  "description": "Variable that holds the api version.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "META_GRAPH_API_VERSION"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "FACEBOOK_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "instagram": {
+          "description": "Settings for Instagram.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Instagram. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Instagram links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Instagram. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "access_token": {
+                  "description": "Variable that holds the access token.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "FACEBOOK_PAGE_ACCESS_TOKEN"
+                },
+                "page_id": {
+                  "description": "Variable that holds the page id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "FACEBOOK_PAGE_ID"
+                },
+                "user_id": {
+                  "description": "Variable that holds the user id.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "INSTAGRAM_USER_ID"
+                },
+                "api_version": {
+                  "description": "Variable that holds the api version.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "META_GRAPH_API_VERSION"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "INSTAGRAM_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "patreon": {
+          "description": "Settings for Patreon.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Patreon. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Patreon links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Patreon. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dashboard_url": {
+                  "description": "Variable that holds the dashboard url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "PATREON_DASHBOARD_URL"
+                },
+                "login_url": {
+                  "description": "Variable that holds the login url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "PATREON_LOGIN_URL"
+                }
+              }
+            }
+          }
+        },
+        "x": {
+          "description": "Settings for X. Posts to X are manual.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "browser": {
+              "description": "Browser profile that opens X links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            }
+          }
+        }
+      }
+    }
+  }
+}

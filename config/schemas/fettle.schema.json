@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/fettle.schema.json",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/fettle.schema.json",
   "title": "Fettle configuration",
   "description": "Settings of the Fettle plugin. Relative paths resolve against the folder of the file that sets them.",
   "x-collection": "fettle",

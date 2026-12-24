@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/idiolect.schema.json",
+  "$id": "https://raw.githubusercontent.com/davidsneighbour/skillwerk/main/config/schemas/v1/idiolect.schema.json",
   "title": "Idiolect configuration",
   "description": "Idiolect has no configuration options at present. Any key except version is an error.",
   "x-collection": "idiolect",

@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "65ee9a0cd2f5ba01777403e6ee08b027f9e35773",
-        "reviewed_content_hash": "9b8bbe78e7759644a7b16f304fa55f138fd924fb6ba740c31a5be96800a58dfc",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #233."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "8735e8df03c2853531ae67bc7f26e0c842bcfb00ddaa78e1ce5e24a0b130c9c9",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "patternbook/accessible-design": {
@@ -62,18 +62,18 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "65ee9a0cd2f5ba01777403e6ee08b027f9e35773",
-        "reviewed_content_hash": "cd5cf51e3f74f2c642420a0e163114836f7bdc26eedd51035610fb03117067f0",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #233."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "f941745309c663948e765db872deec4f28832cc1492e26365083e1c2eb99f470",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "gazetteer/blog-draft-meta-matter": {
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "65ee9a0cd2f5ba01777403e6ee08b027f9e35773",
-        "reviewed_content_hash": "78d76bcb8f0955bd02b4fbb2322fe45007cc50a27351121792343d5584bd8836",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #233."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "4b8c074793a8ecd7059c8764db724b0cc6a26b8d77bd1963e74611fb1f459e26",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "gazetteer/gazetteer": {
@@ -134,18 +134,18 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "ea972270744f185eb1850bcc8c2d40690b6de4dd",
-        "reviewed_content_hash": "6cabd5359411008fd1d8845e5cf42e7bee2b916948969491f470ebb28f638df2",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #234."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "5d8a00cd59c93752f865a06331c3ce12193b6fb1e1fca7be9d2268604c7ded4f",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "gazetteer/post-session-into-void": {
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "ea972270744f185eb1850bcc8c2d40690b6de4dd",
-        "reviewed_content_hash": "967cdfed3d8a63ac907e9eed0c4ee49962af12eedb06ef841a7ba783f832d2fa",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #234."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "82d5b06cfc98541b8b203917bebfdb968894c2f588380df9df4047877d7b7319",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "gallimaufry/astro": {
@@ -170,9 +170,9 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "65ee9a0cd2f5ba01777403e6ee08b027f9e35773",
-        "reviewed_content_hash": "39ceeeef5cacde340544337598cac57337d54d4c5b270862adb65bd9f05812a4",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #233."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "de89dd321979266b385ec2dd14d8ee17ab08776a6c1cda1c6ff38a3bc9d2b7c0",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "gazetteer/gazetteer-structured-data": {
@@ -224,9 +224,9 @@
       "review": {
         "reviewed_on": "2026-12-24",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "65ee9a0cd2f5ba01777403e6ee08b027f9e35773",
-        "reviewed_content_hash": "ed5da3ddaca56fc08984de0a90ad4d4b6a3f0da3ee28c88bba054aadcefab459",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #233."
+        "reviewed_commit": "d65b9a96863632236854a0afd460d1fac47448af",
+        "reviewed_content_hash": "227872659b3079770d45b9535edc9b5464e0307e17b0bb140d6414e36f045e10",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #235."
       }
     },
     "clerkwork/agent-align": {

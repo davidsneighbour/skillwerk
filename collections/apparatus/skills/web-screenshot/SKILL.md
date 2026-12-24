@@ -2,7 +2,7 @@
 name: web-screenshot
 description: Capture screenshots of web pages with requested viewport, colour scheme, full-page or fixed-height behaviour, output format, and browser state. Use when asked to take, make, save, or capture a screenshot of a URL or running web application.
 metadata:
-  version: "2.0.0"
+  version: "2.0.1"
   state: "experimental"
 ---
 
