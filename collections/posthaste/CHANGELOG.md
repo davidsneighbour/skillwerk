@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.2.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.1.0...posthaste%2Fv4.2.0) (2026-12-25)
+
+### Feat
+
+* **posthaste:** add named network groups to the configuration ([f6a7cec](https://github.com/davidsneighbour/skillwerk/commit/f6a7cec88dffad8a7376498dfae6bc3eab759719)), closes [#239](https://github.com/davidsneighbour/skillwerk/issues/239)
+
 ## [4.1.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.0.1...posthaste%2Fv4.1.0) (2026-12-25)
 
 ### Feat
