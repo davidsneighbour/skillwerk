@@ -75,7 +75,7 @@
     "smol-toml": "1.9.1",
     "twitter-text": "3.1.0",
     "typescript": "7.0.2",
-    "web-features": "3.50.0",
+    "web-features": "3.51.0",
     "yargs": "18.2.1"
   },
   "overrides": {
