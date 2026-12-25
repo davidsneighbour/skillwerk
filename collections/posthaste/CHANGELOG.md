@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.1.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.0.1...posthaste%2Fv4.1.0) (2026-12-25)
+
+### Feat
+
+* **prepare-link:** keep each post in its own draft or posted folder ([8586f14](https://github.com/davidsneighbour/skillwerk/commit/8586f1468d4981ed094f5a857a98d9cefc3bf614)), closes [#238](https://github.com/davidsneighbour/skillwerk/issues/238)
+
 ## [4.0.1](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.0.0...posthaste%2Fv4.0.1) (2026-12-24)
 
 ### Fix
