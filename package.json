@@ -67,7 +67,7 @@
     "cspell": "10.7.0",
     "fast-glob": "3.3.3",
     "lint-staged": "17.7.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "release-it": "21.2.0",
     "sharp": "0.35.6",
     "simple-git-hooks": "2.14.0",
