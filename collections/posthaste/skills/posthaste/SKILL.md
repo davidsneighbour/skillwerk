@@ -2,7 +2,7 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set, show the Posthaste setup overview with `info`, and check system and project requirements with `doctor`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), or asks whether the system meets the Posthaste requirements, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "2.1.3"
+  version: "2.2.0"
   state: "experimental"
 ---
 
@@ -24,7 +24,8 @@ Posthaste works per project. A project must have a `.posthaste.toml` that sets `
   persistent user or project defaults resolved.
 * Use `prepare-link` when the user supplies a URL and wants a social
   post drafted, adapted for network limits, checked against the posted log, or
-  published after explicit confirmation.
+  published after explicit confirmation. If the user names a configured network
+  group, such as "post to the link networks" for `links`, pass that group on.
 * Use the `prepare-link` readiness check when the user asks whether everything is ready or set up to post, or before a publishing run. See [Readiness, setup, and reauthentication](#readiness-setup-and-reauthentication).
 * Hand every hashtag or tag request to `hashtags`. This includes requests for hashtags for a URL or supplied text, a specific number of tags, full mode, tag lists supplied for consistency, and the `extract` command.
 * Use `refresh-token` with `--network reddit`, `threads`, or `tumblr` when a
@@ -44,7 +45,7 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" --info
 Present the JSON result in this order:
 
 1. **Project**: from `project`. Say whether this project is set up, show its config path and credential source (`global`, `project`, or `unset`) and the dotenv path that token helpers write to. If `problems` is not empty, show them and offer the project setup (see [Project setup](#project-setup)). When the project is not configured, say that no network is configured for this project, even if global credentials exist.
-2. **Configuration**: global and project config paths and whether they exist, the dotenv path, the posted-log path, the workspace, the default networks, and any `warnings`.
+2. **Configuration**: global and project config paths and whether they exist, the dotenv path, the posted-log path, the workspace, the default networks, the network groups from `networkGroups`, and any `warnings`.
 3. **Networks**: a table with one row for each network in `supportedNetworks`: enabled, configured (or the `missingEnv` names), transport, and the link from `profileLink`. Show a `target` link as the posting target (for Reddit, the subreddit), not as a profile. When `profileLink` has no URL, show its `note`.
 4. **OAuth callback**: from `oauthRedirects`. Show every URL in `hostedCallbackUrls` as the URL to register as the OAuth redirect URI in the hosted networks' apps, then one row for each network: redirect URI, flow (`loopback` or `hosted`), source, whether `--refresh-existing` works, and the `registerAt` link. If `installed` is false, say that the `refresh-token` skill is not installed.
 

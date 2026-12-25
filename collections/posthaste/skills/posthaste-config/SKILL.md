@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "4.1.2"
+  version: "4.2.0"
   state: "experimental"
 ---
 
@@ -105,6 +105,10 @@ version = 1
 [posting]
 default_networks = ["mastodon", "bluesky", "linkedin"]
 
+[[posting.groups]]
+name = "links"
+networks = ["mastodon", "bluesky", "linkedin", "reddit"]
+
 [paths]
 dotenv = "~/.env"
 posted_log = "~/.local/share/posthaste-prepare-link/posted.jsonl"
@@ -127,6 +131,13 @@ refresh_token = "REDDIT_REFRESH_TOKEN"
 user_agent = "REDDIT_USER_AGENT"
 subreddit = "REDDIT_SUBREDDIT"
 ```
+
+Each `[[posting.groups]]` entry is a named list of networks for one kind of post, in addition to `default_networks`:
+
+* `name`: the word that selects the group, such as `links`. Use lowercase letters, digits, and hyphens, and start with a letter. It must not be the name of a network, and each name can occur only once.
+* `networks`: the networks of the group. Networks that a person posts to by hand (X and Patreon) are not valid here.
+
+A group applies only when the user names it. `--to links` and `--to links,mastodon` work in every `prepare-link` script that loads the configuration. Groups are an array, so a list in a later file replaces the whole list: to add a group in a project, repeat the global groups that the project still needs.
 
 The `[workspace]` table controls where Posthaste keeps its working material and whether that material may be committed:
 
@@ -262,7 +273,7 @@ Check at least:
 
 1. TOML parses successfully.
 2. `version`, when present, is the supported integer version `1`.
-3. `[posting].default_networks`, when present, is an array of non-empty strings.
+3. `[posting].default_networks`, when present, is an array of non-empty strings. Each `[[posting.groups]]` entry has a unique `name` and at least one network.
 4. `[paths]` values, when present, are non-empty strings.
 5. `[networks.<name>]`, when present, is a table.
 6. `[networks.<name>.env]` values are plausible environment variable names.
@@ -301,7 +312,7 @@ concrete questions and accept free-form answers as well as listed choices.
 Question order should normally be:
 
 1. For project configuration: choose the credential source. Follow the credential source step below. Always ask it; never skip it because a global `~/.env` exists.
-2. Which networks should `post` target by default when none are named?
+2. Which networks should `post` target by default when none are named? Does the user also want named groups, such as `links`, for other kinds of posts?
 3. For project configuration: set up the workspace. Follow the workspace step below.
 4. Should the default dotenv path differ from the one the credential source implies?
 5. Where should posting logs and caches be stored? Follow the storage location step below.

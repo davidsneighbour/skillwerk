@@ -3,8 +3,10 @@
 import { resolve } from "node:path";
 import {
   expandHomePath,
+  expandNetworkSelection,
   loadPosthasteConfig,
   type PosthasteConfigDefaults,
+  parseNetworkSelection,
   provenanceFor,
 } from "../../posthaste-config/resources/config.ts";
 import {
@@ -15,16 +17,13 @@ import {
 
 interface CliConfig {
   url?: string;
-  targetNetworks: Network[];
+  /** Networks and group names from --to. */
+  selection: string[];
   logPath: string;
   explicitLogPath: boolean;
   /** Explicitly supplied Posthaste config file from --config. */
   configPath?: string;
 }
-
-type Network =
-  | (typeof SUPPORTED_NETWORKS)[number]
-  | (typeof MANUAL_NETWORKS)[number];
 
 const DEFAULT_LOG_PATH = "~/.local/share/posthaste-prepare-link/posted.jsonl";
 const SUPPORTED_NETWORKS = [
@@ -55,7 +54,8 @@ Usage:
 
 Options:
   --url <url>         URL to check. Required.
-  --to <networks>     Optional comma-separated networks to report against.
+  --to <networks>     Optional comma-separated networks, or names of groups
+                      from [[posting.groups]], to report against.
                       Default: posting.default_networks from Posthaste TOML,
                       otherwise all supported networks not disabled in TOML.
                       x and patreon are checked only when named here.
@@ -71,42 +71,11 @@ Output:
 `);
 }
 
-function isNetwork(value: string): value is Network {
-  return [...SUPPORTED_NETWORKS, ...MANUAL_NETWORKS].includes(value as Network);
-}
-
-function parseNetworks(value: string): Network[] {
-  const networks = value
-    .split(",")
-    .map((network) => network.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (networks.length === 0) {
-    throw new Error("--to must name at least one network.");
-  }
-
-  const result: Network[] = [];
-
-  for (const network of networks) {
-    if (!isNetwork(network)) {
-      throw new Error(
-        `Unknown network: ${network}. Supported networks here: ${[...SUPPORTED_NETWORKS, ...MANUAL_NETWORKS].join(", ")}.`,
-      );
-    }
-
-    if (!result.includes(network)) {
-      result.push(network);
-    }
-  }
-
-  return result;
-}
-
 function parseArgs(argv: string[]): CliConfig {
   const config: CliConfig = {
     logPath: DEFAULT_LOG_PATH,
     explicitLogPath: false,
-    targetNetworks: [],
+    selection: [],
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -124,7 +93,7 @@ function parseArgs(argv: string[]): CliConfig {
         break;
 
       case "--to":
-        config.targetNetworks = parseNetworks(argv[++index] ?? "");
+        config.selection = parseNetworkSelection(argv[++index] ?? "");
         break;
 
       case "--log-path":
@@ -181,9 +150,13 @@ async function main(): Promise<void> {
           (network): network is (typeof SUPPORTED_NETWORKS)[number] =>
             (SUPPORTED_NETWORKS as readonly string[]).includes(network),
         );
-  const networksToCheck =
-    config.targetNetworks.length > 0
-      ? config.targetNetworks
+  const networksToCheck: readonly string[] =
+    config.selection.length > 0
+      ? expandNetworkSelection(
+          config.selection,
+          resolvedConfig.posting.groups,
+          [...SUPPORTED_NETWORKS, ...MANUAL_NETWORKS],
+        )
       : configuredDefaultNetworks.length > 0
         ? configuredDefaultNetworks
         : SUPPORTED_NETWORKS.filter(

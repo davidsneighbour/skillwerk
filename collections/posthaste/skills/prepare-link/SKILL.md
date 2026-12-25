@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.10.0"
+  version: "2.11.0"
   state: "experimental"
 ---
 
@@ -67,6 +67,14 @@ Posthaste works per project: publishing, `--check`, `--verify`, and `--record-ap
 When the user supplies a Posthaste config file of their own, such as a shared team file, pass it as `--config <path>` to every script of the run: the info, check, and publish commands of `post-crosspost.ts`, and `check-posted-log.ts` and `record-manual-post.ts`. The coordinator passes it on to the direct posting scripts itself. The file applies above the project configuration and must exist (see the runtime behaviour in `posthaste-config`).
 
 Target networks come from `--to` first, then `[posting].default_networks` in the resolved Posthaste configuration, then every supported network that has its required environment values. The helper reads credentials only from the process environment and the configured dotenv files. TOML `[networks.<network>.env]` values are environment variable names, not credential values.
+
+### Network groups
+
+The configuration can define named groups of networks with `[[posting.groups]]`, for example `links`. `--to` accepts group names and network names together, such as `--to links` or `--to links,mastodon`. A group replaces the default networks for that run; it does not add to them.
+
+When the user names a kind of post or a set of networks, such as "post as link", "post to the link networks", or "post this to links", read `networkGroups` from `--info` and match the name. Accept the singular and the plural form. Then use that group in every step of the run: the posted-log check, the readiness check, the drafts, the confirmation table, the approval, and the publish command. `prepare-image.ts` does not read the configuration, so give it the networks of the group instead of the name.
+
+A request that only contains the word "link", such as "post this link", does not name a group; use the default networks. If the user names a group that is not configured, show the configured groups and ask which networks to use. Do not use the default networks instead. Offer to save the answer as a group with `posthaste-config`.
 
 ## Info command
 
@@ -349,7 +357,7 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
 
 Leave out `--approval` only when no approval was recorded, and then publish only directly after the user's confirmation. See [Approval manifest](#approval-manifest).
 
-Use `--to mastodon`, `--to bluesky,linkedin`, `--to nostr`, `--to reddit,threads,tumblr`, or similar when the user names specific networks. If the user says only `post`, omit `--to` so the helper publishes to every configured supported network that is not already logged.
+Use `--to mastodon`, `--to bluesky,linkedin`, `--to nostr`, `--to reddit,threads,tumblr`, or similar when the user names specific networks, and `--to <group>` when the user names a [network group](#network-groups). If the user says only `post`, omit `--to` so the helper publishes to every configured supported network that is not already logged.
 
 If a Bluesky or Nostr variant exists at `<slug>.bluesky.md` or `<slug>.nostr.md`, the helper uses it automatically. You can also pass explicit network-specific files:
 

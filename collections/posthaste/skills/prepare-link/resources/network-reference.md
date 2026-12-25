@@ -54,7 +54,7 @@ Keep unsupported-network implementations isolated in their own resource scripts.
 
 When a direct network breaks, patch and test the matching platform script first. The coordinator should only pass CLI arguments, run the script, parse its JSON result, and record the posted URL. The coordinator invokes these direct scripts with `node` so they do not depend on a globally installed `tsx`.
 
-Use configured networks from the resolved Posthaste TOML configuration plus the environment. The helper loads built-in skill defaults, then overlays the global files (`~/.config/skillwerk/config.toml`, then `~/.config/posthaste/config.toml`), the project files (`.skillwerk.toml`, then `.posthaste.toml`), environment-specific overrides such as `CROSSPOST_DOTENV`, and finally explicit CLI arguments. If `[posting].default_networks` is configured, `post` targets those networks by default. If it is not configured, the historical behaviour is preserved: the helper targets supported networks that have the required environment values available. An explicit `--to` list overrides `[posting].default_networks`.
+Use configured networks from the resolved Posthaste TOML configuration plus the environment. The helper loads built-in skill defaults, then overlays the global files (`~/.config/skillwerk/config.toml`, then `~/.config/posthaste/config.toml`), the project files (`.skillwerk.toml`, then `.posthaste.toml`), environment-specific overrides such as `CROSSPOST_DOTENV`, and finally explicit CLI arguments. If `[posting].default_networks` is configured, `post` targets those networks by default. If it is not configured, the historical behaviour is preserved: the helper targets supported networks that have the required environment values available. An explicit `--to` list overrides `[posting].default_networks`. The list can contain the names of `[[posting.groups]]`, which expand to their networks.
 
 The helper reads credentials only from the current process environment and the configured dotenv file. TOML `[networks.<network>.env]` values are environment variable names, not credential values.
 
@@ -177,6 +177,7 @@ The info output must include:
 * the effective dotenv path
 * the posted log path, whether it exists, and its line counts (`logLines`)
 * effective default networks and provenance where available
+* `networkGroups`: the configured groups and their networks
 * configured supported networks
 * network enabled or disabled state
 * effective environment variable names

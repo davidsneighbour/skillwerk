@@ -13,6 +13,7 @@ import {
   fileExists,
   loadPosthasteConfig,
   type PosthasteConfigDefaults,
+  parseNetworkSelection,
   projectSetup,
   provenanceFor,
   type ResolvedPosthasteConfig,
@@ -142,6 +143,9 @@ interface CliConfig {
   recordApproval?: string;
   /** Publish only when the content matches this approval manifest. */
   approval?: string;
+  /** Networks and group names from --to. */
+  selection: string[];
+  /** The networks of `selection`, after the configuration is loaded. */
   targetNetworks: Network[];
 }
 
@@ -381,7 +385,9 @@ Options:
   --reddit-post-type <link|self>     Reddit post type. Default: link when a URL is available, otherwise self.
   --reddit-link-url <url>            Reddit link-post URL. Default: canonical/source URL.
   --reddit-no-comment                For Reddit link posts, skip commenting with the message text.
-  --to <networks>                    Comma-separated networks. Overrides posting.default_networks.
+  --to <networks>                    Comma-separated networks, or names of groups from
+                                     [[posting.groups]] in Posthaste TOML, such as links.
+                                     Overrides posting.default_networks.
                                      Default: posting.default_networks from Posthaste TOML,
                                      otherwise all enabled networks with credentials.
   --image <path>                     Optional local image path.
@@ -470,7 +476,7 @@ export async function resolveRuntimeConfig(
     | "configPath"
     | "explicitLogPath"
     | "logPath"
-    | "targetNetworks"
+    | "selection"
   >,
 ): Promise<ResolvedPosthasteConfig> {
   return loadPosthasteConfig({
@@ -495,10 +501,8 @@ export async function resolveRuntimeConfig(
       ...(config.explicitLogPath
         ? { paths: { postedLog: config.logPath } }
         : {}),
-      ...(config.targetNetworks.length > 0
-        ? { posting: { defaultNetworks: config.targetNetworks } }
-        : {}),
     },
+    selection: config.selection,
     knownNetworks: Object.keys(SUPPORTED_NETWORKS),
   });
 }
@@ -613,33 +617,6 @@ function isNetwork(value: string): value is Network {
   return Object.hasOwn(SUPPORTED_NETWORKS, value);
 }
 
-function parseNetworks(value: string): Network[] {
-  const networks = value
-    .split(",")
-    .map((network) => network.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (networks.length === 0) {
-    throw new Error("--to must name at least one network.");
-  }
-
-  const result: Network[] = [];
-
-  for (const network of networks) {
-    if (!isNetwork(network)) {
-      throw new Error(
-        `Unknown network: ${network}. Supported networks here: ${Object.keys(SUPPORTED_NETWORKS).join(", ")}.`,
-      );
-    }
-
-    if (!result.includes(network)) {
-      result.push(network);
-    }
-  }
-
-  return result;
-}
-
 function parseRedditPostType(value: string): RedditPostType {
   const normalised = value.trim().toLowerCase();
 
@@ -664,6 +641,7 @@ function parseArgs(argv: string[]): CliConfig {
   const config: CliConfig = {
     networkMessageFiles: {},
     networkImages: {},
+    selection: [],
     targetNetworks: [],
     dotenvPath: DEFAULT_DOTENV_PATH,
     explicitDotenvPath: false,
@@ -820,7 +798,7 @@ function parseArgs(argv: string[]): CliConfig {
         break;
 
       case "--to":
-        config.targetNetworks = parseNetworks(nextValue(arg));
+        config.selection = parseNetworkSelection(nextValue(arg));
         break;
 
       case "--image":
@@ -1164,6 +1142,7 @@ async function printInfo(
           config,
           "posting.default_networks",
         ),
+        networkGroups: config.posting.groups,
         cliSelectedNetworks:
           cliConfig.targetNetworks.length > 0
             ? cliConfig.targetNetworks
@@ -2594,6 +2573,10 @@ async function assertApprovalUnchanged(
 async function main(): Promise<void> {
   const config = parseArgs(process.argv.slice(2));
   const resolvedConfig = await resolveRuntimeConfig(config);
+  if (config.selection.length > 0) {
+    config.targetNetworks =
+      resolvedConfig.posting.defaultNetworks.filter(isNetwork);
+  }
   const effectiveDotenvPath = resolvedConfig.paths.dotenv;
   const dotenvOptions = dotenvOptionsFor(resolvedConfig);
   const layers = await readDotenvWithSources(

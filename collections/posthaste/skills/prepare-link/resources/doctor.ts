@@ -610,7 +610,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorCheck[]> {
       dotenvPath: "",
       explicitLogPath: false,
       logPath: "",
-      targetNetworks: [],
+      selection: [],
       ...(deps.configPath !== undefined ? { configPath: deps.configPath } : {}),
     });
   } catch (error) {
@@ -890,7 +890,8 @@ credentials and tokens (through the prepare-link readiness check).
 
 Options:
   --offline        Skip version lookups and online token checks.
-  --to <networks>  Check these networks instead of the configured ones.
+  --to <networks>  Check these networks or configured groups instead of the
+                   default networks.
   --config <path>  Explicit Posthaste TOML file, applied above the project
                    config. The file must exist.
   -h, --help       Show this help.

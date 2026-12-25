@@ -109,6 +109,10 @@ default_networks = [
   "linkedin",
 ]
 
+[[posting.groups]]
+name = "links"
+networks = ["mastodon", "bluesky", "linkedin", "reddit"]
+
 [paths]
 dotenv = "~/.env"
 posted_log = "~/.local/share/posthaste-prepare-link/posted.jsonl"
@@ -131,6 +135,8 @@ refresh_token = "REDDIT_REFRESH_TOKEN"
 ```
 
 Use `posthaste-config` to inspect, validate, initialise, or edit these files. The setup workflow can ask for values such as default posting networks, custom paths, and environment-variable name overrides.
+
+A `[[posting.groups]]` entry names a list of networks for one kind of post. With the example above, "post this to the link networks" or `--to links` uses the networks of the group `links`, and a plain `post` still uses `default_networks`. You can define as many groups as you need. A list of groups in a project file replaces the global list.
 
 Project setup creates a local workspace, `.posthaste/` by default, for drafts, images, metadata, approvals, and posting records, and adds it to `.gitignore` after confirmation. The `[workspace]` table sets its `path` and whether Posthaste may ever `commit` its files (default `false`). Even with `commit = true`, Posthaste commits workspace files only when you explicitly ask.
 

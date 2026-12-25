@@ -608,3 +608,69 @@ test("the shared Skillwerk files apply below the Posthaste files of a layer", as
   assert.deepEqual(setup.problems, []);
   assert.equal(setup.configPath, skillwerkProjectConfigPath);
 });
+
+const LINKS = `
+[[posting.groups]]
+name = "links"
+networks = ["bluesky", "reddit"]
+`;
+
+test("groups are named lists that do not change the default networks", async () => {
+  const config = await loadWithTempConfig(LINKS);
+
+  assert.deepEqual(config.posting.groups, { links: ["bluesky", "reddit"] });
+  assert.deepEqual(config.posting.defaultNetworks, ["mastodon", "bluesky"]);
+});
+
+test("a project list of groups replaces the global list", async () => {
+  const config = await loadWithTempConfig(
+    LINKS,
+    '[[posting.groups]]\nname = "notes"\nnetworks = ["mastodon"]\n',
+  );
+
+  assert.deepEqual(config.posting.groups, { notes: ["mastodon"] });
+});
+
+test("a selection expands groups and replaces the default networks", async () => {
+  const paths = await tempConfigPaths();
+  await writeToml(paths.globalConfigPath, LINKS);
+  const load = (selection: string[]) =>
+    loadPosthasteConfig({
+      ...paths,
+      defaults: DEFAULTS,
+      knownNetworks: KNOWN_NETWORKS,
+      selection,
+    });
+
+  const config = await load(["mastodon", "links", "bluesky"]);
+  assert.deepEqual(config.posting.defaultNetworks, [
+    "mastodon",
+    "bluesky",
+    "reddit",
+  ]);
+  assert.equal(config.provenance["posting.default_networks"], "cli");
+  await assert.rejects(
+    load(["photos"]),
+    /Unknown network or group: photos\..*Configured groups: links\./u,
+  );
+});
+
+test("invalid groups are rejected", async () => {
+  for (const [toml, message] of [
+    ['name = "links"', /a group needs name and networks/u],
+    ['networks = ["bluesky"]', /a group needs name and networks/u],
+    ['name = "bluesky"\nnetworks = ["reddit"]', /is the name of a network/u],
+    [
+      'name = "My links"\nnetworks = ["reddit"]',
+      /groups\[0\]\.name: expected/u,
+    ],
+    ['name = "links"\nnetworks = []', /groups\[0\]\.networks: expected/u],
+    ['name = "links"\nnetworks = ["patreon"]', /networks\[0\]: expected/u],
+  ] as const) {
+    await assert.rejects(
+      loadWithTempConfig(`[[posting.groups]]\n${toml}\n`),
+      message,
+    );
+  }
+  await assert.rejects(loadWithTempConfig(LINKS + LINKS), /defined twice/u);
+});

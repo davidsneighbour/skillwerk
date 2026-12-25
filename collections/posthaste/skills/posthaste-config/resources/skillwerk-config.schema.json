@@ -53,6 +53,43 @@
           },
           "x-default": "every supported network that has its credentials",
           "x-override": "`--to`"
+        },
+        "groups": {
+          "description": "Named lists of networks. Each `[[posting.groups]]` entry has a `name`, such as `links`, and its `networks`. Use the name in place of a network: `--to links`. A later file replaces the whole list.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "Name of the group. It must not be the name of a network.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "x-expected": "a name with lowercase letters, digits, and hyphens that starts with a letter"
+              },
+              "networks": {
+                "description": "Networks that receive a post when you name the group.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "mastodon",
+                    "bluesky",
+                    "linkedin",
+                    "nostr",
+                    "reddit",
+                    "threads",
+                    "tumblr",
+                    "facebook",
+                    "instagram"
+                  ]
+                }
+              }
+            }
+          },
+          "x-expected": "an array of tables with `name` and `networks`",
+          "x-default": "none"
         }
       }
     },

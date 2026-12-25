@@ -17,9 +17,9 @@
       "review": {
         "reviewed_on": "2026-12-25",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "88cccb259aa2bd06e50c46bba4a95397e09c004d",
-        "reviewed_content_hash": "fde630d5a5665aeafcd08c85b83de181cf067b63ed933a892eec552f3faf457b",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #238."
+        "reviewed_commit": "d2980ec28b316c7838e848075487251b8a6a8221",
+        "reviewed_content_hash": "0636e0f771c51b50fde8ff6f36e2f34687391ddd02cd4becb052ce416e96e2d5",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #239."
       }
     },
     "idiolect/idiolect-voice": {
@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-25",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "88cccb259aa2bd06e50c46bba4a95397e09c004d",
-        "reviewed_content_hash": "bda715f549a74e9c82163fb55af4e75da8fab5b4d9ab672578806263d056072e",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #238."
+        "reviewed_commit": "d2980ec28b316c7838e848075487251b8a6a8221",
+        "reviewed_content_hash": "929377c58919c1b4bdf621eb1a35f46d5d765a2c60994ae3cd614da14db0c3a7",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #239."
       }
     },
     "patternbook/accessible-design": {
@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-25",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "88cccb259aa2bd06e50c46bba4a95397e09c004d",
-        "reviewed_content_hash": "125e4a0a5855e26462364b9cfebc602822ad72a4944101f82034c1f72a19cbf9",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #238."
+        "reviewed_commit": "d2980ec28b316c7838e848075487251b8a6a8221",
+        "reviewed_content_hash": "707deae2c7657e5e9957f1c7fc94319908f1bda5e7c181801b16e4032fd60a1d",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #239."
       }
     },
     "posthaste/structure": {

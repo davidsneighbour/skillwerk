@@ -61,6 +61,8 @@ export interface ResolvedPosthasteConfig {
   version: number;
   posting: {
     defaultNetworks: string[];
+    /** `[[posting.groups]]`: group name -> its networks. */
+    groups: Record<string, string[]>;
   };
   /** Absolute paths. */
   paths: {
@@ -123,6 +125,12 @@ export interface LoadPosthasteConfigOptions {
   environment?: Partial<PosthasteConfigDefaults>;
   cli?: Partial<PosthasteConfigDefaults>;
   knownNetworks?: readonly string[];
+  /**
+   * Networks and group names that the user selected, such as the `--to`
+   * argument. It replaces `posting.default_networks`; groups are expanded with
+   * the effective configuration.
+   */
+  selection?: readonly string[];
 }
 
 type PlainRecord = ConfigValues;
@@ -198,6 +206,16 @@ export async function loadPosthasteConfig(
   const { warnings } = loaded;
   const resolved = rawToResolvedConfig(merged, cwd);
 
+  if (options.selection && options.selection.length > 0) {
+    resolved.posting.defaultNetworks = expandNetworkSelection(
+      options.selection,
+      resolved.posting.groups,
+      options.knownNetworks ?? POSTHASTE_SHARED_NETWORKS,
+    );
+    provenance["posting.default_networks"] = "cli";
+    delete origins["posting.default_networks"];
+  }
+
   // Without global credentials, the default dotenv file is the project one.
   if (
     resolved.credentials.useGlobal !== true &&
@@ -236,6 +254,70 @@ export async function loadPosthasteConfig(
     origins,
     warnings,
   };
+}
+
+/** Split a `--to` value into network and group names. */
+export function parseNetworkSelection(value: string): string[] {
+  const names = value
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (names.length === 0) {
+    throw new Error("--to must name at least one network or group.");
+  }
+
+  return [...new Set(names)];
+}
+
+/** Replace each group name with its networks, without duplicates. */
+export function expandNetworkSelection(
+  selection: readonly string[],
+  groups: Record<string, string[]>,
+  knownNetworks: readonly string[],
+): string[] {
+  const networks = selection.flatMap((name) => {
+    if (knownNetworks.includes(name)) return [name];
+    const group = Object.hasOwn(groups, name) ? groups[name] : undefined;
+    if (group) return group;
+    throw new Error(
+      `Unknown network or group: ${name}. Supported networks here: ${knownNetworks.join(", ")}. Configured groups: ${Object.keys(groups).join(", ") || "none"}.`,
+    );
+  });
+
+  return [...new Set(networks)];
+}
+
+/** The schema checks the types; the names need checks across all entries. */
+function resolveGroups(value: unknown): Record<string, string[]> {
+  const groups: Record<string, string[]> = {};
+
+  for (const [index, entry] of (Array.isArray(value) ? value : []).entries()) {
+    const { name, networks } = asPlainRecord(entry);
+    const key = `posting.groups[${index}]`;
+
+    if (typeof name !== "string" || !Array.isArray(networks)) {
+      throw new Error(
+        `Invalid Posthaste config key ${key}: a group needs name and networks.`,
+      );
+    }
+    if (
+      name === "x" ||
+      (POSTHASTE_SHARED_NETWORKS as readonly string[]).includes(name)
+    ) {
+      throw new Error(
+        `Invalid Posthaste config key ${key}.name: ${name} is the name of a network.`,
+      );
+    }
+    if (Object.hasOwn(groups, name)) {
+      throw new Error(
+        `Invalid Posthaste config key ${key}.name: the group ${name} is defined twice.`,
+      );
+    }
+    groups[name] = networks.map(String);
+  }
+
+  return groups;
 }
 
 function defaultsToRaw(
@@ -311,6 +393,7 @@ function rawToResolvedConfig(raw: PlainRecord, cwd: string): ResolvedValues {
       defaultNetworks: Array.isArray(posting.default_networks)
         ? posting.default_networks.map(String)
         : [],
+      groups: resolveGroups(posting.groups),
     },
     paths: {
       dotenv:

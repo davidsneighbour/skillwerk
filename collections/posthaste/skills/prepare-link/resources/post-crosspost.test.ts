@@ -1896,3 +1896,60 @@ test("code and npm settings of a project do not reach Crosspost", async () => {
   assert.equal(token, "token=own");
   assert.match(args ?? "", /^--yes --package=@humanwhocodes\/crosspost@/u);
 });
+
+test("--to accepts a group in the publish, info, and posted-log scripts", async () => {
+  const box = await sandbox(`
+[posting]
+default_networks = ["mastodon"]
+
+[[posting.groups]]
+name = "links"
+networks = ["linkedin", "bluesky"]
+`);
+  const env = {
+    LINKEDIN_ACCESS_TOKEN: SECRET,
+    BLUESKY_HOST: "bsky.social",
+    BLUESKY_IDENTIFIER: "fixture.bsky.social",
+    BLUESKY_PASSWORD: "aaaa-aaaa-aaaa-aaaa",
+  };
+  const publish = run(
+    POST_CROSSPOST,
+    box,
+    ["--dry-run", "--message", "Hello", "--to", "links"],
+    env,
+  );
+  assert.equal(publish.status, 0, publish.stderr);
+  assert.match(publish.stdout, /Dry run for linkedin\./u);
+  assert.match(publish.stdout, /Dry run for bluesky\./u);
+  assert.doesNotMatch(publish.stdout, /Dry run for mastodon\./u);
+
+  const info = run(POST_CROSSPOST, box, ["--info"]);
+  const report = JSON.parse(info.stdout) as {
+    networkGroups: Record<string, string[]>;
+    effectiveDefaultNetworks: string[];
+  };
+  assert.deepEqual(report.networkGroups, { links: ["linkedin", "bluesky"] });
+  assert.deepEqual(report.effectiveDefaultNetworks, ["mastodon"]);
+
+  const log = run(CHECK_POSTED_LOG, box, [
+    "--url",
+    "https://example.com/post",
+    "--to",
+    "links,x",
+  ]);
+  assert.equal(log.status, 0, log.stderr);
+  assert.deepEqual(
+    (JSON.parse(log.stdout) as { missingNetworks: string[] }).missingNetworks,
+    ["linkedin", "bluesky", "x"],
+  );
+
+  const unknown = run(
+    POST_CROSSPOST,
+    box,
+    ["--dry-run", "--message", "Hello", "--to", "photos"],
+    env,
+  );
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /Unknown network or group: photos/u);
+  assert.doesNotMatch(unknown.stdout, /Dry run for/u);
+});
