@@ -18,7 +18,7 @@ function manifest() {
     canonicalUrl: "https://example.com/post/",
     content: {
       mastodon: {
-        file: ".posthaste/prepare-link/post.md",
+        file: ".posthaste/draft/post/post.md",
         text: "Long text https://example.com/post/",
         image: { source: "file", location: "post.jpg", data: IMAGE },
       },
@@ -36,7 +36,7 @@ test("buildApprovalManifest records hashes, networks, and alt text", () => {
     built.drafts.mastodon?.sha256,
     sha256Hex("Long text https://example.com/post/"),
   );
-  assert.equal(built.drafts.mastodon?.file, ".posthaste/prepare-link/post.md");
+  assert.equal(built.drafts.mastodon?.file, ".posthaste/draft/post/post.md");
   assert.equal(built.drafts.nostr?.file, undefined);
   assert.equal(built.images.mastodon?.sha256, sha256Hex(IMAGE));
   assert.equal(built.images.mastodon?.bytes, 4);

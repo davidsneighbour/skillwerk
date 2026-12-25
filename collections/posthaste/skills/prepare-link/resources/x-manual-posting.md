@@ -19,7 +19,7 @@ npm install -D twitter-text
 1. Check whether the existing draft (`<slug>.md`) already fits in 280 characters including the URL and hashtags. If it does not, write a short variant to:
 
    ```text
-   .posthaste/prepare-link/<slug>.twitter.md
+   .posthaste/draft/<slug>/<slug>.twitter.md
    ```
 
    Keep the `canonicalUrl` (or `finalUrl`) in the text itself — that is the only way an image preview can appear, since the intent link below cannot attach a local file. X only renders a card image if the linked page exposes its own `og:image`/`twitter:image` metadata; if the fetched metadata from step 1 had no `ogImage`, tell the user the tweet will be text-and-link only, with no image preview.
@@ -30,7 +30,7 @@ npm install -D twitter-text
 
    ```bash
    node "$POSTHASTE_RESOURCES/post-twitter-intent.ts" \
-     --message-file .posthaste/prepare-link/<slug>.twitter.md
+     --message-file .posthaste/draft/<slug>/<slug>.twitter.md
    ```
 
    This validates the message with X's own weighted-length algorithm (via the official `twitter-text` package), not a raw character count, and prints JSON with `intentUrl`, `characters` (raw), `weightedLength` (what X actually enforces), `maxChars` (280 by default), `detectedUrls` (every substring X will treat as a link, including accidental domain-like mentions), and `opened`. The script fails if `weightedLength` is over the limit and lists `detectedUrls` in the error so the cause is visible; shorten or reword the `.twitter.md` variant and rerun rather than truncating on its behalf or trusting a manual character count.
@@ -52,4 +52,4 @@ npm install -D twitter-text
      --post-url "https://x.com/<user>/status/<id>"
    ```
 
-   The helper accepts `x.com` and `twitter.com` links, stores the post as `https://x.com/<user>/status/<id>` with `manual: true`, and refuses a second record for the same article unless `--force` is given. It never publishes.
+   The helper accepts `x.com` and `twitter.com` links, stores the post as `https://x.com/<user>/status/<id>` with `manual: true`, and refuses a second record for the same article unless `--force` is given. It never publishes. Then move the folder of the post as described in "Move the posted folder" in SKILL.md.

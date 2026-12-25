@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "4.1.1"
+  version: "4.1.2"
   state: "experimental"
 ---
 
@@ -130,7 +130,7 @@ subreddit = "REDDIT_SUBREDDIT"
 
 The `[workspace]` table controls where Posthaste keeps its working material and whether that material may be committed:
 
-* `path`: the project workspace for drafts, images and image variants, metadata sidecars, approvals, and run records. Default `.posthaste`. The default starts at the project root, so every project has its own workspace. A relative path starts at the folder of the file that sets it, so set another workspace in the project configuration.
+* `path`: the project workspace for drafts, images and image variants, metadata sidecars, approvals, and run records. Default `.posthaste`. The default starts at the project root, so every project has its own workspace. A relative path starts at the folder of the file that sets it, so set another workspace in the project configuration. Each post has its own folder in the workspace: `draft/<slug>/`, then `posted/<yyyy-mm-dd>-<slug>/` after publication.
 * `commit`: whether workspace files may be committed. Default `false`. Even when it is `true`, commit workspace files only when the user explicitly asks for that commit.
 
 The `[networks.<network>.env]` table maps semantic credential/configuration names
@@ -368,7 +368,7 @@ Use this step in `init project`, and in `edit` when the user asks to change the 
    * The workspace does not exist: create the directory.
    * Git does not ignore it and commits are not allowed: add `<path>/` (with the trailing slash) to the project `.gitignore`. Show the line before you add it. Do not ignore `.posthaste.toml`; it holds non-secret configuration and stays tracked.
    * Git already tracks workspace files: explain that `git rm -r --cached -- <path>` removes them from the index and keeps the local files. Run it only after explicit confirmation, and do not commit the result unless the user asks.
-4. If drafts or a posted log exist in the old layout (`scratch/prepare-link/` or `scratch/posthaste/posted.jsonl`), list them and ask whether to move them into the workspace. Never move or delete them without confirmation. When the posted log moves, update `[paths].posted_log` in the same change, so the duplicate history stays connected.
+4. If drafts or a posted log exist in an old layout (`.posthaste/prepare-link/`, `scratch/prepare-link/`, or `scratch/posthaste/posted.jsonl`), list them and ask whether to move them. Put the files of each post in its own `draft/<slug>/` folder, or in `posted/<yyyy-mm-dd>-<slug>/` with the date of the first publication when the posted log has the article. Never move or delete them without confirmation. When the posted log moves, update `[paths].posted_log` in the same change, so the duplicate history stays connected.
 
 A project dotenv file inside the workspace, such as `.posthaste/.env`, is also ignored by Git. If the user wants project credentials there, set `[paths].dotenv` to that path.
 

@@ -390,7 +390,7 @@ Options:
   --threads-image-url <url>          Public HTTPS JPEG or PNG counterpart for Threads. Without a
                                      public URL, Threads gets a text post with a link card.
   --image-for <network>=<path>       Local image version for one network, for example
-                                     instagram=.posthaste/prepare-link/post.instagram.jpg.
+                                     instagram=.posthaste/draft/post/post.instagram.jpg.
                                      Repeat for more networks. Overrides --image and
                                      --image-url for that network. Make versions with
                                      prepare-image.ts.

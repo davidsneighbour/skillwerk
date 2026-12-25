@@ -15,11 +15,11 @@
     },
     "posthaste/posthaste": {
       "review": {
-        "reviewed_on": "2026-12-19",
+        "reviewed_on": "2026-12-25",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "2bf4353c82365539331749a3a137871d2e27855f",
-        "reviewed_content_hash": "a6a771084f34db49e13b3e981e9c3acf96214d91a2e81299be9c781826edee99",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-20; see #9."
+        "reviewed_commit": "88cccb259aa2bd06e50c46bba4a95397e09c004d",
+        "reviewed_content_hash": "fde630d5a5665aeafcd08c85b83de181cf067b63ed933a892eec552f3faf457b",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #238."
       }
     },
     "idiolect/idiolect-voice": {
@@ -33,11 +33,11 @@
     },
     "posthaste/posthaste-config": {
       "review": {
-        "reviewed_on": "2026-12-24",
+        "reviewed_on": "2026-12-25",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "4f2ca126f808b262e352add48b663985fa5e0626",
-        "reviewed_content_hash": "f6061637024c23d82c3d5378219427411601323947cd5820e8d9b14d0f5d2bad",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #237."
+        "reviewed_commit": "88cccb259aa2bd06e50c46bba4a95397e09c004d",
+        "reviewed_content_hash": "bda715f549a74e9c82163fb55af4e75da8fab5b4d9ab672578806263d056072e",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #238."
       }
     },
     "patternbook/accessible-design": {
@@ -501,11 +501,11 @@
     },
     "posthaste/prepare-link": {
       "review": {
-        "reviewed_on": "2026-12-24",
+        "reviewed_on": "2026-12-25",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "c04ba884ba949ea0cf1b6678b4c0c977a7844ff6",
-        "reviewed_content_hash": "1c58aa81904466436cfd1b9788e062dde7271b12e2882fa9e3a91d79aa50024c",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #236."
+        "reviewed_commit": "88cccb259aa2bd06e50c46bba4a95397e09c004d",
+        "reviewed_content_hash": "125e4a0a5855e26462364b9cfebc602822ad72a4944101f82034c1f72a19cbf9",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-25; see #238."
       }
     },
     "posthaste/structure": {

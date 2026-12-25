@@ -49,3 +49,5 @@ Patreon has no stable "new post" composer URL to store and reuse: clicking the P
       --url "<source URL>" --network patreon \
       --post-url "https://www.patreon.com/posts/<slug>-<id>"
     ```
+
+    Then move the folder of the post as described in "Move the posted folder" in SKILL.md.

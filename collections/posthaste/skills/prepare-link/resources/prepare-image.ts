@@ -83,8 +83,8 @@ a version for each network that needs one. The source file is never changed.
 
 Usage:
   node prepare-image.ts --input <image> --to instagram,bluesky
-  node prepare-image.ts --input <image> --to instagram --write --out-dir .posthaste/prepare-link --slug <slug>
-  node prepare-image.ts --approve --manifest .posthaste/prepare-link/<slug>.images.json --to instagram
+  node prepare-image.ts --input <image> --to instagram --write --out-dir .posthaste/draft/<slug> --slug <slug>
+  node prepare-image.ts --approve --manifest .posthaste/draft/<slug>/<slug>.images.json --to instagram
 
 Options:
   --input <path>          Local source image.

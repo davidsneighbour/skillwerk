@@ -134,6 +134,13 @@ Use `posthaste-config` to inspect, validate, initialise, or edit these files. Th
 
 Project setup creates a local workspace, `.posthaste/` by default, for drafts, images, metadata, approvals, and posting records, and adds it to `.gitignore` after confirmation. The `[workspace]` table sets its `path` and whether Posthaste may ever `commit` its files (default `false`). Even with `commit = true`, Posthaste commits workspace files only when you explicitly ask.
 
+Every post has its own folder with all its files. The folder moves when the post is published on the first network:
+
+```text
+.posthaste/draft/<slug>/
+.posthaste/posted/<yyyy-mm-dd>-<slug>/
+```
+
 Setup also asks where posting logs are stored. Project configuration defaults to project-local storage and suggests `.posthaste/posted.jsonl` for the posted log. Deleting the workspace also deletes the duplicate-tracking history. Global configuration defaults to the system-wide path `~/.local/share/posthaste-prepare-link/posted.jsonl`. Both scopes accept other paths. Relative paths resolve against the project root, so `check` warns about relative paths in global configuration. The `info` and `check` commands never ask questions.
 
 The global configuration can name a program that runs after each event in the posted log (`[hooks].after_event`), for example to give new posts to another tool. Hooks in a project configuration are ignored. See [the event hook](skills/posthaste-config/SKILL.md#event-hook).
@@ -152,7 +159,7 @@ It reports each selected network as ready, needing setup, needing reauthenticati
 
 ## Approval before publishing
 
-When you approve a post, `prepare-link` records what you approved in `.posthaste/prepare-link/<slug>.approval.json`: the text and image for each network as SHA-256 hashes, the alt text, and the article URL. When it publishes later, it checks these again first. If a draft or image changed in the meantime, nothing is published until you approve the new version. You can approve drafts for more networks than you publish to in one run; the others stay pending.
+When you approve a post, `prepare-link` records what you approved in `.posthaste/draft/<slug>/<slug>.approval.json`: the text and image for each network as SHA-256 hashes, the alt text, and the article URL. When it publishes later, it checks these again first. If a draft or image changed in the meantime, nothing is published until you approve the new version. You can approve drafts for more networks than you publish to in one run; the others stay pending.
 
 ## Networks
 

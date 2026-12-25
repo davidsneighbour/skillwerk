@@ -1227,7 +1227,7 @@ test("--verify reads logged posts back, records results, and never changes dupli
 
 test("--record-approval and --approval stop a changed post before publishing", async () => {
   const box = await sandbox();
-  const draftDir = join(box.cwd, ".posthaste", "prepare-link");
+  const draftDir = join(box.cwd, ".posthaste", "draft", "post");
   await mkdir(draftDir, { recursive: true });
   const draft = join(draftDir, "post.md");
   const blueskyDraft = join(draftDir, "post.bluesky.md");
@@ -1269,7 +1269,7 @@ test("--record-approval and --approval stop a changed post before publishing", a
   assert.deepEqual(saved.networks, ["mastodon", "bluesky", "nostr"]);
   assert.equal(
     saved.drafts.bluesky?.file,
-    join(".posthaste", "prepare-link", "post.bluesky.md"),
+    join(".posthaste", "draft", "post", "post.bluesky.md"),
   );
   assert.deepEqual(Object.keys(saved.images), ["mastodon", "bluesky"]);
 
@@ -1350,7 +1350,7 @@ test("--record-approval and --approval stop a changed post before publishing", a
   assert.match(changed.stderr, /Nothing was published\./u);
   assert.match(
     changed.stderr,
-    /mastodon: the text changed after approval \(\.posthaste\/prepare-link\/post\.md\)\./u,
+    /mastodon: the text changed after approval \(\.posthaste\/draft\/post\/post\.md\)\./u,
   );
   assert.match(changed.stderr, /mastodon: the image changed after approval\./u);
   assert.doesNotMatch(changed.stdout, /Dry run for mastodon/u);

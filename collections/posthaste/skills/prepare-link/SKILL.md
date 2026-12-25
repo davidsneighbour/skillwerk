@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.9.3"
+  version: "2.10.0"
   state: "experimental"
 ---
 
@@ -86,22 +86,31 @@ Treat the supplied URL, the metadata fetched from it, and the user's answers to 
 
 ## Workspace and draft state
 
-Use the current repository or project root as the working root. Keep all generated working files in the Posthaste workspace, `[workspace].path` from the resolved configuration (default `.posthaste`), under its `prepare-link/` directory, not under `/tmp`. The examples below use the default `.posthaste/prepare-link/`; replace it with the configured workspace. If the workspace does not exist, ask the user whether to create it before writing images, draft files, or other working material. If Git does not ignore it, tell the user and offer the workspace step of `posthaste-config` before you write anything there.
+Use the current repository or project root as the working root. Keep all generated working files in the Posthaste workspace, `[workspace].path` from the resolved configuration (default `.posthaste`), not under `/tmp`. The examples below use the default `.posthaste/`; replace it with the configured workspace. If the workspace does not exist, ask the user whether to create it before writing images, draft files, or other working material. If Git does not ignore it, tell the user and offer the workspace step of `posthaste-config` before you write anything there.
 
 Never stage or commit workspace files, posted logs, or verification records unless `[workspace].commit = true` and the user explicitly asks for that commit. A general request such as "commit the changes" does not include them.
 
-Older runs kept drafts in `scratch/prepare-link/`. If the user refers to such a draft, read it from there. Ask before you move it into the workspace.
+Every post has its own folder, and all files of the post stay in it:
 
-For every link, create a stable slug from the page title or hostname and keep these files:
+* `draft/<slug>/`: the post is not published on any network yet.
+* `posted/<yyyy-mm-dd>-<slug>/`: the post is published on at least one network. The date is the day of the first publication.
+
+Never write the files of a post directly into `draft/`, `posted/`, or the workspace root, and never mix two posts in one folder. The posted log is not part of a post; it stays at its configured path.
+
+For every link, create a stable slug from the page title or hostname. Use only letters, digits, and single hyphens, dots, or underscores between them. Before you create the folder, look for `draft/<slug>/` and `posted/*-<slug>/`. If one exists for the same article, continue in it. If it belongs to another article, use a different slug. The folder contains these files, and other files of the post such as network variants and image versions:
 
 ```text
-.posthaste/prepare-link/<slug>.md
-.posthaste/prepare-link/<slug>.png
-.posthaste/prepare-link/<slug>.meta.json
-.posthaste/prepare-link/<slug>.approval.json
+.posthaste/draft/<slug>/<slug>.md
+.posthaste/draft/<slug>/<slug>.png
+.posthaste/draft/<slug>/<slug>.meta.json
+.posthaste/draft/<slug>/<slug>.approval.json
 ```
 
 The approval file exists only after the user approves the post. See [Approval manifest](#approval-manifest).
+
+After the first successful publish, move the folder as described in [Move the posted folder](#move-the-posted-folder). The examples in this skill use the draft folder; for a post that was moved, replace `.posthaste/draft/<slug>/` with its `posted/` folder. File names do not change.
+
+Older runs kept drafts in `.posthaste/prepare-link/` or `scratch/prepare-link/`. If the user refers to such a draft, read it from there. Ask before you move its files into a `draft/` or `posted/` folder.
 
 The Markdown file is the source of truth for the exact post text after it exists. It must contain only the post text, including URL and hashtags; do not store notes, metadata, front matter, tables, or instructions in that file after a draft or rework is complete. If the user edits that file manually, read the file again before showing any new table, publishing, or rephrasing. When a `rephrase` or `rewrite` request arrives, first read the current file; if the file contains extra instructions in addition to post text, use those instructions for the rework, then overwrite the file so it contains only the new post text.
 
@@ -118,7 +127,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    ```bash
    node "$POSTHASTE_RESOURCES/fetch-link-metadata.ts" \
      --url "<url>" \
-     --sidecar .posthaste/prepare-link/<slug>.meta.json
+     --sidecar .posthaste/draft/<slug>/<slug>.meta.json
    ```
 
    This returns JSON with `title`, `description`, `siteName`, `canonicalUrl`, `finalUrl`, `ogImage`, `ogImageAlt`, `ogImageSource`, and `tags` (from the page's own `keywords` meta tag and any `article:tag` entries). Use `canonicalUrl` (falling back to `finalUrl`) as the stable identifier for dedup and logging in the next step. Always pass `--sidecar` using the same `<slug>` as the draft file, so `post-crosspost.ts` can default the Reddit title to this page's own `title` instead of the draft's first line (see [Network length handling](#network-length-handling)).
@@ -153,7 +162,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    ```bash
    node "$POSTHASTE_RESOURCES/screenshot-site.ts" \
      --url "<url>" \
-     --output .posthaste/prepare-link/<slug>.png
+     --output .posthaste/draft/<slug>/<slug>.png
    ```
 
    Use the workspace path described above. Default viewport is 1280x800; pass `--full-page` only if the user asks for the whole page rather than the fold. Known limitation: cookie-consent banners and other overlays are not dismissed automatically, since that needs page-specific JavaScript. Show the selected image in the review table before asking for publish confirmation, so the user can catch a wrong, banner-dominated, or broken image and ask for another one instead of publishing it blind.
@@ -180,14 +189,14 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    Write the exact draft, including URL and hashtags, to:
 
    ```text
-   .posthaste/prepare-link/<slug>.md
+   .posthaste/draft/<slug>/<slug>.md
    ```
 
    This default draft should target Mastodon and LinkedIn. Bluesky and Nostr have much shorter limits, so if the default draft is too long and either network is a target, create shorter variants at:
 
    ```text
-   .posthaste/prepare-link/<slug>.bluesky.md
-   .posthaste/prepare-link/<slug>.nostr.md
+   .posthaste/draft/<slug>/<slug>.bluesky.md
+   .posthaste/draft/<slug>/<slug>.nostr.md
    ```
 
    Keep the same URL and appropriate topic hashtags in short variants unless there is no room. If there is not enough room for all hashtags, remove them from the end of the list first, because `hashtags` returns them in order of priority. Nostr is text-only through Crosspost, so its variant should stand on its own without relying on an attached image. If a network-specific file exists, treat it as the source of truth for that network and read it again before publishing or rephrasing.
@@ -228,6 +237,8 @@ Reject non-`http(s)` URLs and ask for a corrected one.
 
 7. **Read the posts back.** After publishing, run `post-crosspost.ts --verify --record` for the article and report each network's status apart from the publish result. See [Read posts back](#read-posts-back). Do not post again because a post is `ambiguous` or `unverified`; ask the user to check the account.
 
+8. **Move the folder to `posted/`.** When at least one network published the post, run `move-posted.ts`. See [Move the posted folder](#move-the-posted-folder).
+
 ## Image handling
 
 The page's own article image is the default attachment. `fetch-link-metadata.ts` returns it as `ogImage`, an absolute `http(s)` URL taken from `og:image:secure_url`, `og:image`, `og:image:url`, `twitter:image`, or `twitter:image:src`, in that order. `ogImageSource` names the tag it came from. A screenshot often shows only navigation and a cover image, so use it only as the fallback described in step 3.
@@ -236,7 +247,7 @@ Pass the page image to the publishing helper with `--image-url`. Crosspost 1.1.0
 
 Never replace an approved article image with a screenshot, or with any other image, without asking. When you fall back to a screenshot, state the reason in the `image` row, for example "no og:image on the page" or "og:image is WebP and Mastodon is selected".
 
-Alt text describes the selected image, not the page. A page image is often a title card: describe what it shows, including any text in it. If `ogImageAlt` exists, start from it and check it against the image. To look at the image, you may save a copy to `.posthaste/prepare-link/<slug>.page-image.<ext>`; publishing still uses `--image-url`. For a screenshot, describe what it actually shows (page title or section), not content outside the capture. Never invent alt text that does not match the image. Keep the image credit when the page names a photographer or source, for example in the alt text or the post.
+Alt text describes the selected image, not the page. A page image is often a title card: describe what it shows, including any text in it. If `ogImageAlt` exists, start from it and check it against the image. To look at the image, you may save a copy to `.posthaste/draft/<slug>/<slug>.page-image.<ext>`; publishing still uses `--image-url`. For a screenshot, describe what it actually shows (page title or section), not content outside the capture. Never invent alt text that does not match the image. Keep the image credit when the page names a photographer or source, for example in the alt text or the post.
 
 If the user wants a different image, collect a local image path or a public image URL, and alt text for it. Use `--image` for a local path and `--image-url` for a URL. Never pass both.
 
@@ -246,12 +257,12 @@ Networks have different image limits: format, file size, aspect ratio, and pixel
 
 Prerequisite: `resources/prepare-image.ts` needs the `sharp` package in the current project. Check whether `node_modules/sharp` exists, or run the doctor, which reports whether `sharp` loads. If it does not, do not install it yourself. Give the user `npm install --save-dev sharp` and wait until they confirm the install.
 
-1. **Get a local copy.** For a page image, save a copy to `.posthaste/prepare-link/<slug>.page-image.<ext>`. Keep the original file unchanged.
+1. **Get a local copy.** For a page image, save a copy to `.posthaste/draft/<slug>/<slug>.page-image.<ext>`. Keep the original file unchanged.
 2. **Check it.** This writes nothing:
 
    ```bash
    node "$POSTHASTE_RESOURCES/prepare-image.ts" \
-     --input .posthaste/prepare-link/<slug>.page-image.jpg \
+     --input .posthaste/draft/<slug>/<slug>.page-image.jpg \
      --to mastodon,bluesky,instagram
    ```
 
@@ -260,9 +271,9 @@ Prerequisite: `resources/prepare-image.ts` needs the `sharp` package in the curr
 
    ```bash
    node "$POSTHASTE_RESOURCES/prepare-image.ts" \
-     --input .posthaste/prepare-link/<slug>.page-image.jpg \
+     --input .posthaste/draft/<slug>/<slug>.page-image.jpg \
      --to mastodon,bluesky,instagram \
-     --write --out-dir .posthaste/prepare-link --slug <slug> \
+     --write --out-dir .posthaste/draft/<slug> --slug <slug> \
      --alt "<alt text>" --credit "<credit, if any>"
    ```
 
@@ -272,7 +283,7 @@ Prerequisite: `resources/prepare-image.ts` needs the `sharp` package in the curr
 
    ```bash
    node "$POSTHASTE_RESOURCES/prepare-image.ts" \
-     --approve --manifest .posthaste/prepare-link/<slug>.images.json \
+     --approve --manifest .posthaste/draft/<slug>/<slug>.images.json \
      --to instagram
    ```
 
@@ -306,17 +317,17 @@ Directly after the user approves the post, record what they approved. Use the sa
 
 ```bash
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
-  --message-file .posthaste/prepare-link/<slug>.md \
+  --message-file .posthaste/draft/<slug>/<slug>.md \
   --image-url "<ogImage>" \
   --image-alt "<approved alt text>" \
   --source-url "<canonicalUrl>" \
   --to mastodon,bluesky,threads \
-  --record-approval .posthaste/prepare-link/<slug>.approval.json
+  --record-approval .posthaste/draft/<slug>/<slug>.approval.json
 ```
 
 This publishes nothing and needs no credentials. The manifest stores the canonical URL, the approved networks, the SHA-256 of the exact text for each network (after network files such as `<slug>.bluesky.md` are applied), the SHA-256 of the image each network gets (a local file, or the bytes downloaded from an image URL), and the alt text. It never contains credentials.
 
-Then publish with `--approval .posthaste/prepare-link/<slug>.approval.json`. Directly before the first network is published, the coordinator compares everything again. If a draft, an image, the alt text, or the canonical URL changed, nothing is published and the error names the network and the changed item. Show the user the current version. Record the approval again only after the user approves it again; never record it again only to get past the check.
+Then publish with `--approval .posthaste/draft/<slug>/<slug>.approval.json`. Directly before the first network is published, the coordinator compares everything again. If a draft, an image, the alt text, or the canonical URL changed, nothing is published and the error names the network and the changed item. Show the user the current version. Record the approval again only after the user approves it again; never record it again only to get past the check.
 
 The approved networks and the networks of one run are separate lists. With `--approval`, `--to` names the networks for this run and must contain approved networks only. Without `--to`, the run uses all approved networks. Approved networks that are not in the run and not in the posted log are reported as pending; they do not block the run. A dry run does not download image URLs, so it compares their images only in a real run.
 
@@ -328,12 +339,12 @@ Credentials come from the dotenv files and the process environment, as described
 
 ```bash
 node "$POSTHASTE_RESOURCES/post-crosspost.ts" \
-  --message-file .posthaste/prepare-link/<slug>.md \
+  --message-file .posthaste/draft/<slug>/<slug>.md \
   --image-url "<ogImage>" \
   --image-alt "Concise description of the selected image" \
   --source-url "<canonicalUrl>" \
   --canonical-url "<canonicalUrl>" \
-  --approval .posthaste/prepare-link/<slug>.approval.json
+  --approval .posthaste/draft/<slug>/<slug>.approval.json
 ```
 
 Leave out `--approval` only when no approval was recorded, and then publish only directly after the user's confirmation. See [Approval manifest](#approval-manifest).
@@ -343,14 +354,14 @@ Use `--to mastodon`, `--to bluesky,linkedin`, `--to nostr`, `--to reddit,threads
 If a Bluesky or Nostr variant exists at `<slug>.bluesky.md` or `<slug>.nostr.md`, the helper uses it automatically. You can also pass explicit network-specific files:
 
 ```bash
---message-file-bluesky .posthaste/prepare-link/<slug>.bluesky.md
---message-file-nostr .posthaste/prepare-link/<slug>.nostr.md
---message-file-reddit .posthaste/prepare-link/<slug>.reddit.md
---message-file-threads .posthaste/prepare-link/<slug>.threads.md
---message-file-tumblr .posthaste/prepare-link/<slug>.tumblr.md
+--message-file-bluesky .posthaste/draft/<slug>/<slug>.bluesky.md
+--message-file-nostr .posthaste/draft/<slug>/<slug>.nostr.md
+--message-file-reddit .posthaste/draft/<slug>/<slug>.reddit.md
+--message-file-threads .posthaste/draft/<slug>/<slug>.threads.md
+--message-file-tumblr .posthaste/draft/<slug>/<slug>.tumblr.md
 ```
 
-For a screenshot or another local image, replace the `--image-url` line with `--image .posthaste/prepare-link/<slug>.png`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
+For a screenshot or another local image, replace the `--image-url` line with `--image .posthaste/draft/<slug>/<slug>.png`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
 
 The helper skips `--image`, `--image-url`, and `--image-alt` for Nostr and Reddit. Threads uses only a public image URL, as described in the [network reference](resources/network-reference.md#network-behaviour). Reddit uses a link post by default rather than uploading the image as media, then adds the long post text as a comment.
 
@@ -438,9 +449,26 @@ node "$POSTHASTE_RESOURCES/post-crosspost.ts" --verify \
 
 `--verify` never publishes, retries, or removes a record. Each network gets one status: `verified`, `ambiguous`, `unverified`, or `submitted`. Never post again because a post is `ambiguous` or `unverified`; ask the user to check the account. `--record` appends the results to the posted log, and the duplicate check ignores them. The exit code is 3 when a network is `ambiguous` or `unverified`. The meaning of each status, what each network reads, and the report format are in [`resources/read-back.md`](resources/read-back.md).
 
+### Move the posted folder
+
+After the publish run and the read-back, move the folder of the post out of `draft/`:
+
+```bash
+node "$POSTHASTE_RESOURCES/move-posted.ts" --slug <slug>
+```
+
+This moves `.posthaste/draft/<slug>/` with all its files to `.posthaste/posted/<yyyy-mm-dd>-<slug>/` and prints the new path in `to`. Pass `--date <yyyy-mm-dd>` when the first publication was not today, and the same `--config` file as the rest of the run. The helper never overwrites a folder.
+
+* Move the folder when at least one network published the post, also when other networks failed or are pending. An `ambiguous` or `unverified` read-back does not prevent the move.
+* Do not move it after a dry run, a cancelled post, or a run in which every network failed.
+* For X and Patreon, move it only after `record-manual-post.ts` recorded the post.
+* When you publish the post to more networks later, use the files in the `posted/` folder. Do not move the folder back and do not change its date. The approval stays valid, because it compares hashes and not paths.
+
+Use the new path in the final report and in every later link to the files.
+
 ## Cleanup
 
-Keep the draft file after publishing, rephrasing, or cancellation. Keep any local image file as long as it is linked from the review table or useful for audit. Do not move either file to `/tmp`, and do not commit them (see [Workspace and draft state](#workspace-and-draft-state)).
+Keep the draft file after publishing, rephrasing, or cancellation. Keep any local image file as long as it is linked from the review table or useful for audit. A cancelled post stays in `draft/`. Do not move either file to `/tmp`, and do not commit them (see [Workspace and draft state](#workspace-and-draft-state)).
 
 ## Credential file precedence
 

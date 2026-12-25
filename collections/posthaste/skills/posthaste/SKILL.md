@@ -2,7 +2,7 @@
 name: posthaste
 description: Route the Posthaste social publishing skill set, show the Posthaste setup overview with `info`, and check system and project requirements with `doctor`. Use when the user wants to draft, adapt, review, publish, or configure social media workflows with Posthaste, asks what Posthaste is set up for (networks, profile links, OAuth callback URL), or asks whether the system meets the Posthaste requirements, especially when choosing between link preparation, hashtag generation, configuration management, and social network credential helper skills.
 metadata:
-  version: "2.1.2"
+  version: "2.1.3"
   state: "experimental"
 ---
 
@@ -125,6 +125,8 @@ When both queues have entries, ask whether to start with setup or with reauthent
 ## Workspace and commits
 
 Posthaste keeps drafts, images, metadata, approvals, posted logs, and verification records in the project workspace, by default `.posthaste/` in the project root. Setup adds the workspace to `.gitignore`. See `posthaste-config` for the `[workspace]` keys.
+
+Every post has its own folder with all its files: `draft/<slug>/` before publication and `posted/<yyyy-mm-dd>-<slug>/` after the first successful publish. `prepare-link` defines the layout and moves the folder.
 
 Never stage or commit workspace files unless `[workspace].commit = true` and the user explicitly asks for that commit. A general request such as "commit the changes" does not include workspace files. If the readiness check reports that Git does not ignore the workspace, or already tracks files in it, tell the user and ask before you change `.gitignore` or the Git index.
 

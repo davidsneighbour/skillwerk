@@ -16,6 +16,10 @@ The page's own article image is the default. `resources/prepare-image.ts` (needs
 
 After the user approves a post, `node resources/post-crosspost.ts --record-approval <slug>.approval.json` (with the same draft and image options) stores the SHA-256 of the text and image for each network, the alt text, and the canonical URL. A publish with `--approval <slug>.approval.json` checks all of it again directly before the first network and publishes nothing when something changed. `--to` then names the networks for this run; it must be a subset of the approved networks.
 
+## Workspace folders
+
+Every post has its own folder in the workspace: `draft/<slug>/` until it is published, then `posted/<yyyy-mm-dd>-<slug>/`. `node resources/move-posted.ts --slug <slug>` moves it after the first successful publish.
+
 ## Working networks
 
 * Mastodon through Crosspost
