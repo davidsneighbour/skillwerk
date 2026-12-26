@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.0.1](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv3.0.0...fettle%2Fv3.0.1) (2026-12-26)
+
+### Build
+
+* **deps-dev:** bump @biomejs/biome from 2.6.10 to 2.6.11 ([8fb064a](https://github.com/davidsneighbour/skillwerk/commit/8fb064a91e149e568427cbdc819ac0289cfd8fe1)), closes [#249](https://github.com/davidsneighbour/skillwerk/issues/249)
+
 ## [3.0.0](https://github.com/davidsneighbour/skillwerk/compare/fettle%2Fv2.3.2...fettle%2Fv3.0.0) (2026-12-24)
 
 ### ⚠ BREAKING CHANGES
