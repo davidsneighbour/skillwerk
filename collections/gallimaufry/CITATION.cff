@@ -5,12 +5,12 @@ authors:
     given-names: "Patrick"
     orcid: "https://orcid.org/0000-0001-6250-2135"
 title: "Gallimaufry"
-version: v3.0.0
-date-released: 2026-12-24
+version: v3.0.1
+date-released: 2026-12-26
 url: "https://github.com/davidsneighbour/gallimaufry"
 repository-code: "https://github.com/davidsneighbour/gallimaufry"
 license: "MIT"
-commit: cea16cf5b468e42207507825d7e25ef8b5041dbb
+commit: 577488cd3610c1da2b330ab3ae29c5ed6a770a3b
 keywords:
   - ai
   - skills
