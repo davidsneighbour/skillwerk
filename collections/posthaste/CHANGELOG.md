@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.3.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.2.0...posthaste%2Fv4.3.0) (2026-12-26)
+
+### Feat
+
+* **prepare-link:** publish to Discord through a webhook ([b32c8b3](https://github.com/davidsneighbour/skillwerk/commit/b32c8b39b3c1043b342834b8359d02a8db562c99)), closes [#251](https://github.com/davidsneighbour/skillwerk/issues/251)
+
+### Build
+
+* **deps-dev:** bump @biomejs/biome from 2.6.10 to 2.6.11 ([8fb064a](https://github.com/davidsneighbour/skillwerk/commit/8fb064a91e149e568427cbdc819ac0289cfd8fe1)), closes [#249](https://github.com/davidsneighbour/skillwerk/issues/249)
+
 ## [4.2.0](https://github.com/davidsneighbour/skillwerk/compare/posthaste%2Fv4.1.0...posthaste%2Fv4.2.0) (2026-12-25)
 
 ### Feat

@@ -5,12 +5,12 @@ authors:
     given-names: "Patrick"
     orcid: "https://orcid.org/0000-0001-6250-2135"
 title: "Posthaste"
-version: v4.2.0
-date-released: 2026-12-25
+version: v4.3.0
+date-released: 2026-12-26
 url: "https://github.com/davidsneighbour/posthaste"
 repository-code: "https://github.com/davidsneighbour/posthaste"
 license: "MIT"
-commit: f6a7cec88dffad8a7376498dfae6bc3eab759719
+commit: be989201177dd4ac0df299b45dbafec83d825404
 keywords:
   - ai
   - skills
