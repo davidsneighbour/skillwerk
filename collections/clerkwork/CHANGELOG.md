@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.6.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.5.0...clerkwork%2Fv3.6.0) (2026-12-26)
+
+### Feat
+
+* **dependency-maintenance:** check all GitHub security sources ([fb64787](https://github.com/davidsneighbour/skillwerk/commit/fb64787d8f02b334744292c4ebc875fb3e5e8fde)), closes [#252](https://github.com/davidsneighbour/skillwerk/issues/252)
+
 ## [3.5.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.4.0...clerkwork%2Fv3.5.0) (2026-12-24)
 
 ### Feat
