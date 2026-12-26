@@ -1,8 +1,8 @@
 ---
 name: dependency-maintenance
-description: Safely maintain npm dependencies in a single-package repository or npm monorepo. Use when asked to inspect outdated packages, update dependency ranges and lockfiles, assess or fix npm audit findings, check Dependabot alerts and dependency PRs, update compatible package groups, track unresolved vulnerabilities in GitHub issues, and validate, commit, and push a complete maintenance run while preserving unrelated work.
+description: Safely maintain npm dependencies in a single-package repository or npm monorepo. Use when asked to inspect outdated packages, update dependency ranges and lockfiles, assess or fix npm audit findings, check Dependabot alerts and dependency PRs, review GitHub malware, code scanning, secret scanning, and repository advisory findings, update compatible package groups, track unresolved vulnerabilities in GitHub issues, and validate, commit, and push a complete maintenance run while preserving unrelated work.
 metadata:
-  version: "1.1.2"
+  version: "1.2.0"
   state: "experimental"
 ---
 
@@ -14,17 +14,18 @@ Maintain npm dependencies without mixing unrelated work into the update.
 
 ## Invocation contract
 
-`foreman packages` requests a complete maintenance run: inspect updates and GitHub state, apply safe patch and minor updates and vulnerability fixes, validate, commit scoped changes, push, verify CI, recheck security findings, create or reuse follow-up issues, and review remaining dependency or versioning PRs. This invocation authorises those actions in the current repository. It does not authorise major upgrades, forced audit fixes, alert dismissal, PR merges, or PR closure. `foreman packages latest` also authorises major upgrades, subject to compatibility and validation.
+`foreman packages` requests a complete maintenance run: inspect updates and GitHub state, apply safe patch and minor updates and vulnerability fixes, fix small code scanning findings, repair a missing secret guard, validate, commit scoped changes, push, verify CI, start new security scans where possible, recheck security findings, create or reuse follow-up issues, and review remaining dependency or versioning PRs. This invocation authorises those actions in the current repository. It does not authorise major upgrades, major code changes, Git history rewrites, forced audit fixes, alert dismissal, PR merges, or PR closure. `foreman packages latest` also authorises major upgrades, subject to compatibility and validation.
 
-Inspection-only wording such as `foreman packages check` means inspect and report without installing, editing, committing, pushing, or creating issues. For inspection-only runs, read local state, audit results, available updates, GitHub alerts, issues, and PRs, then report proposed work. Skip stashing, synchronisation, upgrades, installation, audit fixes, and all remote mutations. Direct skill calls follow the user's requested scope. Repository instructions take precedence over these defaults.
+Inspection-only wording such as `foreman packages check` means inspect and report without installing, editing, committing, pushing, or creating issues. For inspection-only runs, read local state, audit results, available updates, all GitHub security sources, issues, and PRs, then report proposed work. Skip stashing, synchronisation, upgrades, installation, audit fixes, and all remote mutations. Direct skill calls follow the user's requested scope. Repository instructions take precedence over these defaults.
 
 ## Boundaries
 
 * Work only in the current repository.
 * Support npm projects only. Stop on pnpm, Yarn, Bun, or ambiguous package-manager state unless the user explicitly asks to adapt the workflow.
 * Preserve unrelated tracked and untracked work.
-* Do not make unrelated source, formatting, or refactoring changes.
-* Do not install maintenance tooling as a project dependency.
+* Do not make unrelated source, formatting, or refactoring changes. Small code scanning fixes are in scope on a complete run, in dedicated commits.
+* Do not install maintenance tooling as a project dependency. The packages of the required secret guard are the only exception.
+* Treat an open secret scanning alert as a blocker. Do not commit or push until the user decides what to do, and never rewrite history or force-push without explicit approval for that action.
 * Do not use `npm audit fix --force` without explicit approval.
 * Do not treat a generic "update dependencies" request as approval for major upgrades.
 * Do not merge, rebase, use plain `git pull`, dismiss alerts, or merge or close PRs without explicit authorisation.
@@ -50,7 +51,13 @@ validation_commands: <command and result list>
 commit_created: yes / no
 commit_hash: <hash or none>
 update_groups: <members, target versions, and compatibility evidence>
-github_security: checked / unavailable / pending
+malware_alerts: <count, disabled, unavailable, or pending>
+dependabot_alerts: <count, disabled, unavailable, or pending>
+code_scanning_alerts: <count, disabled, unavailable, or pending>
+secret_scanning_alerts: <count, disabled, unavailable, or pending>
+unpublished_advisories: <count, disabled, or unavailable>
+secret_guard: verified / repaired / missing / incomplete
+scans_started: <scan, run URL, and commit, or none>
 follow_up_issues: <created or reused URLs>
 push_result: pushed / failed / skipped
 ci_result: passed / failed / pending / unavailable / not configured
@@ -160,17 +167,20 @@ git status --branch --short
 
 Capture an initial `npm audit --json` result before changing dependencies so the final comparison has a local baseline. Store temporary output outside the repository, and distinguish findings from command or registry errors.
 
-For complete and inspection-only runs, identify the repository from its remote and verify access with `gh repo view --json nameWithOwner,url,defaultBranchRef`. Use the actual `OWNER/REPO` in commands. Fetch every page of open Dependabot alerts:
+For complete and inspection-only runs, identify the repository from its remote and verify access with `gh repo view --json nameWithOwner,url,defaultBranchRef`. Use the actual `OWNER/REPO` in commands. Read [the GitHub security checks](references/github-security.md), then check all five sources with its commands: malware, Dependabot, code scanning, secret scanning, and unpublished repository advisories. Check the secret guard as described there.
+
+Stop before any installation or update when there is an open malware alert, and before any commit or push when there is an open secret scanning alert. Report the alert and ask the user what to do.
+
+Then read the existing work:
 
 ```bash
-gh api --paginate 'repos/OWNER/REPO/dependabot/alerts?state=open&per_page=100'
 gh issue list --repo OWNER/REPO --state open --limit 100 --json number,title,body,labels,url
 gh pr list --repo OWNER/REPO --state open --limit 100 --json number,title,body,author,baseRefName,headRefName,url
 ```
 
 Paginate issues and PRs when the limit is reached. Inspect dependency and versioning PRs by their changed files and bodies, including human-authored PRs; do not rely only on bot authors or labels. Read relevant PR diffs and checks without checking out or merging their branches. Distinguish package updates from release-only version bumps, and avoid duplicating work already in progress.
 
-Record advisory identifiers, alert URLs, affected manifests, vulnerable ranges, patched versions, and runtime or development scope. Correlate npm audit and Dependabot findings by advisory and dependency path; neither source replaces the other. Authentication failures, disabled alerts, and insufficient permissions mean unavailable, never zero findings. Continue independent local maintenance when safe, and report the missing GitHub coverage.
+Record advisory identifiers, alert URLs, affected manifests, vulnerable ranges, patched versions, and runtime or development scope. Correlate npm audit and Dependabot findings by advisory and dependency path; neither source replaces the other. Authentication failures, disabled features, and insufficient permissions mean unavailable, never zero findings. Continue independent local maintenance when safe, and report the missing GitHub coverage.
 
 Use [GitHub's Dependabot alerts API documentation](https://docs.github.com/en/rest/dependabot/alerts) when response fields or permissions need verification.
 
@@ -314,14 +324,16 @@ git diff -- '**/package.json' '**/package-lock.json' '**/npm-shrinkwrap.json'
 
 Ensure no temporary audit artifacts or unrelated files are included.
 
+Do not commit while a secret scanning alert is open without a decision from the user. Commit dependency updates, each code scanning fix, and secret guard repairs separately, with only the files that belong to each change. Validate each change before its commit.
+
 Follow repository issue-reference rules, including any package-upgrade exemption. For maintenance that needs an issue, reuse or create the issue before committing and include the required `Refs` or `Closes` footer. Do not close an unresolved vulnerability issue through a partial fix.
 
 If a commit is authorized and validation passed:
 
-1. Build the exact list of intended changed dependency files.
+1. Build the exact list of intended files for this commit.
 2. Stage those paths explicitly with `git add -- <paths>`.
 3. Inspect `git diff --cached --stat` and `git diff --cached --check`.
-4. Commit with a Conventional Commit subject:
+4. Commit with a Conventional Commit subject. For dependency updates, use:
 
 ```text
 build(deps): update dependencies
@@ -348,7 +360,7 @@ For a complete run, inspect outgoing commits before pushing. Push only the autho
 
 For a successful push, record the full commit SHA and stable GitHub URL. Query workflow runs for that exact SHA with `gh run list --repo OWNER/REPO --commit SHA --json databaseId,headSha,status,conclusion,url`. Inspect failures with `gh run view RUN_ID --repo OWNER/REPO --log-failed`. Do not use an older passing run as evidence. Poll with short waits for up to ten minutes, keeping the user informed; report pending or unavailable when the result cannot be established. No matching runs means not configured or pending, not passed. Repair update-related failures within scope, validate, commit, push, and verify again; stop and report if repair requires an unapproved migration or remains blocked.
 
-Rerun `npm audit --json` and refresh Dependabot alerts after the push. Compare them with the initial findings and the pushed manifests and lockfile. GitHub scanning may lag: report a locally verified fix with remote confirmation pending when appropriate, and do not claim that an open alert has closed. Do not poll indefinitely or dismiss alerts to make the report clean.
+After the push, start new scans where GitHub supports it, as described in [the GitHub security checks](references/github-security.md#start-new-scans). When nothing was pushed, start them for the current remote commit. Only then rerun `npm audit --json`, read all five GitHub security sources again, and decide what is still open. Compare the results with the initial findings and the pushed commit. GitHub scanning may lag: report a locally verified fix with remote confirmation pending when appropriate, and do not claim that an open alert has closed. Do not poll indefinitely or dismiss alerts to make the report clean.
 
 ### 12. Track unresolved findings and review remaining pull requests
 
@@ -374,7 +386,10 @@ Report:
 * unrelated files left untouched
 * grouped update decisions and compatibility evidence
 * push and CI results for the exact commit
-* final npm audit and Dependabot results, including pending or unavailable checks
+* final npm audit result, and one result for each of malware, Dependabot, code scanning, secret scanning, and unpublished advisories, including disabled, pending, or unavailable checks
+* code scanning fixes with their commits, and larger findings that need a decision
+* secret guard state and how it was verified
+* scans that were started, and the commit that they checked
 * created or reused issue URLs and unresolved blockers
 * remaining dependency and versioning PR URLs, dispositions, and recommended actions
 * manual follow-up recommendations

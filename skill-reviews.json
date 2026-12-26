@@ -213,11 +213,11 @@
     },
     "clerkwork/coadjutor": {
       "review": {
-        "reviewed_on": "2026-12-24",
+        "reviewed_on": "2026-12-26",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "019579d2b044d6bac61df4d1b33bab7021dba827",
-        "reviewed_content_hash": "2bd40cbc7bb32cfc8a739f0d7c46a197e5e16d09d048047192750f29231fc47a",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-24; see #223."
+        "reviewed_commit": "59411ed24acc5a74b94606e01a0e4e230f8e1921",
+        "reviewed_content_hash": "34b9dc5a7852dcf97251754bbd246f32a6b637741caca8ff330b0eff1e1962ac",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-27; see #252."
       }
     },
     "apparatus/web-screenshot": {
@@ -267,11 +267,11 @@
     },
     "clerkwork/dependency-maintenance": {
       "review": {
-        "reviewed_on": "2026-12-08",
+        "reviewed_on": "2026-12-26",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "1644d87dc3feac383f53aa1ee6b70e345d6dc3b9",
-        "reviewed_content_hash": "026fed931438a26517c132155b19e79f9a0037cf3032bd2f8875f2096d86f6c0",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
+        "reviewed_commit": "59411ed24acc5a74b94606e01a0e4e230f8e1921",
+        "reviewed_content_hash": "ff240b0bdff3441256a93f2aa914235bac17c206f29c932e10599944a3f813e4",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-27; see #252."
       }
     },
     "clerkwork/dnbhq-configs": {
