@@ -66,12 +66,7 @@ export interface Publication {
 }
 
 export type FailureCode =
-  | "auth"
-  | "rate-limit"
-  | "network"
-  | "validation"
-  | "rejected"
-  | "unknown";
+  "auth" | "rate-limit" | "network" | "validation" | "rejected" | "unknown";
 
 /** One activity event, schema version 1. */
 export interface ActivityEvent {

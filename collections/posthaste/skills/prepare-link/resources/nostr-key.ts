@@ -65,8 +65,7 @@ export function decodeBech32(
 }
 
 export type NostrKeyCheck =
-  | { ok: true; hex: string }
-  | { ok: false; error: string };
+  { ok: true; hex: string } | { ok: false; error: string };
 
 /** Accept a private key as 64 hex characters or as nsec1, in the valid range. */
 export function checkNostrPrivateKey(value: string): NostrKeyCheck {

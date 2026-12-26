@@ -65,11 +65,7 @@ export interface FettleEvent {
 export type FindingStatus = "open" | "resolved" | "invalid";
 /** `review` marks findings that an agent recorded after a contextual review. */
 export type FindingSource =
-  | "observer"
-  | "inspector"
-  | "steward"
-  | "review"
-  | "manual";
+  "observer" | "inspector" | "steward" | "review" | "manual";
 
 export interface FindingChange {
   at: string;

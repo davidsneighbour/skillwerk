@@ -2,7 +2,7 @@
 name: post-into-void
 description: Prepare and publish a casual Mastodon post from text supplied with the request or collected through questions, without using the current AI session as source material. Use for `/post-into-void`, short status updates, spontaneous thoughts, and other posts that may need optional rewriting, hashtags, or an image before explicit publishing confirmation.
 metadata:
-  version: "2.0.2"
+  version: "2.0.3"
   state: "experimental"
 ---
 

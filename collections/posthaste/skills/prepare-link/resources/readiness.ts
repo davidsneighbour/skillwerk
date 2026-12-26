@@ -9,11 +9,7 @@ export const CROSSPOST_PACKAGE = "@humanwhocodes/crosspost@^1.1.0";
 
 /** What a network needs before it can publish. */
 export type ReadinessStatus =
-  | "ready"
-  | "needs_setup"
-  | "needs_reauth"
-  | "check_failed"
-  | "disabled";
+  "ready" | "needs_setup" | "needs_reauth" | "check_failed" | "disabled";
 
 export type ExpiryState = "none" | "valid" | "expiring" | "expired" | "invalid";
 

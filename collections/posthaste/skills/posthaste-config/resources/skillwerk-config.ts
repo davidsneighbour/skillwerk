@@ -10,12 +10,7 @@ import { fileURLToPath } from "node:url";
 
 /** Layers from lowest to highest precedence. `project` is the local folder. */
 export type ConfigSource =
-  | "default"
-  | "global"
-  | "project"
-  | "explicit"
-  | "environment"
-  | "cli";
+  "default" | "global" | "project" | "explicit" | "environment" | "cli";
 
 export type ConfigValues = Record<string, unknown>;
 
