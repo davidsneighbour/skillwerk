@@ -118,6 +118,16 @@ export const IMAGE_RULES: Record<string, ImageRule> = {
     notes:
       "JPEG only, up to 8 MB, aspect ratio 4:5 to 1.91:1. Needs a public HTTPS copy of the exact approved file.",
   },
+  discord: {
+    network: "discord",
+    formats: ["jpeg", "png", "gif", "webp"],
+    maxBytes: 20 * 1024 * 1024,
+    helperAttachesImages: true,
+    verified: true,
+    sources: ["https://docs.discord.com/developers/reference#uploading-files"],
+    notes:
+      "Default upload limit 20 MiB for each file. Checked on 2026-12-26. A message with an image has no link preview.",
+  },
 };
 
 export interface ImageFacts {

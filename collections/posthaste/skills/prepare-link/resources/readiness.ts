@@ -85,6 +85,9 @@ const SETUP_ACTIONS: Record<string, string[]> = {
   instagram: [
     "Follow parts 1 to 4 of the prepare-link guide resources/network-setup/meta.md: link the Instagram professional account to the Page, then copy the Page access token, Page ID, and Instagram account ID into the dotenv file.",
   ],
+  discord: [
+    "Follow the prepare-link guide resources/network-setup/discord.md: create a webhook for the channel, then copy its URL into the dotenv file.",
+  ],
 };
 
 const REAUTH_ACTIONS: Record<string, string[]> = {
@@ -105,6 +108,9 @@ const REAUTH_ACTIONS: Record<string, string[]> = {
   ],
   instagram: [
     "Get a new Page access token: repeat part 3 of the prepare-link guide resources/network-setup/meta.md from step 3.",
+  ],
+  discord: [
+    "Create a new webhook for the channel and replace the stored URL (prepare-link guide resources/network-setup/discord.md).",
   ],
 };
 

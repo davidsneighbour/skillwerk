@@ -29,6 +29,7 @@ Every post has its own folder in the workspace: `draft/<slug>/` until it is publ
 * Reddit through `resources/post-reddit.ts`
 * Threads through `resources/post-threads.ts`
 * Tumblr through `resources/post-tumblr.ts`
+* Discord (one channel through a webhook) through `resources/post-discord.ts`
 
 Reddit uses:
 

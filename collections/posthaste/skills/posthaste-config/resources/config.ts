@@ -25,6 +25,7 @@ export const POSTHASTE_SHARED_NETWORKS = [
   "tumblr",
   "facebook",
   "instagram",
+  "discord",
   "patreon",
 ] as const;
 

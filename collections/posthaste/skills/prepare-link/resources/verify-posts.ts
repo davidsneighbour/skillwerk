@@ -10,10 +10,13 @@
  * - Facebook GET /{post-id}?fields=permalink_url,message,from and /attachments
  * - Instagram GET /{media-id}?fields=caption,media_type,permalink,owner,alt_text
  * - Nostr REQ by event ID on the relays
+ * Checked on 2026-12-26:
+ * - Discord GET /webhooks/{id}/{token}/messages/{message}
  */
 // cspell:ignore EOSE nsec unshimmed Bech rkey selftext
 import { createECDH } from "node:crypto";
 import { type RelayConnect, requiredRedditScopes } from "./credential-check.ts";
+import { DISCORD_HEADERS, parseWebhookUrl } from "./discord-api.ts";
 import { graphBase } from "./meta-api.ts";
 import { checkNostrPrivateKey, decodeBech32 } from "./nostr-key.ts";
 import {
@@ -580,6 +583,42 @@ const nostr: Reader = async ({ record, articleUrls, credentials, connect }) => {
   };
 };
 
+const discord: Reader = async ({
+  record,
+  articleUrls,
+  credentials,
+  request,
+}) => {
+  const webhook = parseWebhookUrl(credentials.webhook_url ?? "");
+  const id = record.id ?? lastNumber(record.url);
+  if (!webhook || !id) throw new ReadError("no message ID or webhook URL");
+  const init = { headers: DISCORD_HEADERS };
+  // A deleted webhook also answers 404, so check it before the message.
+  if ((await getJson(request, webhook.endpoint, init)) === NOT_FOUND)
+    throw new ReadError("the webhook does not exist any more");
+  const message = await getJson(
+    request,
+    `${webhook.endpoint}/messages/${encodeURIComponent(id)}`,
+    init,
+  );
+  if (message === NOT_FOUND) return NOT_FOUND;
+  const images = (
+    (message.attachments as {
+      content_type?: string;
+      description?: string;
+    }[]) ?? []
+  ).filter((item) => item.content_type?.startsWith("image/"));
+  return {
+    account:
+      message.webhook_id === undefined
+        ? undefined
+        : message.webhook_id === webhook.id,
+    link: containsArticle(articleUrls, message.content),
+    images: images.length,
+    imagesWithoutAlt: images.filter((item) => !item.description?.trim()).length,
+  };
+};
+
 const READERS: Record<string, Reader> = {
   mastodon,
   bluesky,
@@ -589,6 +628,7 @@ const READERS: Record<string, Reader> = {
   facebook,
   instagram,
   nostr,
+  discord,
 };
 
 const NO_READ_BACK: Record<string, string> = {

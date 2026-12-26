@@ -2,7 +2,7 @@
 name: prepare-link
 description: Take a URL, pull its title/description/tags and the page's own article image (og:image, falling back to a screenshot), and draft a social post in Patrick's voice with topic hashtags derived from the linked page. Publishes through @humanwhocodes/crosspost or direct platform APIs only after explicit confirmation, attaches the selected image on networks that support images, and keeps a durable per-network log of what has already been posted so the same link is never reposted to the same network by accident. Use for `/prepare-link`, "post this link", "share this article", or "make a post about this page".
 metadata:
-  version: "2.11.1"
+  version: "2.12.0"
   state: "experimental"
 ---
 
@@ -58,7 +58,7 @@ The doctor checks the whole system, not only the networks: Node.js, npx, Crosspo
 
 ## Supported networks
 
-This skill publishes through Crosspost to `mastodon`, `bluesky`, `linkedin`, and `nostr`, and through direct platform APIs to `reddit`, `threads`, `tumblr`, `facebook` (Facebook Page), and `instagram` (professional account linked to that Page). Nostr and Reddit posts get no image. Threads gets an image only from a public HTTPS URL. What each network does with text, links, and images, and which script implements it, is in [`resources/network-reference.md`](resources/network-reference.md#network-behaviour).
+This skill publishes through Crosspost to `mastodon`, `bluesky`, `linkedin`, and `nostr`, and through direct platform APIs to `reddit`, `threads`, `tumblr`, `facebook` (Facebook Page), `instagram` (professional account linked to that Page), and `discord` (one channel through a webhook). Nostr and Reddit posts get no image. Threads gets an image only from a public HTTPS URL. What each network does with text, links, and images, and which script implements it, is in [`resources/network-reference.md`](resources/network-reference.md#network-behaviour).
 
 X (Twitter) and Patreon are never part of the default `post` command, the multi-network confirmation table, or the default posted-log dedup checks. Start them only when the user explicitly names them. See [X (Twitter) manual posting](#x-twitter-manual-posting) and [Patreon browser-assisted posting](#patreon-browser-assisted-posting).
 
@@ -238,6 +238,7 @@ Reject non-`http(s)` URLs and ask for a corrected one.
    post to nostr
    post to reddit
    post to threads tumblr
+   post to discord
    cancel
    ```
 
@@ -367,6 +368,7 @@ If a Bluesky or Nostr variant exists at `<slug>.bluesky.md` or `<slug>.nostr.md`
 --message-file-reddit .posthaste/draft/<slug>/<slug>.reddit.md
 --message-file-threads .posthaste/draft/<slug>/<slug>.threads.md
 --message-file-tumblr .posthaste/draft/<slug>/<slug>.tumblr.md
+--message-file-discord .posthaste/draft/<slug>/<slug>.discord.md
 ```
 
 For a screenshot or another local image, replace the `--image-url` line with `--image .posthaste/draft/<slug>/<slug>.png`. The helper rejects `--image` together with `--image-url`, requires `--image-alt` for both, and pins `@humanwhocodes/crosspost@^1.1.0` so that npx does not reuse an older cached release without `--image-url`.
@@ -396,6 +398,7 @@ Use these default limits when preparing and checking drafts:
 | `tumblr` | 4096 conservative helper limit | `<slug>.tumblr.md` when needed |
 | `facebook` | 3000 conservative helper limit | `<slug>.facebook.md` when needed |
 | `instagram` | 2200 | `<slug>.instagram.md` when needed |
+| `discord` | 2000 | `<slug>.discord.md` when needed |
 
 The helper enforces these limits before publishing. If the main draft is too long for Bluesky, Nostr, Threads, or Tumblr, create or ask the user to edit the matching network-specific file before posting there.
 
@@ -442,6 +445,7 @@ Published:
 - reddit: <URL>
 - threads: <URL or unknown>
 - tumblr: <URL>
+- discord: <URL or unknown>
 ```
 
 If no URL can be extracted for a network, report `unknown`; the post is still logged for that network, so a duplicate check will still work.

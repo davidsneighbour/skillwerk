@@ -35,9 +35,9 @@
       "review": {
         "reviewed_on": "2026-12-26",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "e16b01de23861052f9800aa716c664c2ae05be87",
-        "reviewed_content_hash": "205a7502c91ce27ab13e0c10e3d8a6a137a7e80f5ee55317e16e1f798b127d0c",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-26; see #249."
+        "reviewed_commit": "8fb064a91e149e568427cbdc819ac0289cfd8fe1",
+        "reviewed_content_hash": "09dcc4b8b0a670cbe8e5fc8a27ec9e63c442dacf2ca490f45f97ec9b60fe1be7",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-26; see #251."
       }
     },
     "patternbook/accessible-design": {
@@ -503,9 +503,9 @@
       "review": {
         "reviewed_on": "2026-12-26",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "e16b01de23861052f9800aa716c664c2ae05be87",
-        "reviewed_content_hash": "377d4ae1a2660cfcd75632ee8b32626d9ad9c701e177203d676ead93ce3cf4b5",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-26; see #249."
+        "reviewed_commit": "8fb064a91e149e568427cbdc819ac0289cfd8fe1",
+        "reviewed_content_hash": "0af8c42f3fe6a91bae9967f9c738a194f7130241962d3038619cc1c00d5ba461",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-26; see #251."
       }
     },
     "posthaste/structure": {

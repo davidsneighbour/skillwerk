@@ -114,6 +114,8 @@ export function profileLink(
       return missing("LinkedIn stores only an access token.");
     case "nostr":
       return missing("Nostr stores only a private key and relays.");
+    case "discord":
+      return missing("Discord stores only a webhook URL.");
     default:
       return missing(`No profile rule exists for ${network}.`);
   }

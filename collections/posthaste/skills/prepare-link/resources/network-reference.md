@@ -19,6 +19,7 @@ The coordinator validates every selected target before publishing, including dur
 | `NOSTR_RELAYS` | Comma-separated `wss://` relay URLs, no quotes around each relay. | Write `wss://a.example,wss://b.example`, not `"wss://a.example","wss://b.example"`. |
 | `REDDIT_SUBREDDIT` | Name without `r/` or `/r/`. | Remove the prefix. |
 | `TUMBLR_BLOG_IDENTIFIER` | Blog name or host without a scheme or path. | Remove `https://` and any path. |
+| `DISCORD_WEBHOOK_URL` | Complete URL `https://discord.com/api/webhooks/<id>/<token>`, without a query. | Use **Copy Webhook URL** in the server settings again. |
 
 Run `node "$POSTHASTE_RESOURCES/post-crosspost.ts" --check --to mastodon,bluesky` to test access without posting; `--preflight` is an alias. No message is required. This performs Bluesky server discovery and session authentication, Mastodon credential verification, LinkedIn person lookup, Reddit account lookup (refreshing a token in memory when needed), Threads account lookup, and Tumblr owned-blog access checks. HTTP requests have a 15-second timeout and refuse redirects. All selected checks are attempted, and failures are reported together. Nostr checks the signing key offline (hex or `nsec1`, with checksum and range) and reads one event from each relay without signing. It passes when at least one relay can be read, because Crosspost succeeds when at least one relay accepts the post, and it warns about each other relay by host name: connection failed, no answer, refused, or "requires authentication" (NIP-42). It fails only when no relay can be read, and then names the cause for each relay. It cannot prove that a relay will accept a signed event.
 
@@ -43,6 +44,8 @@ The direct Reddit integration does not attach images. Tumblr attaches the image 
 
 The Threads helper creates a media container, reads its status until it is `FINISHED` (at most about 5 minutes), publishes once, and reads the permalink from the API. A container in `ERROR` or `EXPIRED` is never published. If the permalink lookup fails after publishing, the post ID is kept and the URL is recorded as `unknown`; do not post again to get a link. Errors show the HTTP status, Graph error code, subcode, and message, never the token.
 
+Discord posts one message to the channel of the webhook. The webhook decides the channel, name, and picture. Mentions such as `@everyone` stay plain text and notify nobody. An image is uploaded with its alt text, and Discord then shows no link preview, because the preview usually repeats the same article image. Without an image, Discord makes the preview itself. A failed or unclear request is never repeated. Crosspost also has a webhook option, but it cannot block mentions and does not report the link of the message, so Posthaste does not use it.
+
 Keep unsupported-network implementations isolated in their own resource scripts. `post-crosspost.ts` is the coordinator for network selection, message-file routing, duplicate logging, and Crosspost-backed networks. Direct API platform details live in:
 
 * `resources/post-reddit.ts`
@@ -50,6 +53,7 @@ Keep unsupported-network implementations isolated in their own resource scripts.
 * `resources/post-tumblr.ts`
 * `resources/post-facebook.ts`
 * `resources/post-instagram.ts`
+* `resources/post-discord.ts` and `resources/discord-api.ts`
 * `resources/meta-api.ts` (shared Meta requests, identity checks, and image validation)
 
 When a direct network breaks, patch and test the matching platform script first. The coordinator should only pass CLI arguments, run the script, parse its JSON result, and record the posted URL. The coordinator invokes these direct scripts with `node` so they do not depend on a globally installed `tsx`.
@@ -91,6 +95,7 @@ TUMBLR_BLOG_IDENTIFIER
 FACEBOOK_PAGE_ACCESS_TOKEN
 FACEBOOK_PAGE_ID
 INSTAGRAM_USER_ID
+DISCORD_WEBHOOK_URL
 META_GRAPH_API_VERSION
 ```
 
@@ -160,6 +165,7 @@ Every event has an `id`, `occurredAt`, `producer`, `source` (`url`, `canonicalUr
 * LinkedIn: `remoteId` is the URN that LinkedIn returned.
 * Nostr: `remoteId` is the event ID in hexadecimal form. The `nostr:note1...` address is in `extensions.posthaste.uri`.
 * Reddit: `remoteId` is the fullname (`t3_...`). The text comment of a link post is in `publication.parts`, with its own fullname (`t1_...`). If only the comment fails, the post is logged without the comment and the command ends with an error. Do not post again; add the comment by hand. The log then holds no text, because the text is not public.
+* Discord: `remoteId` is the message ID. If the server ID cannot be read after the post, the entry has no `url` and a warning is shown. The webhook URL is never logged.
 * X and Patreon: posts recorded by hand have `extensions.posthaste.manual` set to `true`.
 
 The log is append-only, and older lines are never rewritten. Lines from earlier releases, with a `networks` object or only `mastodonUrl`, still count for the duplicate check. Releases before this format stop with an error when they read a log with new lines, and they publish nothing; update Posthaste instead of going back. Unreadable lines are skipped. `check-posted-log.ts` and `--info` report `logLines`: the number of legacy lines, events by type, events of a newer version, and skipped lines. If the log file has no final newline, the next event starts on a new line. Pass `--log-path` to both the check and publish scripts together if the user wants a non-default log location.

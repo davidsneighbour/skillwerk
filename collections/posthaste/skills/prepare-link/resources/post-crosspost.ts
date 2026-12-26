@@ -45,6 +45,7 @@ import {
   failureCode,
 } from "./credential-check.ts";
 import { getEnvValue, readOptionalFile } from "./direct-api-utils.ts";
+import { DISCORD_ENV } from "./discord-api.ts";
 import { detectFormat, IMAGE_RULES, imageIssues } from "./image-rules.ts";
 import {
   META_ENV,
@@ -86,7 +87,8 @@ type Network =
   | "threads"
   | "tumblr"
   | "facebook"
-  | "instagram";
+  | "instagram"
+  | "discord";
 type NetworkTransport = "crosspost" | "direct";
 type RedditPostType = "link" | "self";
 
@@ -249,6 +251,15 @@ const SUPPORTED_NETWORKS: Record<Network, NetworkConfig> = {
     description:
       "Direct Tumblr Neue Post Format post via OAuth2 bearer token, with optional local image attachment.",
   },
+  discord: {
+    transport: "direct",
+    directScript: "post-discord.ts",
+    requiredEnv: ["webhook_url"],
+    maxChars: 2000,
+    supportsImages: true,
+    description:
+      "Direct Discord channel message through a webhook, with optional image attachment.",
+  },
 };
 const DEFAULT_DOTENV_PATH = "~/.env";
 // Mirror the download limits of Crosspost's --image-url for direct networks.
@@ -307,6 +318,7 @@ const BASE_NETWORK_ENV: Record<Network, Record<string, string>> = {
     consumer_secret: "TUMBLR_CONSUMER_SECRET",
     refresh_token: "TUMBLR_REFRESH_TOKEN",
   },
+  discord: DISCORD_ENV,
 };
 /** Every network also accepts an optional public `profile_url` for `--info`. */
 const DEFAULT_NETWORK_ENV = Object.fromEntries(
@@ -381,6 +393,7 @@ Options:
   --message-file-tumblr <path>       Tumblr-specific message text.
   --message-file-facebook <path>     Facebook-specific message text.
   --message-file-instagram <path>    Instagram-specific caption.
+  --message-file-discord <path>      Discord-specific message text.
   --title <text>                     Optional post title for networks that require one, currently Reddit.
   --reddit-post-type <link|self>     Reddit post type. Default: link when a URL is available, otherwise self.
   --reddit-link-url <url>            Reddit link-post URL. Default: canonical/source URL.
@@ -433,6 +446,7 @@ Required environment by network (default names; rename them with
   Tumblr: TUMBLR_ACCESS_TOKEN, TUMBLR_BLOG_IDENTIFIER
   Facebook: FACEBOOK_PAGE_ACCESS_TOKEN, FACEBOOK_PAGE_ID
   Instagram: FACEBOOK_PAGE_ACCESS_TOKEN, FACEBOOK_PAGE_ID, INSTAGRAM_USER_ID
+  Discord: DISCORD_WEBHOOK_URL
 
 Configuration:
   Built-in defaults < global files < local files < --config file
@@ -461,6 +475,8 @@ Notes:
     through as the Threads link_attachment, producing a link preview card.
   - Tumblr supports --image as a local file upload via NPF multipart, added
     to the post as its own image content block ahead of the text block.
+  - Discord shows mentions such as @everyone as plain text. With an image, the
+    message has no link preview; without one, Discord adds the preview itself.
   - When --source-url is given, each attempted network appends one JSON event
     to the log: publication.created or publication.failed. Future runs skip
     only the networks with a created event.
@@ -747,6 +763,10 @@ function parseArgs(argv: string[]): CliConfig {
 
       case "--message-file-instagram":
         config.networkMessageFiles.instagram = nextValue(arg);
+        break;
+
+      case "--message-file-discord":
+        config.networkMessageFiles.discord = nextValue(arg);
         break;
 
       case "--instagram-image-url":
@@ -2094,6 +2114,7 @@ function commandForDirectNetwork(
       break;
 
     case "tumblr":
+    case "discord":
       if (localImagePath) {
         addOptionalArg(args, "--image", localImagePath);
         addOptionalArg(args, "--image-alt", config.imageAlt);

@@ -48,6 +48,7 @@
               "tumblr",
               "facebook",
               "instagram",
+              "discord",
               "patreon"
             ]
           },
@@ -82,7 +83,8 @@
                     "threads",
                     "tumblr",
                     "facebook",
-                    "instagram"
+                    "instagram",
+                    "discord"
                   ]
                 }
               }
@@ -742,6 +744,45 @@
                   "pattern": "^[A-Z_][A-Z0-9_]*$",
                   "x-expected": "an environment variable name in uppercase",
                   "default": "INSTAGRAM_PROFILE_URL"
+                }
+              }
+            }
+          }
+        },
+        "discord": {
+          "description": "Settings for Discord.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Allow posts to Discord. A disabled network cannot be selected.",
+              "type": "boolean",
+              "default": true
+            },
+            "browser": {
+              "description": "Browser profile that opens Discord links.",
+              "type": "string",
+              "minLength": 1,
+              "x-default": "`browser.default`"
+            },
+            "env": {
+              "description": "Names of the environment variables for Discord. Write the name of a variable, never its value.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "webhook_url": {
+                  "description": "Variable that holds the webhook URL.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "DISCORD_WEBHOOK_URL"
+                },
+                "profile_url": {
+                  "description": "Variable that holds the profile url.",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "x-expected": "an environment variable name in uppercase",
+                  "default": "DISCORD_PROFILE_URL"
                 }
               }
             }

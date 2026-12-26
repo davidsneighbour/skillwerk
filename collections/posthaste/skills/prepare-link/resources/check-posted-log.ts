@@ -36,6 +36,7 @@ const SUPPORTED_NETWORKS = [
   "tumblr",
   "facebook",
   "instagram",
+  "discord",
 ] as const;
 /** Networks a person posts to by hand; recorded with record-manual-post.ts. */
 const MANUAL_NETWORKS = ["x", "patreon"] as const;

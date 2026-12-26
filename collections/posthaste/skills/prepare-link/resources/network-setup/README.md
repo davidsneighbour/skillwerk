@@ -14,6 +14,7 @@ The user types every token, password, and key into the configured dotenv file (`
 | `threads` | `refresh-token` skill, `references/threads.md`, section "Required threads app setup" | Meta app with the Threads API, then a long-lived token from the helper |
 | `tumblr` | `refresh-token` skill, `references/tumblr.md`, section "Required tumblr app setup" | Tumblr app, then access and refresh tokens from the helper |
 | `facebook`, `instagram` | [meta.md](meta.md) | Page access token, Page ID, and Instagram account ID |
+| `discord` | [discord.md](discord.md) | Webhook URL of one channel |
 
 Variable names in the guides are the defaults. A project can rename them in `[networks.<network>.env]`; the readiness check shows the names that the project uses.
 

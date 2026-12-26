@@ -11,6 +11,7 @@ Checked on 2026-12-04. The values in `image-rules.ts` are the source of truth fo
 | Threads | JPEG, PNG | 8 MB | 1:10 to 10:1 | width scaled to 320-1440 px; public URL needed (`--threads-image-url` or `--image-url`); image posts have no link card | yes | [Threads posts](https://developers.facebook.com/documentation/threads/posts) |
 | Facebook Page | JPEG, PNG, GIF | 4 MB | any | helper budget | no | [Page photos](https://developers.facebook.com/docs/graph-api/reference/page/photos) |
 | Instagram | JPEG | 8 MB | 4:5 to 1.91:1 | public HTTPS copy of the exact approved file | yes | [IG user media](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media) |
+| Discord | JPEG, PNG, GIF, WebP | 20 MiB (default; higher on boosted servers) | any | checked on 2026-12-26; a message with an image has no link preview | yes | [Uploading files](https://docs.discord.com/developers/reference#uploading-files) |
 
 Crosspost (Mastodon, Bluesky, LinkedIn) accepts only PNG, JPEG, and GIF, even where the network accepts more formats.
 

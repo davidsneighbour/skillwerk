@@ -1,3 +1,4 @@
+import { DISCORD_HEADERS, parseWebhookUrl } from "./discord-api.ts";
 import { checkMetaAccount, graphBase } from "./meta-api.ts";
 import {
   checkNostrPrivateKey,
@@ -81,6 +82,11 @@ export function credentialRule(
     const result = checkNostrPrivateKey(value);
     if (!result.ok) return { error: result.error };
   }
+  if (network === "discord" && key === "webhook_url" && !parseWebhookUrl(value))
+    return {
+      error:
+        "Use the complete URL from Copy Webhook URL: https://discord.com/api/webhooks/<id>/<token>.",
+    };
   if (
     network === "reddit" &&
     key === "subreddit" &&
@@ -154,6 +160,7 @@ export function failureCode(error: unknown): FailureCode {
     )
   )
     return "auth";
+  if (/Discord message failed: HTTP 404/u.test(raw)) return "auth";
   if (/aspect ratio/u.test(raw)) return "validation";
   if (/ENOTFOUND|EAI_AGAIN|fetch failed/iu.test(raw)) return "network";
   if (/JSON.parse|Unexpected token|non-JSON|content.type/iu.test(raw))
@@ -174,13 +181,13 @@ export function explainFailure(network: string, error: unknown): string {
     const detail = /(Nostr(?: signing key)?: [^\n]+)/u.exec(raw)?.[1];
     if (detail) return detail;
   }
-  if (network !== "threads") return base;
-  // The Threads helper builds these lines itself from safe, redacted parts.
+  if (!["threads", "discord"].includes(network)) return base;
+  // The Threads and Discord helpers build these lines from safe, redacted parts.
   const raw =
     error instanceof Error
       ? `${error.message} ${String(error.cause ?? "")}`
       : String(error);
-  const detail = /Error: (Threads [^\n]+)/u.exec(raw)?.[1];
+  const detail = /Error: ((?:Threads|Discord) [^\n]+)/u.exec(raw)?.[1];
   return detail ? `${base} Detail: ${detail}` : base;
 }
 
@@ -212,6 +219,10 @@ export function baseExplanation(network: string, error: unknown): string {
     /code (?:10|200)\b/.test(raw)
   )
     return "A Meta permission is missing. Add it and generate the token again (see resources/network-setup/meta.md, part 3).";
+  if (network === "discord" && /code 220001\b/.test(raw))
+    return "The webhook belongs to a forum or media channel, which needs a thread. Create a webhook for a text channel (see resources/network-setup/discord.md).";
+  if (network === "discord" && /HTTP 40[134]\b/.test(raw))
+    return "The Discord webhook was deleted or its URL is invalid. Create a new webhook and replace the stored URL (see resources/network-setup/discord.md).";
   const scopes = /missing scopes: ([a-z, ]+) \(needs: ([a-z ]+)\)/.exec(raw);
   if (network === "reddit" && scopes)
     return `The Reddit grant is missing scopes: ${scopes[1]}. Renew it: run the refresh-token skill again with --network reddit --scope "${scopes[2]}". A refresh does not add scopes.`;
@@ -479,6 +490,13 @@ export async function preflight(
         },
       });
       if (!person.id) throw new Error("401 Missing account");
+      return;
+    }
+    case "discord": {
+      const webhook = parseWebhookUrl(env.webhook_url ?? "");
+      if (!webhook) throw new Error("HTTP 404 Invalid webhook URL");
+      const found = await json(webhook.endpoint, { headers: DISCORD_HEADERS });
+      if (found.id !== webhook.id) throw new Error("HTTP 404 Other webhook");
       return;
     }
     case "nostr": {

@@ -2,7 +2,7 @@
 name: posthaste-config
 description: Load, merge, validate, explain, or create Posthaste TOML configuration. Use when another Posthaste skill needs user or project defaults, when the user asks what Posthaste configuration is active, or when the user wants to initialise or change global or project Posthaste settings, including the required project setup (`.posthaste.toml` and its `[credentials].use_global` credential source).
 metadata:
-  version: "4.2.1"
+  version: "4.3.0"
   state: "experimental"
 ---
 
@@ -484,7 +484,7 @@ The credentials in the process environment, the global `~/.env`, and every file 
 
 ### Dotenv template
 
-Start a new credential file from the [dotenv template](resources/template.env). Every line in it is a comment: it shows the variable names and formats for Mastodon, Bluesky, LinkedIn, and other Crosspost networks. For Nostr, Reddit, Threads, Tumblr, Facebook, and Instagram, the prepare-link coordinator's `--info` output lists the required variable names in `requiredEnvOptions`.
+Start a new credential file from the [dotenv template](resources/template.env). Every line in it is a comment: it shows the variable names and formats for Mastodon, Bluesky, LinkedIn, the Discord webhook, and some networks that only Crosspost supports. For Nostr, Reddit, Threads, Tumblr, Facebook, and Instagram, the prepare-link coordinator's `--info` output lists the required variable names in `requiredEnvOptions`.
 
 1. Copy the template to the dotenv path that `/posthaste info` reports as `project.dotenvPath`: the project `.env` with `use_global = false`, or `~/.env` with `use_global = true`. Never overwrite an existing dotenv file; add only the missing keys to it.
 2. Set the file mode to 600 (`chmod 600 <file>`) before any value goes in.

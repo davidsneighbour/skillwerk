@@ -197,7 +197,7 @@ Review the opened X/Twitter compose window, attach the image manually if needed,
 
 ### Token-authenticated networks
 
-Reddit, Threads, Tumblr, Facebook Pages, and Instagram professional accounts use direct API integrations instead of Crosspost. Reddit, Threads, and Tumblr share the companion `refresh-token` skill. Meta app authorisation and a Page access token are separate setup steps.
+Reddit, Threads, Tumblr, Facebook Pages, Instagram professional accounts, and Discord use direct API integrations instead of Crosspost. Reddit, Threads, and Tumblr share the companion `refresh-token` skill. Meta app authorisation and a Page access token are separate setup steps. Discord needs only the webhook URL of a channel in `DISCORD_WEBHOOK_URL`; see the [Discord setup guide](skills/prepare-link/resources/network-setup/discord.md).
 
 * Reddit uses `refresh-token --network reddit` to create a refresh token through a local loopback server. Posting needs either `REDDIT_ACCESS_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`, or `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_REFRESH_TOKEN`, `REDDIT_USER_AGENT`, and `REDDIT_SUBREDDIT`.
 * Threads uses `refresh-token --network threads` to create or refresh a long-lived access token through the shared hosted callback page. Posting needs `THREADS_ACCESS_TOKEN` and `THREADS_USER_ID`; app setup also uses `THREADS_APP_ID` and `THREADS_APP_SECRET`.

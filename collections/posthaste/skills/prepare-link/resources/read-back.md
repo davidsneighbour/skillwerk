@@ -28,6 +28,7 @@ What each network reads:
 | Facebook | post fields `permalink_url`, `message`, `from`, and `/attachments` | `from` equals `FACEBOOK_PAGE_ID` |
 | Instagram | media fields `media_type`, `permalink`, `owner`, `alt_text` | owner equals `INSTAGRAM_USER_ID`; captions have no links, so the link is not checked |
 | Nostr | `REQ` by event ID on each relay in `NOSTR_RELAYS` | event `pubkey` equals the public key of `NOSTR_PRIVATE_KEY` |
+| Discord | `GET /webhooks/{id}/{token}/messages/{message}` | message `webhook_id` equals the ID in `DISCORD_WEBHOOK_URL` |
 
 Reddit refuses the read with HTTP 403 when the grant has no `read` scope; the result then names the `refresh-token --network reddit` command with the right scopes.
 
