@@ -276,11 +276,11 @@
     },
     "clerkwork/dnbhq-configs": {
       "review": {
-        "reviewed_on": "2026-12-21",
+        "reviewed_on": "2026-12-28",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "3d9097823ccd51619f493633d0dba794bee1be41",
-        "reviewed_content_hash": "44fdd2d0a932bc6582628784ca9835993fc113eb8b2a5aa769cc6a25ffe91eab",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-21; see #218."
+        "reviewed_commit": "ad015fc5dc791ce5012e4ad208b9d3bf65ec4d13",
+        "reviewed_content_hash": "444d176bc915b626eb80a250c5da7ba15f296a50bc2eb768900ea6e377b341e4",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-28; see #254."
       }
     },
     "clerkwork/janitor": {

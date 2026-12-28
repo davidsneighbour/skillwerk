@@ -386,6 +386,9 @@ Registry fields:
   * confirm the effective scanner invocation uses the shared rules; the documented `dnb-secretlint` wrapper injects the bundled config unless an explicit config argument is present
   * verify compatible Node.js and dependency versions; the documented wrapper brings Secretlint and the recommended preset as direct dependencies
   * inspect local rule overrides and ignore patterns
+  * check that each staged-file scan passes `--no-glob --no-gitignore`; without `--no-gitignore`, Secretlint 13 and later skips files added with `git add -f` and reports success. Classify a scan without the flag as `partial`, unless the source of the installed wrapper shows that it adds the flag itself
+  * list tracked files that `.gitignore` matches with `git ls-files -ci --exclude-standard`, and check that `lint:secrets` and CI scan them as literal paths with the same flags; a glob scan skips them
+  * check that glob scans do not pass `--no-gitignore`, because it also reads private files that are not tracked
   * check for duplicated inherited rules
 * Migration rules:
   * preserve repository-specific ignore patterns and rule overrides
