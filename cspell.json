@@ -75,7 +75,11 @@
       ]
     },
     {
-      "filename": ["cspell.json", "collections/clerkwork/**"],
+      "filename": [
+        "cspell.json",
+        "skill-reviews.json",
+        "collections/clerkwork/**"
+      ],
       "words": ["configurator"]
     },
     {

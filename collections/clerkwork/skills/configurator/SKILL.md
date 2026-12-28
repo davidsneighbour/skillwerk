@@ -3,7 +3,7 @@ name: configurator
 description: Inspect, install, configure, update, and repair development tools and libraries in the current project using tool-specific defaults and natural-language overrides. Use for configurator, Foreman requests to configure individual tools, or setting up Secretlint, its shared DNBHQ preset, ignore rules, npm scripts, Git hooks, and CI.
 argument-hint: "<tool> [check|setup|update|repair|instructions]"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   state: "experimental"
 ---
 

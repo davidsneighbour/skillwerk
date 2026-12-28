@@ -597,6 +597,15 @@
         "reviewed_content_hash": "27c70824e2361ecfc36e482c3cd7f34b4e3e112f9ac5fed48dfa38b08107b427",
         "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-08; see #172."
       }
+    },
+    "clerkwork/configurator": {
+      "review": {
+        "reviewed_on": "2026-12-28",
+        "reviewed_by": "Patrick Kollitsch",
+        "reviewed_commit": "2e10bcea4534e276abfebcf02c106729d4def8cc",
+        "reviewed_content_hash": "099ca3b1836fd6dedf81811b62a056fce42e3e030c7b1946e3d1727fd61a5c99",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-28; see #253."
+      }
     }
   }
 }
