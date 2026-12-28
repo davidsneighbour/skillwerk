@@ -20,7 +20,11 @@ export default (stagedFiles) => {
     /\.(?:[cm]?[jt]sx?|jsonc?|css)$/u.test(file),
   );
   const markdown = checked.filter((file) => /\.mdx?$/u.test(file));
-  if (code.length) commands.push(`biome check ${code.map(quote).join(" ")}`);
+  // Files that biome.json ignores are not an error, even when all are ignored.
+  if (code.length)
+    commands.push(
+      `biome check --no-errors-on-unmatched ${code.map(quote).join(" ")}`,
+    );
   if (markdown.length)
     commands.push(
       `markdownlint-cli2 --config ./node_modules/@dnbhq/markdownlint-config/.markdownlint-cli2.jsonc ${markdown.map(quote).join(" ")}`,
