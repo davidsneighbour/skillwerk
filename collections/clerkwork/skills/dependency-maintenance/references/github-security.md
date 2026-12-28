@@ -54,39 +54,49 @@ Each of steps 3, 4, and 6 needs its own explicit manual approval. No invocation,
 
 It must not be possible to commit a secret through the normal workflow. Check this on every run, not only when an alert exists. An alert is evidence that the guard is missing, incomplete, or was bypassed; find out which one.
 
+Git tracking decides what is scanned, not `.gitignore`: scan each staged or tracked file, but do not scan private ignored files that are not tracked.
+
 The required setup is:
 
 * `@dnbhq/secretlint-config`, `lint-staged`, and `simple-git-hooks` are development dependencies.
 * A `pre-commit` hook runs `lint-staged`.
-* `lint-staged` runs `dnb-secretlint --no-glob --maskSecrets` on every staged file, including dotfiles and files without an extension. Plain `secretlint` without a configuration can exit with status 0 when a file contains a secret, so a project that uses it needs a configuration with active rules.
+* `lint-staged` runs `dnb-secretlint --no-glob --no-gitignore --maskSecrets` on every staged file, including dotfiles and files without an extension. Without `--no-gitignore`, Secretlint 13 and later skips a file that was added with `git add -f` and exits with status 0. Treat an existing guard without this flag as incomplete, unless the source of the installed `dnb-secretlint` wrapper shows that it adds the flag itself. Plain `secretlint` without a configuration can exit with status 0 when a file contains a secret, so a project that uses it needs a configuration with active rules.
 * An npm lifecycle script installs the hooks after `npm install`. Use `postinstall` in private projects. Use `prepare` in packages that are published to npm, because `postinstall` would also run for the consumers of the package. If the script exists already, extend it. `npm install PACKAGE` does not run these root scripts, so run `npm install` without arguments after the setup.
-* CI runs the same secret scan on pull requests, because `--no-verify` and disabled lifecycle scripts bypass local hooks.
+* `lint:secrets` scans the files that match `"**/*"`, and then the tracked files that `.gitignore` matches, because the glob scan skips them. Do not add `--no-gitignore` to the glob scan: it would also read private files that are not tracked.
+* CI runs `lint:secrets` on pull requests, because `--no-verify` and disabled lifecycle scripts bypass local hooks.
 
 A minimal `package.json` for a private project contains:
 
 ```json
 {
   "scripts": {
-    "lint:secrets": "dnb-secretlint --maskSecrets \"**/*\"",
+    "lint:secrets": "dnb-secretlint --maskSecrets \"**/*\" && npm run lint:secrets:ignored",
+    "lint:secrets:ignored": "git rev-parse --git-dir > /dev/null && git ls-files -z -ci --exclude-standard | xargs -0 -r dnb-secretlint --no-glob --no-gitignore --maskSecrets",
     "postinstall": "simple-git-hooks"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"
   },
   "lint-staged": {
-    "*": "dnb-secretlint --no-glob --maskSecrets"
+    "*": "dnb-secretlint --no-glob --no-gitignore --maskSecrets"
   }
 }
 ```
+
+The `lint:secrets:ignored` script needs a POSIX shell and `xargs`. The `git rev-parse` command makes the script fail when Git cannot read the repository; without it, the empty file list would pass. `.secretlintignore` still applies to all of these scans, so check that it does not exclude tracked files without a reason.
+
+On installation, `simple-git-hooks` deletes each hook that its configuration does not list. Before the setup, list the hooks in the directory that `git rev-parse --git-path hooks` returns, and keep a copy of them outside the repository. Keep each unmanaged hook with `"preserveUnused": ["<hook>"]` in the `simple-git-hooks` configuration. If a `pre-commit` hook exists already, include its commands in the new one. Compare the hooks again after the installation.
 
 Extend existing hook and `lint-staged` configuration instead of replacing it. Use the `configurator` skill for the Secretlint setup when it is available; it is not required. When the project uses another hook manager, add the scan there and ask before migrating. On a complete run, repair a missing or incomplete guard in a dedicated commit. On an inspection-only run, report the gap.
 
 Verify the guard; configuration alone is not proof:
 
 1. Check that the installed `pre-commit` hook exists in the directory that `git rev-parse --git-path hooks` returns, and that it runs `lint-staged`.
-2. Create a file outside the repository that contains a randomly generated, invalid token in a format that the rules detect, such as `ghp_` and 36 letters or digits. Build the token at run time, so that no file or command in the repository contains it.
-3. Run the exact scan command from the hook against that file. It must exit with a non-zero status.
-4. Delete the file. Never stage or commit it.
+2. Create a temporary Git repository outside the project. Set its local `core.hooksPath` to its own `.git/hooks`, so that a global setting cannot redirect the test to shared hooks. Copy the installed `pre-commit` hook, `package.json`, and the `lint-staged` and Secretlint configuration into it, and link the project's `node_modules`.
+3. In the temporary repository, add `node_modules` and the name of a test file to `.gitignore`. Write a randomly generated, invalid token to the test file, in a format that the rules detect, such as `ghp_` and 36 letters or digits. Build the token at run time, and never print it.
+4. Add the test file with `git add -f` and commit it through the hook. The commit must fail, and the output must contain a masked Secretlint finding for that file. A failure for another reason proves nothing.
+5. While the test file is still staged, run `npm run lint:secrets`. It must also fail with a finding for that file.
+6. Delete the temporary repository. Never put a test token in the project repository, not even in an ignored or unstaged file.
 
 ## Repository advisories
 

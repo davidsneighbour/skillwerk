@@ -2,7 +2,7 @@
 name: dependency-maintenance
 description: Safely maintain npm dependencies in a single-package repository or npm monorepo. Use when asked to inspect outdated packages, update dependency ranges and lockfiles, assess or fix npm audit findings, check Dependabot alerts and dependency PRs, review GitHub malware, code scanning, secret scanning, and repository advisory findings, update compatible package groups, track unresolved vulnerabilities in GitHub issues, and validate, commit, and push a complete maintenance run while preserving unrelated work.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   state: "experimental"
 ---
 

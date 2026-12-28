@@ -267,11 +267,11 @@
     },
     "clerkwork/dependency-maintenance": {
       "review": {
-        "reviewed_on": "2026-12-26",
+        "reviewed_on": "2026-12-28",
         "reviewed_by": "Patrick Kollitsch",
-        "reviewed_commit": "59411ed24acc5a74b94606e01a0e4e230f8e1921",
-        "reviewed_content_hash": "ff240b0bdff3441256a93f2aa914235bac17c206f29c932e10599944a3f813e4",
-        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-27; see #252."
+        "reviewed_commit": "22c229f94af48234c909ecc9eb1975c01609fb06",
+        "reviewed_content_hash": "2dfbc23330bf294b7a6a39ed3eb5da154c882936bbc6866f604d83388d867032",
+        "evidence": "Accepted in chat by Patrick Kollitsch on 2026-12-28; see #253."
       }
     },
     "clerkwork/dnbhq-configs": {
