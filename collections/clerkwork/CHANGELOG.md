@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.7.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.6.0...clerkwork%2Fv3.7.0) (2026-12-28)
+
+### Feat
+
+* **dnbhq-configs:** audit Secretlint for the .gitignore gap ([9296e70](https://github.com/davidsneighbour/skillwerk/commit/9296e708050be2765e896c3cfd1cd92e6a24cca1)), closes [#254](https://github.com/davidsneighbour/skillwerk/issues/254)
+
+### Fix
+
+* **configurator:** scan tracked files that .gitignore matches ([22c229f](https://github.com/davidsneighbour/skillwerk/commit/22c229f94af48234c909ecc9eb1975c01609fb06)), references [#253](https://github.com/davidsneighbour/skillwerk/issues/253)
+* **dependency-maintenance:** close the .gitignore gap in the secret guard ([fdae794](https://github.com/davidsneighbour/skillwerk/commit/fdae79465df1a3acb57018fd5a87a8913fe0788e)), closes [#253](https://github.com/davidsneighbour/skillwerk/issues/253)
+
 ## [3.6.0](https://github.com/davidsneighbour/skillwerk/compare/clerkwork%2Fv3.5.0...clerkwork%2Fv3.6.0) (2026-12-26)
 
 ### Feat
