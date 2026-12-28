@@ -71,7 +71,24 @@ const scopedSteps = (name: string): Step[] => {
     {
       name: "lint:secrets",
       command: bin("dnb-secretlint"),
-      args: ["--secretlintignore", ".secretlintignore", `${root}/**/*`],
+      args: [
+        "--secretlintignore",
+        ".secretlintignore",
+        "--maskSecrets",
+        `${root}/**/*`,
+      ],
+    },
+    {
+      // The glob scan skips tracked files that .gitignore matches.
+      // Keep the command in step with lint:secrets:ignored in package.json.
+      name: "lint:secrets:ignored",
+      command: "sh",
+      args: [
+        "-c",
+        'git rev-parse --git-dir > /dev/null && git ls-files -z -ci --exclude-standard -- "$1" | xargs -0 -r node_modules/.bin/dnb-secretlint --secretlintignore .secretlintignore --no-glob --no-gitignore --maskSecrets',
+        "sh",
+        root,
+      ],
     },
     { name: "typecheck", command: bin("tsc"), args: ["-p", tsconfig] },
     {

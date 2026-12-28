@@ -31,8 +31,9 @@ export default (stagedFiles) => {
       `cspell --no-progress --no-must-find-files ${checked.map(quote).join(" ")}`,
     );
   if (files.length) {
+    // Scan staged files even when .gitignore matches them (`git add -f`).
     commands.push(
-      `dnb-secretlint --secretlintignore .secretlintignore ${files.map(quote).join(" ")}`,
+      `dnb-secretlint --secretlintignore .secretlintignore --no-glob --no-gitignore --maskSecrets ${files.map(quote).join(" ")}`,
     );
   }
   if (files.some((file) => file.endsWith("/skill-reviews.json")))
